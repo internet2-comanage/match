@@ -1,0 +1,89 @@
+<?php
+/**
+ * COmanage Match Matchgrid Link Trait
+ *
+ * Portions licensed to the University Corporation for Advanced Internet
+ * Development, Inc. ("UCAID") under one or more contributor license agreements.
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * UCAID licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at:
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @link          http://www.internet2.edu/comanage COmanage Project
+ * @package       match
+ * @since         COmanage Match v1.0.0
+ * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+declare(strict_types = 1);
+
+namespace App\Lib\Traits;
+
+trait MatchgridLinkTrait {
+  // Does the associated model require a matchgrid ID?
+  private $requiresMatchgrid = false;
+  
+  // Actions that can have an unkeyed (ie: self asserted) matchgrid ID
+  private $unkeyedActions = ['add', 'index'];
+  
+  /**
+   * Check to see whether the specified action is allowed to assert a matchgrid ID
+   * directly (ie: not via lookup of an associated record).
+   * 
+   * @param  string $action Action
+   * @return boolean        true if permitted, false otherwise
+   */
+  
+  public function allowUnkeyedMatchgrid(string $action) {
+    return in_array($action, $this->unkeyedActions, true);
+  }
+
+  /**
+   * Calculate the Matchgrid ID associated with the requested object ID.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Integer $id Matchgrid ID
+   * @return Integer Matchgrid ID
+   * @throws Cake\Datasource\Exception\RecordNotFoundException
+   */
+  
+  public function calculateMatchgridId(int $id) {
+    // For now we assume we have a direct foreign key to Matchgrids.
+    
+    $obj = $this->findById($id)->firstOrFail();
+    
+    return $obj->matchgrid_id;
+  }
+  
+  /**
+   * Determine if the associated controller requires a Matchgrid ID.
+   *
+   * @since  COmanage Match v1.0.0
+   * @return Boolean True if a Matchgrid ID is required, false otherwise
+   */
+  
+  public function requiresMatchgrid() {
+    return $this->requiresMatchgrid;
+  }
+  
+  /**
+   * Set if the associated controller requires a Matchgrid ID.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  $required Boolean True if a Matchgrid ID is required, false otherwise
+   */
+  
+  public function setRequiresMatchgrid(bool $required) {
+    $this->requiresMatchgrid = $required;
+  }
+}

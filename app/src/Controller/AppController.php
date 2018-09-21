@@ -1,0 +1,193 @@
+<?php
+/**
+ * COmanage Match App Controller
+ *
+ * Portions licensed to the University Corporation for Advanced Internet
+ * Development, Inc. ("UCAID") under one or more contributor license agreements.
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * UCAID licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at:
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * 
+ * @link          http://www.internet2.edu/comanage COmanage Project
+ * @package       match
+ * @since         COmanage Match v1.0.0
+ * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+declare(strict_types = 1);
+
+namespace App\Controller;
+
+use Cake\Controller\Controller;
+use Cake\Datasource\Exception;
+use Cake\Datasource\Exception\RecordNotFoundException;
+use Cake\Event\Event;
+use InvalidArgumentException;
+
+class AppController extends Controller {
+  // If set, the current requested Matchgrid ID. Note this may be *unauthenticated*
+  // and so should not be trusted without further authorization.
+  protected $cur_mg = null;
+  
+  /**
+   * Initialization callback.
+   *
+   * @since  COmanage Match v1.0.0
+   */
+  
+  public function initialize() {
+    parent::initialize();
+    
+    // Load Components used by most or all controllers
+    
+    $this->loadComponent('RequestHandler', [
+      // As of Cake v3.6.7 need to disable this to suppress v4.0.0 deprecation warnings.
+      'enableBeforeRedirect' => false
+    ]);
+    
+    $this->loadComponent('Flash');
+    
+    $this->loadComponent('Auth', [
+      // We want to use isAuthorized in each controller for request authorization
+      'authorize' => [
+        'Controller'
+      ],
+      // This corresponds to EnvAuthenticate
+      'authenticate' => [ 
+        'Env'
+      ],
+    ]);
+    
+    $this->loadComponent('Paginator');
+    
+    /*
+     * Enable the following components for recommended CakePHP security settings.
+     * see https://book.cakephp.org/3.0/en/controllers/components/security.html
+     */
+    $this->loadComponent('Security');
+    
+    // CSRF Protection is enabled via in Middleware via Application.php.
+    
+    // This is the COmanage AuthorizationComponent, not to be confused with
+    // Cake's AuthComponent, or the use of Controller Authorization.
+    $this->loadComponent('Authorization');
+  }
+  
+  /**
+   * Callback run prior to the request action.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Event $event Cake Event
+   */
+  
+  public function beforeFilter(\Cake\Event\Event $event) {
+    parent::beforeFilter($event);
+    
+    // Determine the requested Matchgrid
+    $this->setMatchgrid();
+  }
+  
+  /**
+   * Callback run prior to the view rendering.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Event $event Cake Event
+   */
+    
+  public function beforeRender(\Cake\Event\Event $event) {
+    parent::beforeRender($event);
+    
+    // The current user, if authenticated
+    $this->set('vv_user', $this->request->getSession()->read('Auth.User'));
+    
+    // The current Matchgrid, as determined in beforeFilter()
+    $mgid = null;
+    
+    if($this->cur_mg) {
+      $mgid = $this->cur_mg->id;
+    }
+    
+    // Available Matchgrids
+    $this->loadModel('Matchgrids');
+    $this->set('vv_matchgrids', $this->Matchgrids->find('list')->find('activeMatchGrids')->toArray());
+    
+    // The set of menu permissions, so the layout knows what to render
+    if($this->Authorization) {
+      // Ordinarily $this->Authorization will be set, but under certain error conditions
+      // it won't, which will prevent error messages from rendering
+      
+      $this->set('vv_menu_permissions',
+                 $this->Authorization->menuPermissions($this->request->getSession()->read('Auth.User.username'), $mgid));
+    }
+  }
+
+  /**
+   * Determine the (requested) current Matchgrid and make it available to the
+   * rest of the application.
+   *
+   * @since  COmanage Match v1.0.0
+   * @throws Cake\Datasource\Exception\RecordNotFoundException
+   * @throws \InvalidArgumentException
+   */
+  
+  protected function setMatchgrid() {
+    // $this->name = Models
+    $modelsName = $this->name;
+    
+    if(!method_exists($this->$modelsName, "requiresMatchgrid")
+       || !$this->$modelsName->requiresMatchgrid()) {
+      // Nothing to do, matchgrid not required by this model/controller
+      return;
+    }
+    
+    // Try to find the requested matchgrid
+    $mgid = null;
+    
+    if($this->request->is('get')) {
+      // If this action allows unkeyed, asserted matchgrid IDs, check the query string
+      // (eg: 'add' or 'index' allow matchgrid_id to be passed in)
+      if($this->$modelsName->allowUnkeyedMatchgrid($this->request->getParam('action'))) {
+        $mgid = $this->request->getQuery('matchgrid_id');
+      }
+    }
+    
+    if(!$mgid) {
+      // Try to map the requested object ID
+      $param = (int)$this->request->getParam('pass.0');
+      
+      if(!empty($param)) {
+        try {
+          $mgid = $this->$modelsName->calculateMatchgridId($param);
+        }
+        catch(Exception $e) {
+          // Ignore errors and keep trying
+        }
+      }
+    }
+    
+    if(!$mgid) {
+      // If we get this far without a Matchgrid ID, something went wrong.
+      throw new RuntimeException(__('match.er.mgid'));
+    }
+    
+    if($mgid) {
+      $this->loadModel('Matchgrids');
+      
+      // This throws Cake\Datasource\Exception\RecordNotFoundException which
+      // we just let pass up the stack.
+      $this->cur_mg = $this->Matchgrids->findById($mgid)->firstOrFail();
+      $this->set('vv_cur_mg', $this->cur_mg);
+    }
+  }
+}

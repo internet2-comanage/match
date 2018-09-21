@@ -1,0 +1,69 @@
+<?php
+/**
+ * COmanage Match Generic View Template For Add/Edit/View Actions
+ *
+ * Portions licensed to the University Corporation for Advanced Internet
+ * Development, Inc. ("UCAID") under one or more contributor license agreements.
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * UCAID licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at:
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @link          http://www.internet2.edu/comanage COmanage Project
+ * @package       match
+ * @since         COmanage Match v1.0.0
+ * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+declare(strict_types = 1);
+
+$action = $this->template;
+// $this->name = Models
+$modelsName = $this->name;
+// $tablename = models
+$tableName = \Cake\Utility\Inflector::tableize($this->name);
+?>
+<h1><?= $vv_title; ?></h1>
+<?php    
+  if($action == 'add' || $action == 'edit') {
+    // By default, the form will POST to the current controller
+    print $this->Form->create($vv_obj);
+  }
+  
+  $linkId = null;
+  
+  if(!empty($vv_primary_link)) {
+    if(!empty($this->request->getQuery($vv_primary_link))) {
+      $linkId = $this->request->getQuery($vv_primary_link);
+    } elseif(!empty($this->request->getData($vv_primary_link))) {
+      $linkId = $this->request->getData($vv_primary_link);
+    } elseif(!empty($vv_obj->$vv_primary_link)) {
+      $linkId = $vv_obj->$vv_primary_link;
+    }
+  }
+  
+  print $this->Field->startControlSet($this->name, $action, ($action == 'add' || $action == 'edit'));
+  
+  include(APP . "Template/" . $modelsName . "/fields.inc");
+  
+  if($action == 'add' || $action == 'edit') {
+    if(!empty($linkId)) {
+      // Hidden values used to link to parent objects (eg: matchgrid_id)
+      print $this->Form->hidden($vv_primary_link, ['value' => $linkId]);
+    }
+    
+    print $this->Field->submit(__('match.op.save'));
+    print $this->Form->end();
+  }
+  
+  print $this->Field->endControlSet();

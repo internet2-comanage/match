@@ -1,0 +1,353 @@
+# COmanage Match Localizations
+#
+# Portions licensed to the University Corporation for Advanced Internet
+# Development, Inc. ("UCAID") under one or more contributor license agreements.
+# See the NOTICE file distributed with this work for additional information
+# regarding copyright ownership.
+# 
+# UCAID licenses this file to you under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with the
+# License. You may obtain a copy of the License at:
+# 
+# http://www.apache.org/licenses/LICENSE-2.0
+# 
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#  
+# @link          http://www.internet2.edu/comanage COmanage Project
+# @package       match
+# @since         COmanage Match v1.0.0
+# @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+# This should match the ISO 639-1 two letter language code for the translation
+msgid "match.meta.lang"
+msgstr "en"
+
+msgid "match.meta.match"
+msgstr "COmanage Match"
+
+msgid "match.meta.match.a"
+msgstr "COmanage Match: {0}"
+
+msgid "match.meta.powered"
+msgstr "Powered By"
+
+msgid "match.meta.version"
+msgstr "Version {0}"
+
+### Command Line text
+msgid "match.cmd.db.ok"
+msgstr "Database schema update successful"
+
+msgid "match.cmd.db.schema"
+msgstr "- Loading database schema from {0}"
+
+msgid "match.cmd.opt.admin-username"
+msgstr "Username of initial platform administrator"
+
+msgid "match.cmd.opt.force"
+msgstr "Force a rerun of setup (only if you know what you are doing)""
+
+msgid "match.cmd.se.admin"
+msgstr "- Creating initial administrator permission"
+
+msgid "match.cmd.se.admin.user"
+msgstr "Enter administrator's login username"
+
+msgid "match.cmd.se.already"
+msgstr "Setup appears to have already run"
+
+msgid "match.cmd.se.salt"
+msgstr "- Generating salt file"
+
+### Controllers (Models)
+msgid "match.ct.attribute_groups"
+msgstr "{0,plural,=1{Attribute Group} other{Attribute Groups}}"
+
+msgid "match.ct.attributes"
+msgstr "{0,plural,=1{Attribute} other{Attributes}}"
+
+msgid "match.ct.matchgrids"
+msgstr "{0,plural,=1{Matchgrid} other{Matchgrids}}"
+
+msgid "match.ct.permissions"
+msgstr "{0,plural,=1{Permission} other{Permissions}}"
+
+msgid "match.ct.systems_of_record"
+msgstr "{0,plural,=1{System of Record} other{Systems of Record}}"
+
+# XXX toss?
+# msgid "match.ct.rule_set_attributes"
+# msgstr "{0,plural,=1{Rule Set Attribute} other{Rule Set Attributes}}"
+
+msgid "match.ct.rules"
+msgstr "{0,plural,=1{Rule} other{Rules}}"
+
+### Enumerations
+msgid "match.en.ConfidenceModeEnum.C"
+msgstr "Canonical"
+
+msgid "match.en.ConfidenceModeEnum.P"
+msgstr "Potential"
+
+msgid "match.en.PermissionEnum.A"
+msgstr "Platform Administrator"
+
+msgid "match.en.PermissionEnum.MA"
+msgstr "Matchgrid Administrator"
+
+msgid "match.en.PermissionEnum.RM"
+msgstr "Reconciliation Manager"
+
+msgid "match.en.PermissionEnum.RS"
+msgstr "Reconciliation Support"
+
+msgid "match.en.PermissionEnum.X"
+msgstr "None"
+
+msgid "match.en.ReferenceIdEnum.S"
+msgstr "Sequence"
+
+msgid "match.en.ReferenceIdEnum.U"
+msgstr "UUID (Type 4)"
+
+msgid "match.en.ResolutionModeEnum.E"
+msgstr "External"
+
+msgid "match.en.ResolutionModeEnum.I"
+msgstr "Interactive"
+
+msgid "match.en.SearchTypeEnum.D"
+msgstr "Distance"
+
+msgid "match.en.SearchTypeEnum.E"
+msgstr "Exact"
+
+msgid "match.en.SearchTypeEnum.X"
+msgstr "Skip"
+
+msgid "match.en.SearchTypeEnum.S"
+msgstr "Substring"
+
+msgid "match.en.StatusEnum.A"
+msgstr "Active"
+
+msgid "match.en.StatusEnum.S"
+msgstr "Suspended"
+
+### Error Messages
+msgid "match.er.args"
+msgstr "Incorrect arguments provided to {0}"
+
+msgid "match.er.build"
+msgstr "Error applying matchgrid schema: {0}"
+
+msgid "match.er.db.connect"
+msgstr "Failed to connect to database: {0}"
+
+msgid "match.er.db.driver"
+msgstr "Unsupported database driver: {0}"
+
+msgid "match.er.db.schema"
+msgstr "Possibly failed to update database schema"
+
+msgid "match.er.delete"
+msgstr "Delete Failed"
+
+msgid "match.er.file"
+msgstr "Cannot read file {0}"
+
+msgid "match.er.mgid"
+msgstr "Could not find Matchgrid ID in request"
+
+msgid "match.er.parse.json"
+msgstr "Unknown type {0} for key {1} (parseFromJSON)"
+
+msgid "match.er.primary_link"
+msgstr "Could not find value for Primary Link {0}"
+
+msgid "match.er.reconcile"
+msgstr "Error obtaining pending requests: {0}"
+
+msgid "match.er.reconcile.done"
+msgstr "Request ID {0} already resolved"
+
+msgid "match.er.reconcile.notfound"
+msgstr "Request ID {0} not found"
+
+msgid "match.er.save"
+msgstr "Save Failed ({0})"
+
+# XXX rekey?
+msgid "matchgrid.er.search_type"
+msgstr "Unknown search type '{0}'"
+
+### Fields
+msgid "match.fd.action"
+msgstr "Action"
+
+msgid "match.fd.alphanumeric"
+msgstr "Alphanumeric"
+
+msgid "match.fd.api_name"
+msgstr "API Name"
+
+msgid "match.fd.case_sensitive"
+msgstr "Case Sensitive"
+
+msgid "match.fd.confidence_mode"
+msgstr "Confidence Mode"
+
+msgid "match.fd.description"
+msgstr "Description"
+
+msgid "match.fd.invalidates"
+msgstr "Invalidates"
+
+msgid "match.fd.label"
+msgstr "Label"
+
+msgid "match.fd.name"
+msgstr "Name"
+
+msgid "match.fd.null_equivalents"
+msgstr "Null Equivalents"
+
+msgid "match.fd.ordr"
+msgstr "Order"
+
+msgid "match.fd.permission"
+msgstr "Permission"
+
+msgid "match.fd.referenceid"
+msgstr "Reference ID"
+
+msgid "match.fd.referenceid_method"
+msgstr "Reference ID Assignment Method"
+
+msgid "match.fd.referenceid_start"
+msgstr "Reference ID Initial Value"
+
+msgid "match.fd.referenceid_start.desc"
+msgstr "For sequence based Reference IDs, the first value to assign"
+
+msgid "match.fd.req"
+msgstr "* Denotes Required Field"
+
+msgid "match.fd.request_time"
+msgstr "Request Time"
+
+msgid "match.fd.required"
+msgstr "Required"
+
+msgid "match.fd.resolution_mode"
+msgstr "Resolution Mode"
+
+msgid "match.fd.search_distance"
+msgstr "Search Distance"
+
+msgid "match.fd.search_exact"
+msgstr "Search Exact"
+
+msgid "match.fd.search_substr_from"
+msgstr "Search Substring From"
+
+msgid "match.fd.search_substr_for"
+msgstr "Search Substring For"
+
+msgid "match.fd.search_types"
+msgstr "Search Types"
+
+msgid "match.fd.sor"
+msgstr "System of Record"
+
+msgid "match.fd.sorid"
+msgstr "System of Record ID"
+
+msgid "match.fd.status"
+msgstr "Status"
+
+msgid "match.fd.table_name"
+msgstr "Table Name"
+
+msgid "match.fd.table_name.desc"
+msgstr "Unique, alphanumeric name for matchgrid (will be prefixed mg_ for actual table name)"
+
+msgid "match.fd.username"
+msgstr "Username"
+
+### Informational Messages
+msgid "match.in.matchgrids.none"
+msgstr "There are no matchgrids currently defined."
+
+### Menu Items
+msgid "match.me.platform"
+msgstr "Platform"
+
+### Operations (Commands)
+msgid "match.op.add.a"
+msgstr "Add New {0}"
+
+msgid "match.op.build"
+msgstr "Build"
+
+msgid "match.op.build.confirm"
+msgstr "Are you sure you wish to (re)build this matchgrid?"
+
+msgid "match.op.delete"
+msgstr "Delete"
+
+msgid "match.op.delete.confirm"
+msgstr "Are you sure you wish to delete this record ({0})?"
+
+msgid "match.op.edit"
+msgstr "Edit"
+
+msgid "match.op.edit.a"
+msgstr "Edit {0}"
+
+msgid "match.op.manage"
+msgstr "Manage"
+
+msgid "match.op.manage.a"
+msgstr "Manage {0}"
+
+msgid "match.op.new"
+msgstr "New"
+
+msgid "match.op.reconcile"
+msgstr "Reconcile Unresolved Requests"
+
+msgid "match.op.reconcile.a"
+msgstr "Reconcile Unresolved Requests ({0})"
+
+msgid "match.op.reconcile.request"
+msgstr "Reconcile Unresolved Request {0}/{1}"
+
+msgid "match.op.reconcile.assign"
+msgstr "Assign This Reference ID"
+
+msgid "match.op.save"
+msgstr "Save"
+
+### Results
+msgid "match.rs.build"
+msgstr "Matchgrid schema successfully applied"
+
+msgid "match.rs.deleted"
+msgstr "Deleted"
+
+msgid "match.rs.deleted.a"
+msgstr "{0} Deleted"
+
+msgid "match.rs.pending"
+msgstr "{0,plural,=1{# Pending Match} other{# Pending Matches}}"
+
+msgid "match.rs.refid.assigned"
+msgstr "Assigned Reference ID {0}"
+
+msgid "match.rs.saved"
+msgstr "Saved"

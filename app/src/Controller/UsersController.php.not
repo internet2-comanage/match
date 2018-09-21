@@ -1,0 +1,70 @@
+<?php
+/**
+ * COmanage Match Users Controller
+ *
+ * Portions licensed to the University Corporation for Advanced Internet
+ * Development, Inc. ("UCAID") under one or more contributor license agreements.
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * UCAID licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at:
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @link          http://www.internet2.edu/comanage COmanage Project
+ * @package       match
+ * @since         COmanage Match v1.0.0
+ * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+declare(strict_types = 1);
+
+namespace App\Controller;
+
+use Cake\Event\Event;
+use Cake\Log\Log;
+
+// XXX currently we don't need this file -- or do we?
+// can we get rid of users controller in Registry v4.0.0
+
+class UsersController extends AppController {
+  public function beforeFilter(Event $event) {
+    parent::beforeFilter($event);
+    
+        // Allow users to register and logout.
+        // You should not add the "login" action to allow list. Doing so would
+        // cause problems with normal functioning of AuthComponent.
+    $this->Auth->allow(['logout']);
+  }
+
+  public function login() {
+    /*
+    Log::write('debug', 'UsersController::login()');
+    
+    Log::write('debug', 'target=' . $request->session()->read('Auth.target'));
+    Log::write('debug', 'user=' . $request->session()->read('Auth.external.user'));
+    
+    $this->Auth->setUser($user);
+    return $this->redirect($request->session()->read('Auth.target'));
+    
+    /*
+debug('in login');
+    if ($this->request->is('post')) {
+      $user = $this->Auth->identify();
+debug($user);
+      if ($user) {
+          $this->Auth->setUser($user);
+          return $this->redirect($this->Auth->redirectUrl());
+      }
+      $this->Flash->error('Your username or password is incorrect.');
+    }*/
+  }
+}
