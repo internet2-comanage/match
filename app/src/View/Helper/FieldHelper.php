@@ -114,7 +114,7 @@ class FieldHelper extends Helper {
         <span class="required">' . __('match.fd.req') . '</span>
       </div>
       <div class="field-info">
-        ' . $this->Form->button($label) . '
+        ' . $this->Form->submit($label) . '
       </div>
     </li>';
   }
@@ -143,6 +143,6 @@ class FieldHelper extends Helper {
   public function startControlSet($modelName, $action, $editable=true) {
     $this->editable = $editable;
     
-    return '<ul id"' . $action . '_' . $modelName . '" class="fields form-list">' . "\n";
+    return '<ul id="' . $action . '_' . $modelName . '" class="fields form-list">' . "\n";
   }
 }

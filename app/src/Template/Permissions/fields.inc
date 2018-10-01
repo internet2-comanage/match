@@ -36,7 +36,7 @@ use \App\Lib\Enum\PermissionEnum;
     var perm = document.getElementById('permission').value;
     
     if(perm == '<?= PermissionEnum::PlatformAdmin ?>') {
-      $("#matchgrid-id").closest('li').hide('fade');
+      $("#matchgrid-id").closest('li').hide();
     } else {
       $("#matchgrid-id").closest('li').show('fade');
     }

@@ -26,6 +26,9 @@
 msgid "match.meta.lang"
 msgstr "en"
 
+msgid "match.meta.logo"
+msgstr "COmanage Logo"
+
 msgid "match.meta.match"
 msgstr "COmanage Match"
 
@@ -332,6 +335,9 @@ msgstr "Assign This Reference ID"
 
 msgid "match.op.save"
 msgstr "Save"
+
+msgid "match.op.skip_to_content"
+msgstr "Skip to main content"
 
 ### Results
 msgid "match.rs.build"

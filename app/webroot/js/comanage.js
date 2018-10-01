@@ -65,7 +65,7 @@ var coSpinnerOpts = {
   corners: 0.4, // Corner roundness (0..1)
   rotate: 0, // The rotation offset
   direction: 1, // 1: clockwise, -1: counterclockwise
-  color: '#9FC6E2', // #rgb or #rrggbb or array of colors
+  color: '#9FC6E2', // #rgb or #rrggbb or array of colors ... green is #2bb673
   speed: 1.2, // Rounds per second
   trail: 60, // Afterglow percentage
   shadow: false, // Whether to render a shadow

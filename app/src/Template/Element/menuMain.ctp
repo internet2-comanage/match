@@ -28,8 +28,6 @@
 // XXX we're using the same cookie as registry to determine collapsing of the menu, 
 //     we should probably have our own cookie (note other cookies already use "match" prefix)
 ?>
-XXX PLACEHOLDER BECAUSE<br />
-MENU DOESNT ALIGN
 <ul id="main-menu" class="metismenu">
   <?php
     if(!empty($vv_cur_mg)) {

@@ -34,16 +34,15 @@ use \App\Lib\Enum\ReferenceIdEnum;
     // Hide or show gadgets according to current state
     
     var method = document.getElementById('referenceid-method').value;
-    
+
     if(method == '<?= ReferenceIdEnum::Sequence ?>') {
       $("#referenceid-start").closest('li').show('fade');
     } else {
-      $("#referenceid-start").closest('li').hide('fade');
+      $("#referenceid-start").closest('li').hide();
     }
   }
   
   function js_local_onload() {
-// XXX this doesn't run, probably because comanage.js doesn't load correctly?
     fields_update_gadgets();
   }
 </script>

@@ -33,7 +33,11 @@ $modelsName = $this->name;
 // $tablename = models
 $tableName = \Cake\Utility\Inflector::tableize($this->name);
 ?>
-<h1><?= $vv_title; ?></h1>
+<div class="titleNavContainer">
+  <div class="pageTitle">
+    <h1><?= $vv_title; ?></h1>
+  </div>
+</div>
 <?php    
   if($action == 'add' || $action == 'edit') {
     // By default, the form will POST to the current controller

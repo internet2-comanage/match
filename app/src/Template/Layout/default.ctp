@@ -75,11 +75,23 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <?= $this->fetch('css') ?>
     <?= $this->fetch('script') ?>
   </head>
-  
-  <body onload="js_onload_call_hooks()>
+
+  <?php
+    // cleanse the controller and action strings and insert them into the body classes
+    $controller_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('controller'));
+    $action_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('action'));
+    $bodyClasses = $controller_stripped . ' ' .$action_stripped;
+
+    // add further body classes as needed
+    if($this->Session->check('Auth.User') != NULL) {
+      $bodyClasses .= ' logged-in';
+    } else {
+      $bodyClasses .= ' logged-out';
+    }
+  ?>
+  <body class="<?= $bodyClasses ?>" onload="js_onload_call_hooks()">
     <div id="skip-to-content-box">
-<!-- XXX shouldn't the text be localized, here and in Registry? -->
-      <a href="#content-start" id="skip-to-content">Skip to main content.</a>
+      <a href="#content-start" id="skip-to-content"><?= __('match.op.skip_to_content') ?></a>
     </div>
     
     <!-- Primary layout -->
@@ -96,7 +108,6 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       <header id="banner" class="mdl-layout__header mdl-layout__header--scroll">
         <div class="mdl-layout__header-row">
           <div id="collaborationTitle">
-<!-- XXX fonts are different? -->
             <?= __('match.meta.match'); ?>
           </div>
           
@@ -107,8 +118,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 // XXX background needs to be on green (and primary gear should be green)
                   "COmanage-Logo-LG-onBlue.png",
                   array(
-                    // XXX this should be localized (and in Registry also)
-                    'alt' => 'COmanage Logo'
+                    'alt' => __('match.meta.logo')
                   )
                 ),'/',
                 array('escape' => false)
@@ -155,6 +165,9 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       'jquery/metisMenu/metisMenu.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/spin.min.js',
+      'jquery/noty/jquery.noty.js',
+      'jquery/noty/layouts/topCenter.js',
+      'jquery/noty/themes/comanage.js',
       'comanage.js'
     ]) . "\n"; ?>
     

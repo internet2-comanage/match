@@ -58,98 +58,105 @@ function _column_key($c) {
   return __('match.fd.'.$c);
 }
 ?>
-<h1><?= $vv_title; ?></h1>
-<?php
-if($vv_permissions['add']) {
-// XXX This renders left instead of right?
-  print $this->Html->link(__('match.op.add.a', __('match.ct.'.$tableName, [1])),
-                          array_merge($linkFilter, ['action' => 'add']),
-                          ['class' => 'addbutton']);
-} 
-?>
-<table>
-  <tr>
-    <?php foreach($indexColumns as $col => $cfg): ?>
-    <th><?= _column_key($col); ?></th>
-    <?php endforeach; ?>
-    <th><?= __('match.fd.action'); ?></th>
-  </tr>
-<?php foreach($$tableName as $entity): ?>
-  <tr>
-    <?php foreach($indexColumns as $col => $cfg): ?>
-    <td>
-      <?php
-        switch($cfg['type']) {
-          case 'enum':
-            print __('match.en.'.$cfg['class'].'.'.$entity->$col);
-            break;
-          case 'link':
-            print $this->Html->link($entity->$col, ['action' => $primaryAction, $entity->id]);
-            break;
-          case 'echo':
-          default:
-            // Just echo the value
-            print $entity->$col;
-            break;
-// XXX dates can be rendered as eg $entity->created->format(DATE_RFC850);
-        }
-      ?>
-    </td>
-    <?php endforeach; // $indexColumns ?>
-    <td>
-      <?php
-        if($vv_permissions['edit']) {
-          print $this->Html->link(
-            __('match.op.edit'),
-            ['action' => 'edit', $entity->id],
-            ['class' => 'editbutton']
-          );
-        }
-        
-        if($vv_permissions['delete']) {
-          print $this->Form->postLink(
-            __('match.op.delete'),
-            ['action' => 'delete', $entity->id],
-// XXX should be configurable which field we put in, maybe displayField?
-            ['confirm' => __('match.op.delete.confirm', [$entity->id]),
-             'class'   => 'deletebutton']
-          );
-        }
-        
-        if(!empty($indexActions)) {
-          // Insert additional actions as per the .inc file
-          
-          if(isset($entity->status) && $entity->status == StatusEnum::Active) {
-            foreach($indexActions as $a) {
-              if($vv_permissions[ $a['action'] ]) {
-                // If we have a .confirm text, use postLink instead
-                
-                $confirmKey = 'match.op.'.$a['action'].'.confirm';
-                $confirmTxt = __($confirmKey);
-                
-                if($confirmTxt != $confirmKey) {
-                  // We found the localized string
-                  
-                  print $this->Form->postLink(
-                    __('match.op.' . $a['action']),
-                    ['action' => $a['action'], $entity->id],
-        // XXX should be configurable which field we put in, maybe displayField?
-                    ['confirm' => __($confirmKey, [$entity->id]),
-                     'class'   => $a['class']]
-                  );
-                } else {
-                  print $this->Html->link(
-                    __('match.op.' . $a['action']),
-                    ['action' => $a['action'], $entity->id],
-                    ['class' => $a['class']]
-                  );
+<div class="titleNavContainer">
+  <div class="pageTitle">
+    <h1><?= $vv_title; ?></h1>
+  </div>
+  <?php if($vv_permissions['add']): ?>
+    <ul id="topLinks">
+      <li>
+        <?= $this->Html->link(__('match.op.add.a', __('match.ct.'.$tableName, [1])),
+          array_merge($linkFilter, ['action' => 'add']),
+          ['class' => 'addbutton']); ?>
+      </li>
+    </ul>
+  <?php endif; ?>
+</div>
+<div class="table-container">
+  <table id="<?= $tableName . '-table'; ?>">
+    <tr>
+      <?php foreach($indexColumns as $col => $cfg): ?>
+      <th><?= _column_key($col); ?></th>
+      <?php endforeach; ?>
+      <th><?= __('match.fd.action'); ?></th>
+    </tr>
+  <?php foreach($$tableName as $entity): ?>
+    <tr>
+      <?php foreach($indexColumns as $col => $cfg): ?>
+      <td>
+        <?php
+          switch($cfg['type']) {
+            case 'enum':
+              print __('match.en.'.$cfg['class'].'.'.$entity->$col);
+              break;
+            case 'link':
+              print $this->Html->link($entity->$col, ['action' => $primaryAction, $entity->id]);
+              break;
+            case 'echo':
+            default:
+              // Just echo the value
+              print $entity->$col;
+              break;
+  // XXX dates can be rendered as eg $entity->created->format(DATE_RFC850);
+          }
+        ?>
+      </td>
+      <?php endforeach; // $indexColumns ?>
+      <td>
+        <?php
+          if($vv_permissions['edit']) {
+            print $this->Html->link(
+              __('match.op.edit'),
+              ['action' => 'edit', $entity->id],
+              ['class' => 'editbutton']
+            );
+          }
+
+          if($vv_permissions['delete']) {
+            print $this->Form->postLink(
+              __('match.op.delete'),
+              ['action' => 'delete', $entity->id],
+  // XXX should be configurable which field we put in, maybe displayField?
+              ['confirm' => __('match.op.delete.confirm', [$entity->id]),
+               'class'   => 'deletebutton']
+            );
+          }
+
+          if(!empty($indexActions)) {
+            // Insert additional actions as per the .inc file
+
+            if(isset($entity->status) && $entity->status == StatusEnum::Active) {
+              foreach($indexActions as $a) {
+                if($vv_permissions[ $a['action'] ]) {
+                  // If we have a .confirm text, use postLink instead
+
+                  $confirmKey = 'match.op.'.$a['action'].'.confirm';
+                  $confirmTxt = __($confirmKey);
+
+                  if($confirmTxt != $confirmKey) {
+                    // We found the localized string
+
+                    print $this->Form->postLink(
+                      __('match.op.' . $a['action']),
+                      ['action' => $a['action'], $entity->id],
+          // XXX should be configurable which field we put in, maybe displayField?
+                      ['confirm' => __($confirmKey, [$entity->id]),
+                       'class'   => $a['class']]
+                    );
+                  } else {
+                    print $this->Html->link(
+                      __('match.op.' . $a['action']),
+                      ['action' => $a['action'], $entity->id],
+                      ['class' => $a['class']]
+                    );
+                  }
                 }
               }
             }
           }
-        }
-      ?>
-    </td>
-  </tr>
-<?php endforeach; // $$tablename ?> 
-</table>
+        ?>
+      </td>
+    </tr>
+  <?php endforeach; // $$tablename ?>
+  </table>
+</div>
