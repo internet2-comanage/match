@@ -26,7 +26,6 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 ?>
-Hello, World
 <?php if(!empty($vv_user)): ?>
   <div id="user">
     <a href="#" class="topMenu" id="user-links">
