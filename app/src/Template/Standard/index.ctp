@@ -47,7 +47,7 @@ if(!empty($vv_primary_link) && !empty($this->request->getQuery($vv_primary_link)
   $linkFilter = [$vv_primary_link => $this->request->getQuery($vv_primary_link)];
 }
 
-function _column_key($c) {
+function _column_key($modelsName, $c) {
   if(strpos($c, "_id", strlen($c)-3)) {
     // Key is of the form field_id, use .ct label instead
     $k = \Cake\Utility\Inflector::pluralize(substr($c, 0, strlen($c)-3));
@@ -55,11 +55,30 @@ function _column_key($c) {
     return __('match.ct.'.$k, [1]);
   }
   
+  // Look for a model specific key first
+  $label = __('match.fd.'.$modelsName.'.'.$c);
+  
+  if($label != 'match.fd.'.$modelsName.'.'.$c) {
+    return $label;
+  }
+  
+  // Otherwise look for the general key
   return __('match.fd.'.$c);
 }
 ?>
+
 <h1><?= $vv_title; ?></h1>
+
 <?php
+if(!empty($banners)) {
+  foreach($banners as $b): ?>  
+<div class="co-info-topbox">
+  <em class="material-icons">info</em>
+  <?php print $b; ?>
+</div>
+<?php endforeach; // $banners
+}
+
 if($vv_permissions['add']) {
 // XXX This renders left instead of right?
   print $this->Html->link(__('match.op.add.a', __('match.ct.'.$tableName, [1])),
@@ -67,10 +86,11 @@ if($vv_permissions['add']) {
                           ['class' => 'addbutton']);
 } 
 ?>
+
 <table>
   <tr>
     <?php foreach($indexColumns as $col => $cfg): ?>
-    <th><?= _column_key($col); ?></th>
+    <th><?= _column_key($modelsName, $col); ?></th>
     <?php endforeach; ?>
     <th><?= __('match.fd.action'); ?></th>
   </tr>

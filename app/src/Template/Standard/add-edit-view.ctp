@@ -34,36 +34,49 @@ $modelsName = $this->name;
 $tableName = \Cake\Utility\Inflector::tableize($this->name);
 ?>
 <h1><?= $vv_title; ?></h1>
-<?php    
-  if($action == 'add' || $action == 'edit') {
-    // By default, the form will POST to the current controller
-    print $this->Form->create($vv_obj);
+
+<?php
+// XXX this doesn't work yet because we don't include fields.inc until later
+//     either create a second file to include earlier, or use a function to emit
+//     the fields (which would be more consistent with how Views render...)
+if(!empty($banners)) {
+  foreach($banners as $b): ?>  
+<div class="co-info-topbox">
+  <em class="material-icons">info</em>
+  <?php print $b; ?>
+</div>
+<?php endforeach; // $banners
+}
+
+if($action == 'add' || $action == 'edit') {
+  // By default, the form will POST to the current controller
+  print $this->Form->create($vv_obj);
+}
+
+$linkId = null;
+
+if(!empty($vv_primary_link)) {
+  if(!empty($this->request->getQuery($vv_primary_link))) {
+    $linkId = $this->request->getQuery($vv_primary_link);
+  } elseif(!empty($this->request->getData($vv_primary_link))) {
+    $linkId = $this->request->getData($vv_primary_link);
+  } elseif(!empty($vv_obj->$vv_primary_link)) {
+    $linkId = $vv_obj->$vv_primary_link;
+  }
+}
+
+print $this->Field->startControlSet($this->name, $action, ($action == 'add' || $action == 'edit'));
+
+include(APP . "Template/" . $modelsName . "/fields.inc");
+
+if($action == 'add' || $action == 'edit') {
+  if(!empty($linkId)) {
+    // Hidden values used to link to parent objects (eg: matchgrid_id)
+    print $this->Form->hidden($vv_primary_link, ['value' => $linkId]);
   }
   
-  $linkId = null;
-  
-  if(!empty($vv_primary_link)) {
-    if(!empty($this->request->getQuery($vv_primary_link))) {
-      $linkId = $this->request->getQuery($vv_primary_link);
-    } elseif(!empty($this->request->getData($vv_primary_link))) {
-      $linkId = $this->request->getData($vv_primary_link);
-    } elseif(!empty($vv_obj->$vv_primary_link)) {
-      $linkId = $vv_obj->$vv_primary_link;
-    }
-  }
-  
-  print $this->Field->startControlSet($this->name, $action, ($action == 'add' || $action == 'edit'));
-  
-  include(APP . "Template/" . $modelsName . "/fields.inc");
-  
-  if($action == 'add' || $action == 'edit') {
-    if(!empty($linkId)) {
-      // Hidden values used to link to parent objects (eg: matchgrid_id)
-      print $this->Form->hidden($vv_primary_link, ['value' => $linkId]);
-    }
-    
-    print $this->Field->submit(__('match.op.save'));
-    print $this->Form->end();
-  }
-  
-  print $this->Field->endControlSet();
+  print $this->Field->submit(__('match.op.save'));
+  print $this->Form->end();
+}
+
+print $this->Field->endControlSet();

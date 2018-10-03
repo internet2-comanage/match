@@ -33,6 +33,20 @@ trait PrimaryLinkTrait {
   // Primary Link field (eg: model:matchgrid_id)
   private $primaryLink = null;
   
+  // Allow empty primary link?
+  private $allowEmpty = false;
+  
+  /**
+   * Whether the primary link is permitted to be empty.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param boolean $allowEmpty true if the primary link is permitted to be empty
+   */
+  
+  public function allowEmptyPrimaryLink() {
+    return $this->allowEmpty;
+  }
+  
   /**
    * Generate an ORM Query for the Primary Link.
    *
@@ -55,6 +69,17 @@ trait PrimaryLinkTrait {
   
   public function getPrimaryLink() {
     return $this->primaryLink;
+  }
+  
+  /**
+   * Set whether the primary link is permitted to be empty.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param boolean $allowEmpty true if the primary link is permitted to be empty
+   */
+  
+  public function setAllowEmptyPrimaryLink(bool $allowEmpty) {
+    $this->allowEmpty = $allowEmpty;
   }
   
   /**

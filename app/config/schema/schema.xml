@@ -196,4 +196,29 @@
       <col>matchgrid_id</col>
     </index>
   </table>
+  
+  <table name="api_users">
+    <field name="id" type="I">
+      <key />
+      <autoincrement />
+    </field>
+    <field name="matchgrid_id" type="I">
+      <constraint>REFERENCES matchgrids(id)</constraint>
+    </field>
+    <field name="system_of_record_id" type="I">
+      <constraint>REFERENCES systems_of_record(id)</constraint>
+    </field>
+    <field name="username" type="C" size="128" />
+    <field name="password" type="C" size="255" />
+    <field name="created" type="T" />
+    <field name="modified" type="T" />
+
+    <index name="api_users_i1">
+      <col>matchgrid_id</col>
+    </index>
+
+    <index name="api_users_i2">
+      <col>username</col>
+    </index>
+  </table>  
 </schema>

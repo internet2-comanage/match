@@ -33,15 +33,30 @@ trait MatchgridLinkTrait {
   // Does the associated model require a matchgrid ID?
   private $requiresMatchgrid = false;
   
+  // If we normally require a matchgrid, can we proceed without one?
+  private $allowEmptyMatchgrid = false;
+  
   // Actions that can have an unkeyed (ie: self asserted) matchgrid ID
   private $unkeyedActions = ['add', 'index'];
+  
+  /**
+   * If the associated controller normally requires a Matchgrid ID, whether the
+   * Matchgrid ID can be empty.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @return boolean true if empty Matchgrid IDs are permitted
+   */
+  
+  public function allowEmptyMatchgrid() {
+    return $this->allowEmptyMatchgrid;
+  }
   
   /**
    * Check to see whether the specified action is allowed to assert a matchgrid ID
    * directly (ie: not via lookup of an associated record).
    * 
    * @param  string $action Action
-   * @return boolean        true if permitted, false otherwise
+   * @return boolean true if permitted, false otherwise
    */
   
   public function allowUnkeyedMatchgrid(string $action) {
@@ -52,8 +67,8 @@ trait MatchgridLinkTrait {
    * Calculate the Matchgrid ID associated with the requested object ID.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Integer $id Matchgrid ID
-   * @return Integer Matchgrid ID
+   * @param  int $id Matchgrid ID
+   * @return int     Matchgrid ID
    * @throws Cake\Datasource\Exception\RecordNotFoundException
    */
   
@@ -69,7 +84,7 @@ trait MatchgridLinkTrait {
    * Determine if the associated controller requires a Matchgrid ID.
    *
    * @since  COmanage Match v1.0.0
-   * @return Boolean True if a Matchgrid ID is required, false otherwise
+   * @return boolean True if a Matchgrid ID is required, false otherwise
    */
   
   public function requiresMatchgrid() {
@@ -77,10 +92,22 @@ trait MatchgridLinkTrait {
   }
   
   /**
+   * Set if the associated controller normally requires a Matchgrid ID, whether the
+   * Matchgrid ID can be empty.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param  boolean $allowEmpty True if the Matchgrid ID is permitted to be empty
+   */
+  
+  public function setAllowEmptyMatchgrid(bool $allowEmpty) {
+    $this->allowEmptyMatchgrid = $allowEmpty;
+  }
+  
+  /**
    * Set if the associated controller requires a Matchgrid ID.
    *
    * @since  COmanage Match v1.0.0
-   * @param  $required Boolean True if a Matchgrid ID is required, false otherwise
+   * @param  boolean $required Boolean True if a Matchgrid ID is required, false otherwise
    */
   
   public function setRequiresMatchgrid(bool $required) {

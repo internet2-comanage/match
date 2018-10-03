@@ -142,6 +142,8 @@ class AppController extends Controller {
    */
   
   protected function setMatchgrid() {
+    // Note: TierApiController overrides this.
+    
     // $this->name = Models
     $modelsName = $this->name;
     
@@ -162,6 +164,11 @@ class AppController extends Controller {
       }
     }
     
+    if($this->request->is('post')) {
+      // Accept the matchgrid ID from the posted data
+      $mgid = $this->request->getData('matchgrid_id');
+    }
+    
     if(!$mgid) {
       // Try to map the requested object ID
       $param = (int)$this->request->getParam('pass.0');
@@ -176,9 +183,9 @@ class AppController extends Controller {
       }
     }
     
-    if(!$mgid) {
+    if(!$mgid && !$this->$modelsName->allowEmptyMatchgrid()) {
       // If we get this far without a Matchgrid ID, something went wrong.
-      throw new RuntimeException(__('match.er.mgid'));
+      throw new \RuntimeException(__('match.er.mgid'));
     }
     
     if($mgid) {

@@ -54,6 +54,8 @@ class MatchgridsTable extends Table {
     $this->addBehavior('Timestamp');
     
     // Define associations
+    $this->hasMany('ApiUsers')
+         ->setDependent(true);
     $this->hasMany('Attributes')
          ->setDependent(true);
     $this->hasMany('AttributeGroups')

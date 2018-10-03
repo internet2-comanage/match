@@ -162,7 +162,7 @@ class StandardController extends AppController {
         // in afterSave
         if($this->$modelsName->save($obj)) {
           $this->Flash->success(__('match.rs.saved'));
-        
+          
           return $this->generateRedirect(); 
         }
         
@@ -249,7 +249,9 @@ class StandardController extends AppController {
         } elseif($this->request->getData($modelName . "." . $ret['linkattr'])) {
           $ret['linkvalue'] = $this->request->getData($modelName . "." . $ret['linkattr']);
         } else {
-          throw new \RuntimeException(__('match.er.primary_link', [ $ret['linkattr'] ]));
+          if(!$this->$modelsName->allowEmptyPrimaryLink()) {
+            throw new \RuntimeException(__('match.er.primary_link', [ $ret['linkattr'] ]));
+          }
         }
       }
     }
@@ -275,7 +277,9 @@ class StandardController extends AppController {
     $link = $this->getPrimaryLink();
     
     if(!empty($link['linkattr'])) {
-      $query = $this->$modelsName->find()->where([$link['linkattr'] => $this->request->getQuery($link['linkattr'])]);
+      // If a link attribute is defined but no value is provided, then query
+      // where the link attribute is NULL
+      $query = $this->$modelsName->find()->where([$link['linkattr'].' IS' => $this->request->getQuery($link['linkattr'])]);
     } else {
       $query = $this->$modelsName->find();
     }

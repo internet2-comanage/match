@@ -38,6 +38,13 @@ msgstr "Powered By"
 msgid "match.meta.version"
 msgstr "Version {0}"
 
+### Banners
+msgid "match.banner.api_users.matchgrid"
+msgstr "This page is for configuring Matchgrid API Users. Platform API Users can only be created by Platform Administrators via the platform level menu option."
+
+msgid "match.banner.api_users.platform"
+msgstr "This page is for configuring Platform API Users, which have full read/write access to the entire platform. To create API Users restricted to a given Matchgrid, go to the management page for the desired Matchgrid and select <i>API Users</i> from there."
+
 ### Command Line text
 msgid "match.cmd.db.ok"
 msgstr "Database schema update successful"
@@ -64,6 +71,9 @@ msgid "match.cmd.se.salt"
 msgstr "- Generating salt file"
 
 ### Controllers (Models)
+msgid "match.ct.api_users"
+msgstr "{0,plural,=1{API User} other{API Users}}"
+
 msgid "match.ct.attribute_groups"
 msgstr "{0,plural,=1{Attribute Group} other{Attribute Groups}}"
 
@@ -160,6 +170,9 @@ msgstr "Delete Failed"
 msgid "match.er.file"
 msgstr "Cannot read file {0}"
 
+msgid "match.er.format"
+msgstr "Invalid format"
+
 msgid "match.er.mgid"
 msgstr "Could not find Matchgrid ID in request"
 
@@ -186,6 +199,8 @@ msgid "matchgrid.er.search_type"
 msgstr "Unknown search type '{0}'"
 
 ### Fields
+### Keys of the form match.fd.MyModels.field_name[.desc] will apply only to MyModels.field_name
+### Keys of the form match.fd.field_name[.desc] will apply if no model specific key is found
 msgid "match.fd.action"
 msgstr "Action"
 
@@ -194,6 +209,12 @@ msgstr "Alphanumeric"
 
 msgid "match.fd.api_name"
 msgstr "API Name"
+
+msgid "match.fd.ApiUsers.username"
+msgstr "API Username"
+
+msgid "match.fd.ApiUsers.username.desc"
+msgstr "Username must begin with matchgrid name and a dot (for Matchgrid API Users), or must not contain a dot (for Platform API Users)"
 
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
@@ -218,6 +239,9 @@ msgstr "Null Equivalents"
 
 msgid "match.fd.ordr"
 msgstr "Order"
+
+msgid "match.fd.password"
+msgstr "Password"
 
 msgid "match.fd.permission"
 msgstr "Permission"

@@ -50,6 +50,8 @@ class SystemsOfRecordTable extends Table {
     $this->addBehavior('Timestamp');
     
     // Define associations
+    $this->hasMany('ApiUsers');
+    
     $this->belongsTo('Matchgrids');
     
     $this->setDisplayField('label');
@@ -96,7 +98,7 @@ class SystemsOfRecordTable extends Table {
         ResolutionModeEnum::Interactive
       ] ] ]
     );
-    $validator->notEmpty('confidence_mode');
+    $validator->notEmpty('resolution_mode');
     
     return $validator; 
   }

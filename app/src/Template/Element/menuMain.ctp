@@ -36,9 +36,10 @@ MENU DOESNT ALIGN
       // Matchgrid specific models
       
       $models = [
-        'attributes' => 'edit',
-        'attribute_groups' => 'storage',
-        'rules' => 'assignment',
+        'api_users'         => 'vpn_key',
+        'attributes'        => 'edit',
+        'attribute_groups'  => 'storage',
+        'rules'             => 'assignment',
         'systems_of_record' => 'gavel',
       ];
       
@@ -66,44 +67,31 @@ MENU DOESNT ALIGN
     } else {
       // Only render platform level configuration when not in the context of a matchgrid
       
-      // Matchgrids
-      if($vv_menu_permissions['matchgrids']) {
-        print '<li class="configMenu">';
-
-        $linkContent = '<em class="material-icons" aria-hidden="true">grid_on</em><span class="menuTitle">'
-          . __('match.ct.matchgrids', [99])
-          . '</span><span class="mdl-ripple"></span>';
-        
-        print $this->Html->link(
-          $linkContent,
-          ['plugin'     => null,
-           'controller' => 'matchgrids',
-           'action'     => 'index'],
-          ['class' => 'mdl-js-ripple-effect',
-           'escape' => false]
-        );
-        
-        print "</li>";
-      }
+      $models = [
+        'matchgrids'        => 'grid_on',
+        'permissions'       => 'lock',
+        'api_users'         => 'vpn_key'
+      ];
       
-      // Permissions
-      if($vv_menu_permissions['permissions']) {
-        print '<li class="configMenu">';
+      foreach($models as $model => $icon) {
+        if($vv_menu_permissions[$model]) {
+          print '<li class="configMenu">';
 
-        $linkContent = '<em class="material-icons" aria-hidden="true">lock</em><span class="menuTitle">'
-          . __('match.ct.permissions', [99])
-          . '</span><span class="mdl-ripple"></span>';
-        
-        print $this->Html->link(
-          $linkContent,
-          ['plugin'     => null,
-           'controller' => 'permissions',
-           'action'     => 'index'],
-          ['class' => 'mdl-js-ripple-effect',
-           'escape' => false]
-        );
-        
-        print "</li>";      
+          $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
+            . __('match.ct.'.$model, [99])
+            . '</span><span class="mdl-ripple"></span>';
+          
+          print $this->Html->link(
+            $linkContent,
+            ['plugin'     => null,
+             'controller' => $model,
+             'action'     => 'index'],
+            ['class' => 'mdl-js-ripple-effect',
+             'escape' => false]
+          );
+          
+          print "</li>";
+        }
       }
     }
   ?>

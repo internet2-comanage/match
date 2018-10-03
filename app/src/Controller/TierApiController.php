@@ -34,8 +34,9 @@ use Cake\Log\Log;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ResolutionModeEnum;
+use \App\Lib\Enum\StatusEnum;
 
-class TierApiController extends StandardController {
+class TierApiController extends AppController {
   // Set by dispatched functions to control results
   protected $statusCode = 500;
   protected $result = [];
@@ -82,6 +83,41 @@ class TierApiController extends StandardController {
 
 // XXX this is deprecated, look at https://book.cakephp.org/3.0/en/controllers/middleware.html#csrf-middleware 
 //      $this->loadComponent('Csrf');
+  }
+
+  /**
+   * Callback run prior to the request action.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Event $event Cake Event
+   */
+
+  public function beforeFilter(\Cake\Event\Event $event) {
+    // We need the current matchgrid (if set) before we configuration authentication
+    
+    $mgid = $this->request->getParam('matchgrid_id');
+    
+    $this->loadComponent('Auth', [
+      'authorize' => 'Controller',
+      'authenticate' => [
+        'Basic' => [
+          'fields'    => ['username' => 'username', 'password' => 'password'],
+          'userModel' => 'ApiUsers',
+          // Custom finder to constrain users to the request matchgrid
+          // We don't currently use this since Platform API users can access
+          // any matchgrid, but won't have the matchgrid ID set. (We could
+          // retrieve where $mgid||null, but we still have to filter in
+          // isAuthorized anyway.)
+//          'finder'    => ['withinMatchgrid' => ['matchgrid' => $mgid]]
+          // But we do want to pull SoR information for authz purposes
+          'finder' => 'authorization'
+        ]
+      ],
+      'storage' => 'Memory',
+      'unauthorizedRedirect' => false
+    ]);
+    
+    parent::beforeFilter($event);
   }
 
   /**
@@ -491,15 +527,76 @@ class TierApiController extends StandardController {
     $this->render('response');
   }
 
-// XXX docblock
-
+  /**
+   * Authorization for this Controller, called by Auth component
+   * - postcondition: $vv_permissions set with calculated permissions for this Controller
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Array   $user Array of user data
+   * @return Boolean True if authorized for the current action, false otherwise
+   */
+  
   public function isAuthorized(Array $user) {
-    //debug('isAuthorized');
-//  debug($this->request->session()->read('Auth'));
-    return true;
+    Log::write('debug', 'TierApiController::isAuthorized() request for ' . $user['username']);
+
+    // Because we're using BasicAuthenticate, $user will have the record from api_users.
     
-    // By default deny access.
+    // This is what the API User requested:
+    $sor = $this->request->getParam('sor');
+    $mgid = (int)$this->request->getParam('matchgrid_id');
+    
+    // Authorization is as follows:
+    
+    // (0) Make sure the Matchgrid is active.
+    
+    if(!$this->cur_mg) {
+      Log::write('debug', "TierApiController::isAuthorized() Requested matchgrid " . $mgid . " not found");
+      return false;
+    }
+    
+    if($this->cur_mg->status != StatusEnum::Active) {
+      Log::write('debug', "TierApiController::isAuthorized() Requested matchgrid " . $mgid . " is not Active");
+      return false;
+    }
+    
+    // (1) A Platform API user ($user['matchgrid_id'] is NULL) may perform any action.
+    
+    if(!empty($user['username']) && !$user['matchgrid_id']) {
+      Log::write('debug', 'TierApiController::isAuthorized() ' . $user['username'] . ' authorized as Platform API User');
+      return true;
+    }
+    
+    // (2) A Matchgrid API user ($user['matchgrid_id'] is NOT NULL, $user['system_of_record_id'] is NULL)
+    //     may perform any action within the requested Matchgrid.
+    
+    if(!empty($user['username'])
+       && !empty($user['matchgrid_id']) // This should always be 1 or greater since SERIAL starts at 1
+       && !$user['system_of_record_id'] // This is empty for Matchgrid API users
+       && $user['matchgrid_id'] == $mgid) {
+      Log::write('debug', 'TierApiController::isAuthorized() ' . $user['username'] . ' authorized as Matchgrid API User for Matchgrid ' . $this->cur_mg->table_name . " (" . $this->cur_mg-> id . ")");
+      return true;
+    }
+    
+    // (3) A System of Record API user ($user['matchgrid_id'] is NOT NULL, $user['system_of_record_id'] is NOT NULL)
+    //     may perform any action within the requested Matchgrid + SOR.
+    
+    if(!empty($user['username'])
+       && !empty($user['matchgrid_id']) // This should always be 1 or greater since SERIAL starts at 1
+       && !empty($user['system_of_record']['label'])
+       && !empty($sor)
+       && $user['matchgrid_id'] == $mgid
+       && $sor == $user['system_of_record']['label']) {
+      Log::write('debug', 'TierApiController::isAuthorized() ' . $user['username'] . ' authorized as System of Record API User for Matchgrid ' . $this->cur_mg->table_name . " (" . $this->cur_mg-> id . "), SOR " . $user['system_of_record']['label'] . " (" . $user['system_of_record_id']. ")");
+      return true;
+    }
+    
+    Log::write('debug', "TierApiController::isAuthorized() No authorization found for " . $user['username']);
+
+    // XXX These are both equivalent and generate giant stack traces in the error.log
+    // Can we catch them somehow and prevent them from rendering?
+    // Note BasicAuthenticate failure (ie: password incorrect) also dumps a stack trace
     return false;
+//    throw new \Cake\Http\Exception\ForbiddenException();
   }
   
   /**
@@ -575,6 +672,32 @@ class TierApiController extends StandardController {
   public function search() {
 // XXX make sure not to return pending records
     $this->doMatchRequest(true);
+  }
+  
+  /**
+   * Determine the (requested) current Matchgrid and make it available to the
+   * rest of the application.
+   *
+   * @since  COmanage Match v1.0.0
+   * @throws Cake\Datasource\Exception\RecordNotFoundException
+   * @throws \InvalidArgumentException
+   */
+  
+  protected function setMatchgrid() {
+    // This overrides (and does not call) AppController::setMatchgrid since we
+    // have more specific requirements here.
+    
+    // For now we can just trust the passed parameter since the first thing that
+    // happens after we run is isAuthorized() will verify authz.
+    $mgid = $this->request->getParam('matchgrid_id');
+    
+    if($mgid) {
+      $this->loadModel('Matchgrids');
+      
+      // This throws Cake\Datasource\Exception\RecordNotFoundException which
+      // we just let pass up the stack.
+      $this->cur_mg = $this->Matchgrids->findById($mgid)->firstOrFail();
+    }
   }
   
   /**

@@ -184,6 +184,7 @@ class AuthorizationComponent extends Component {
     
     return [
       // Manage configuration of the current matchgrid
+      'api_users'         => $platformAdmin || $mgAdmin,
       'attributes'        => $platformAdmin || $mgAdmin,
       'attribute_groups'  => $platformAdmin || $mgAdmin,
       'rules'             => $platformAdmin || $mgAdmin,

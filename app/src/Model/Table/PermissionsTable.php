@@ -32,6 +32,8 @@ namespace App\Model\Table;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
+use \App\Lib\Enum\PermissionEnum;
+
 class PermissionsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
   

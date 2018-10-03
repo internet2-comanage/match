@@ -37,15 +37,19 @@ class FieldHelper extends Helper {
   // Is this read-only or read-write?
   protected $editable = true;
   
+  // Our current modelname
+  protected $modelName = null;
+  
   /**
    * Emit a form control.
    *
    * @since  COmanage Match v1.0.0
-   * @param  String  $fieldName Form field
-   * @param  Array   $options   FormHelper control options
-   * @param  Boolean $required  True if this attribute is required
-   * @param  String  $labelText Label text (fieldName language key used by default)
-   * @return String  HTML for control
+   * @param  string  $fieldName Form field
+   * @param  array   $options   FormHelper control options
+   * @param  boolean $required  True if this attribute is required
+   * @param  string  $labelText Label text (fieldName language key used by default)
+   * @param  string  $default   Default value for field
+   * @return string  HTML for control
    */
   
   public function control(string $fieldName,
@@ -61,20 +65,29 @@ class FieldHelper extends Helper {
     } else {
       // We autogenerate field labels and descriptions from the field name.
       // Fields of the form foo_id map to the singular form of match.ct.foos.
-      // All others map to match.fd.foo.
-  // XXX we'll need something more complicated when two tables have the same field name
-  //     but need different descriptions... maybe match.fd.fieldname.tablename.desc?
+      // All others map first to match.fd.Model.foo, then to match.fd.foo
+      // if no Model specific key is found.
       
-      $label = __("match.fd.".$fieldName);
+      $label = __("match.fd.".$this->modelName.".".$fieldName);
       $desc = null;
       $f = null;
+      
+      if($label == "match.fd.".$this->modelName.".".$fieldName) {
+        // Model specific label not found, try again
+        
+        $label = __("match.fd.".$fieldName);
+      }
       
       if(preg_match('/^(.*?)_id$/', $fieldName, $f)) {
         $label = __("match.ct.".\Cake\Utility\Inflector::pluralize($f[1]), [1]);
       } else {
         // We try to automagically determine if a description for the field exists by
         // looking for the corresponding .desc language translation.
-        $desc = __("match.fd.".$fieldName.".desc");
+        $desc = __("match.fd.".$this->modelName.".".$fieldName.".desc");
+        
+        if($desc == "match.fd.".$this->modelName.".".$fieldName.".desc") {
+          $desc = __("match.fd.".$fieldName.".desc");
+        }
         
         // If the description is the literal key we just generated, there is no description
         if($desc == "match.fd.".$fieldName.".desc") {
@@ -127,6 +140,8 @@ class FieldHelper extends Helper {
    */
   
   public function endControlSet() {
+    $this->modelName = null;
+    
     return "</ul>\n";
   }
   
@@ -142,6 +157,7 @@ class FieldHelper extends Helper {
   
   public function startControlSet($modelName, $action, $editable=true) {
     $this->editable = $editable;
+    $this->modelName = $modelName;
     
     return '<ul id"' . $action . '_' . $modelName . '" class="fields form-list">' . "\n";
   }
