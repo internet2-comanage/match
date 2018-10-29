@@ -182,7 +182,7 @@ class StandardController extends AppController {
     $this->getPrimaryLink();
     
     // AutoViewVarsTrait
-    $this->populateAutoViewVars();
+    $this->populateAutoViewVars($obj);
     
     // Default view title is edit object display field
     $field = $this->$modelsName->getDisplayField();
@@ -276,6 +276,9 @@ class StandardController extends AppController {
     // PrimaryLinkTrait
     $link = $this->getPrimaryLink();
     
+    // AutoViewVarsTrait
+    $this->populateAutoViewVars();
+    
     if(!empty($link['linkattr'])) {
       // If a link attribute is defined but no value is provided, then query
       // where the link attribute is NULL
@@ -297,9 +300,10 @@ class StandardController extends AppController {
    * Populate any auto view variables, as requested via AutoViewVarsTrait.
    *
    * @since  COmanage Match v1.0.0
+   * @param  object $obj Current object (eg: from edit), if set
    */
 
-  protected function populateAutoViewVars() {
+  protected function populateAutoViewVars(object $obj=null) {
     // $this->name = Models
     $modelsName = $this->name;
     
@@ -338,8 +342,16 @@ class StandardController extends AppController {
                 $linkFilter = $this->$modelsName->getPrimaryLink();
                 
                 if($linkFilter) {
+                  // Try to find the $linkFilter value
+                  $v = null;
+                  
+                  // We might have been passed an object with the current value
+                  if($obj && !empty($obj->$linkFilter)) {
+                    $v = $obj->$linkFilter;
+                  } elseif(!empty($this->request->getQuery($linkFilter))) {
+                    $v = $this->request->getQuery($linkFilter);
+                  }
 // XXX also need to check getData()?
-                  $v = $this->request->getQuery($linkFilter);
                   
                   if($v) {
                     $query = $query->find($avv['find'], [$linkFilter => $v]);

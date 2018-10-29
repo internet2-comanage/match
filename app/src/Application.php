@@ -20,6 +20,8 @@ use Cake\Http\BaseApplication;
 use Cake\Http\Middleware\CsrfProtectionMiddleware;
 use Cake\Routing\Middleware\AssetMiddleware;
 use Cake\Routing\Middleware\RoutingMiddleware;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Application setup class.
@@ -45,13 +47,30 @@ class Application extends BaseApplication {
         ->add(AssetMiddleware::class)
 
         // Add routing middleware.
-        ->add(new RoutingMiddleware($this));
-    
-    // Enable CSRF protection using Cake v3.5+ approach.
-    // Initially, we use the default options, except a different CSRF cookie
-    // name to avoid conflicts with Registry.
-    $middlewareQueue->add(new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']));
-
+        ->add(new RoutingMiddleware($this))
+        
+        // Enable CSRF protection using Cake v3.5+ approach.
+        // Initially, we use the default options, except a different CSRF cookie
+        // name to avoid conflicts with Registry. Additionally, we don't want CSRF
+        // checking enabled on API requests (which are stateless and should not be
+        // called from web browsers). See eg
+        // https://stackoverflow.com/questions/47714940/cakephp-3-5-6-disable-csrf-middleware-for-controller
+        // https://stackoverflow.com/questions/51931406/post-requests-for-cakephp-3-api-are-not-working
+        
+        ->add(function(ServerRequestInterface $request,
+                       ResponseInterface $response,
+                       callable $next) {
+                $params = $request->getAttribute('params');
+                
+                if($params['controller'] == 'TierApi') {
+                  // Do not enable CsrfProtectionMiddleware
+                  return $next($request, $response);
+                } else {          
+                  $csrf = new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']);
+                  return $csrf($request, $response, $next);
+                }
+              });
+        
     return $middlewareQueue;
   }
 }

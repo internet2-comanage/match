@@ -109,6 +109,26 @@ function _column_key($modelsName, $c) {
             case 'enum':
               print __('match.en.'.$cfg['class'].'.'.$entity->$col);
               break;
+            case 'fk':
+              // Assuming $col is of the form foo_id, look to see if the corresponding
+              // AutoViewVar $foos is set, and if so render the lookup value instead
+              $f = null;
+              if(preg_match('/^(.*?)_id$/', $col, $f)) {
+                $avv = \Cake\Utility\Inflector::pluralize($f[1]);
+                
+                if(!empty(${$avv}[$entity->$col])) {
+                  // We found the viewar (eg: $foos), and it has a corresponding value
+                  // (eg: $foos[3]), so render it
+                  print ${$avv}[$entity->$col];  // XXX filter_var?
+                } else {
+                  // No match, just render the value
+                  print $entity->$col;
+                }
+              } else {
+                // Just print the value
+                print $entity->$col;
+              }
+              break;
             case 'link':
               print $this->Html->link($entity->$col, ['action' => $primaryAction, $entity->id]);
               break;
