@@ -28,12 +28,12 @@
 // We need to be in webroot and not use index.php in order to not interfere with
 // Cake's desire to turn everything into a Controller.
 
-// The webserver should be configured to do the bulk of the work here, we
-// simply grab REMOTE_USER and stuff it into the session so the app can see it.
+// Unset the Authentication information. We do this here (rather than in a controller)
+// so we can trigger whatever webserver logout needs to run.
 
 session_name("MATCHCAKEPHP");
 session_start();
 
 unset($_SESSION['Auth']);
 
-header("Location: " . "/match/users/logout");
+header("Location: " . "/match");

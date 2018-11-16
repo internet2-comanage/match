@@ -114,7 +114,7 @@ function _column_key($modelsName, $c) {
               // AutoViewVar $foos is set, and if so render the lookup value instead
               $f = null;
               if(preg_match('/^(.*?)_id$/', $col, $f)) {
-                $avv = \Cake\Utility\Inflector::pluralize($f[1]);
+                $avv = \Cake\Utility\Inflector::variable(\Cake\Utility\Inflector::pluralize($f[1]));
                 
                 if(!empty(${$avv}[$entity->$col])) {
                   // We found the viewar (eg: $foos), and it has a corresponding value

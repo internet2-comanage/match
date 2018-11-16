@@ -28,7 +28,33 @@ use Cake\View\Exception\MissingTemplateException;
  */
 class PagesController extends AppController
 {
-
+  /**
+   * Callback run prior to the request action.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Event $event Cake Event
+   */
+  
+  public function beforeFilter(\Cake\Event\Event $event) {
+    parent::beforeFilter($event);
+    
+    $param = $this->request->getParam('pass.0');
+    
+    if($param == 'home') {
+      // Allow rendering to get the login button. If we're already logged in,
+      // redirect to the landing page.
+      if($this->request->getSession()->read('Auth')) {
+        $this->redirect([
+          'controller' => 'matchgrids',
+          'action'     => 'select',
+          'plugin'     => false
+        ]);
+      }
+      
+      $this->Auth->allow(['display']);
+    }
+  }
+  
     /**
      * Displays a view
      *

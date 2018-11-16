@@ -26,9 +26,20 @@
  */
 
 declare(strict_types = 1);
+?>
 
-print $this->Html->link(__('match.op.reconcile'),
-                        ['controller' => 'Matchgrids',
-                         'action' => 'pending',
-                         $vv_cur_mg->id],
-                        ['class' => 'reconcilebutton']);
+<h1><?= $vv_title; ?></h1>
+
+<!-- Matchgrid Management Menu -->
+<section class="inner-content">
+  <ul id="configuration-menu" class="three-col">
+    <li>
+      <em class="material-icons" aria-hidden="true">check_circle</em>
+      <?= $this->Html->link(__('match.op.reconcile'),
+                            ['controller' => 'Matchgrids',
+                             'action' => 'pending',
+                             $vv_cur_mg->id]);
+      ?>
+    </li>
+  </ul>
+</section>

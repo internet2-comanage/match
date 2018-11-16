@@ -38,27 +38,27 @@
     <ul id="user-links-menu" class="mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="user-links">
       <li id="user-links-cn">XXX Put something here</li>
       <li id="logout-in-menu" class="co-menu-button">
-        <?php // XXX these links aren't right
-          $args = array('controller' => 'auth',
-            'action'     => 'logout',
-            'plugin'     => false);
-          print $this->Html->link("XXX LOGOUT" . ' <span class="fa fa-sign-out"></span>',
-            $args, array('escape'=>false, 'class' => 'mdl-button mdl-js-button mdl-js-ripple-effect'));
+        <?php
+          print $this->Html->link(__('match.op.logout') . ' <span class="fa fa-sign-out"></span>',
+                                  '/auth/logout/logout.php',
+                                  ['escape'     => false,
+                                   'class'      => 'mdl-button mdl-js-button mdl-js-ripple-effect']);
         ?>
       </li>
     </ul>
   </div>
-<?php endif ?>
+<?php endif; ?>
 
 <?php if(!isset($noLoginLogout) || !$noLoginLogout) : ?>
-  <?php // Print the login button XXX this isn't right
+  <?php
     if(!$vv_user) {
-      $args = array('controller' => 'auth',
-                    'action'     => 'login',
-                    'plugin'     => false
-                   );
-      print $this->Html->link("XXX LOGIN" . ' <span class="fa fa-sign-in"></span>',
-            $args, array('escape'=>false, 'id' => 'login', 'class' => ''));
+      print $this->Html->link(__('match.op.login') . ' <span class="fa fa-sign-in"></span>',
+                              ['controller' => 'matchgrids',
+                               'action'     => 'select',
+                               'plugin'     => false],
+                              ['escape'     => false, 
+                               'id'         => 'login',
+                               'class'      => '']);
     }
   ?>
 <?php endif; ?>

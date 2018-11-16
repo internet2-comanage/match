@@ -96,6 +96,9 @@ class MatchgridsController extends StandardController {
       'manage'    => $platformAdmin || $mgAdmin,
       'pending'   => $platformAdmin || $mgAdmin || $recMgr,
       'reconcile' => $platformAdmin || $mgAdmin || $recMgr,
+      // We allow anyone to access select since we don't have a matchgrid context yet.
+      // If $user has no meaningful permissions, they'll get no menu options.
+      'select'    => true,
       'view'      => false
     ];
     
@@ -250,5 +253,16 @@ class MatchgridsController extends StandardController {
     catch(Exception $e) {
       $this->Flash->error(__('match.er.reconcile', [$e->getMessage()]));
     }
+  }
+  
+  /**
+   * Provide a set of Matchgrids to operate on.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  String $id Matchgrid ID
+   */
+  
+  public function select() {
+    $this->set('vv_title', __('match.op.select.mg'));
   }
 }

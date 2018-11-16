@@ -26,58 +26,20 @@
  */
 
 declare(strict_types = 1);
-
-use \App\Lib\Enum\PermissionEnum;
 ?>
-<?php if(count($vv_matchgrids) == 0): ?>
-<div class="co-info-topbox">
-  <em class="material-icons">info</em>
-  <?= __('match.in.matchgrids.none'); ?>
-</div>
-<?php else: // vv_matchgrids ?>
-<div id="fpCoList" class="co-grid co-grid-with-header mdl-shadow--2dp">
-  <div class="mdl-grid co-grid-header">
-    <div class="mdl-cell mdl-cell--6-col"><?= __('match.ct.matchgrids', [1]) ?></div>
-    <div class="mdl-cell mdl-cell--6-col"><?= __('match.fd.action') ?></div>
-  </div>
-  <?php foreach($vv_matchgrids as $id => $name): ?>
+<?php if(empty($vv_user)): ?>
+  <h1 class="loginMsg"><?= __('match.home.welcome', [__('match.meta.match')]); ?></h1>
   <?php
-    if(empty($vv_menu_permissions['gridroles'][$id])
-       && !$vv_menu_permissions['matchgrids']) {
-      continue;
-    }
-    
-    // What action to link to?
-    $action = 'none';
-    
-    if((isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
-        && $vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
-       // Proxy for platform admin
-       || $vv_menu_permissions['matchgrids']) {
-      $action = 'manage';
-      $label = __('match.op.manage');
-    } elseif(isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::ReconciliationManager])
-             && $vv_menu_permissions['gridroles'][$id][PermissionEnum::ReconciliationManager]) {
-      $action = 'pending';
-      $label = __('match.op.reconcile');
-    }
+    // Print the login button
+    $buttonClasses = "mdl-button mdl-js-button mdl-button--raised mdl-js-ripple-effect mdl-button--colored";
+    print '<div id="welcome-login">';
+    print $this->Html->link(__('match.op.login') . ' <span class="fa fa-sign-in"></span>',
+                            ['controller' => 'matchgrids',
+                             'action'     => 'select',
+                             'plugin'     => false],
+                            ['escape'     => false,
+                             'id'         => 'welcome-login-button',
+                             'class' => $buttonClasses]);
+    print '</div>';
   ?>
-  <?php if($action != 'none'): ?>
-  <div class="mdl-grid co-row spin">
-    <div class="mdl-cell mdl-cell--6-col collab-name">
-      <?= filter_var($name, FILTER_SANITIZE_SPECIAL_CHARS); ?>
-    </div>
-    <div class="mdl-cell mdl-cell--6-col collab-desc">
-      <?=
-        $this->Html->link($label,
-                          ['controller' => 'Matchgrids',
-                           'action'     => $action,
-                           $id],
-                          ['class' => 'reconcilebutton']);
-      ?>
-    </div>
-  </div>
-    <?php endif; // $action ?>
-  <?php endforeach; // vv_matchgrids ?>
-</div>
-<?php endif; // vv_matchgrids ?>
+<?php endif; // vv_user ?>

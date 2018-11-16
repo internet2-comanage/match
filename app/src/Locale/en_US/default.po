@@ -197,6 +197,9 @@ msgstr "Request ID {0} not found"
 msgid "match.er.save"
 msgstr "Save Failed ({0})"
 
+msgid "match.er.unauthorized"
+msgstr "{0} does not have any valid permissions"
+
 # XXX rekey?
 msgid "matchgrid.er.search_type"
 msgstr "Unknown search type '{0}'"
@@ -306,6 +309,9 @@ msgstr "Unique, alphanumeric name for matchgrid (will be prefixed mg_ for actual
 msgid "match.fd.username"
 msgstr "Username"
 
+msgid "match.home.welcome"
+msgstr "Welcome to {0}."
+
 ### Informational Messages
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
@@ -336,6 +342,12 @@ msgstr "Edit"
 msgid "match.op.edit.a"
 msgstr "Edit {0}"
 
+msgid "match.op.login"
+msgstr "Login"
+
+msgid "match.op.logout"
+msgstr "Logout"
+
 msgid "match.op.manage"
 msgstr "Manage"
 
@@ -359,6 +371,9 @@ msgstr "Assign This Reference ID"
 
 msgid "match.op.save"
 msgstr "Save"
+
+msgid "match.op.select.mg"
+msgstr "Matchgrid Selection"
 
 msgid "match.op.skip_to_content"
 msgstr "Skip to main content"

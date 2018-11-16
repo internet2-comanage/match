@@ -43,5 +43,7 @@ if(empty($_SERVER['REMOTE_USER'])) {
 
 $_SESSION['Auth']['external']['user'] = $_SERVER['REMOTE_USER'];
 
+$target = !empty($_SESSION['Auth']['target']) ? $_SESSION['Auth']['target'] : "/";
+
 // XXX fix hardcoded prefix?
-header("Location: /match" . $_SESSION['Auth']['target']);
+header("Location: /match" . $target);

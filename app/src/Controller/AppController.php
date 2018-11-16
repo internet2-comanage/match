@@ -109,7 +109,8 @@ class AppController extends Controller {
     parent::beforeRender($event);
     
     // The current user, if authenticated
-    $this->set('vv_user', $this->request->getSession()->read('Auth.User'));
+    $curUser = $this->request->getSession()->read('Auth.User');
+    $this->set('vv_user', $curUser);
     
     // The current Matchgrid, as determined in beforeFilter()
     $mgid = null;
@@ -123,7 +124,7 @@ class AppController extends Controller {
     $this->set('vv_matchgrids', $this->Matchgrids->find('list')->find('activeMatchGrids')->toArray());
     
     // The set of menu permissions, so the layout knows what to render
-    if($this->Authorization) {
+    if($this->Authorization && $curUser) {
       // Ordinarily $this->Authorization will be set, but under certain error conditions
       // it won't, which will prevent error messages from rendering
       

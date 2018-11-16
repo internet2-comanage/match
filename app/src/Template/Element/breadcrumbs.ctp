@@ -43,7 +43,8 @@ if($this->request->getRequestTarget(false) != '/') {
 
   $this->Breadcrumbs->prepend(
     __('match.meta.match'),
-    '/'
+    ['controller'   => 'matchgrids',
+     'action'       => 'select']
   );
   
   if(!empty($vv_cur_mg) 
