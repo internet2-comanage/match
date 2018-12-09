@@ -205,6 +205,13 @@ class MatchgridsTable extends Table {
     );
     $validator->allowEmpty('referenceid_start');
     
+    $validator->add(
+      'referenceid_prefix',
+      'content',
+      [ 'rule' => [ 'maxLength', 32 ] ]
+    );
+    $validator->allowEmpty('referenceid_start');
+    
     return $validator; 
   }
 }

@@ -258,6 +258,12 @@ msgstr "Reference ID"
 msgid "match.fd.referenceid_method"
 msgstr "Reference ID Assignment Method"
 
+msgid "match.fd.referenceid_prefix"
+msgstr "Reference ID Prefix"
+
+msgid "match.fd.referenceid_prefix.desc"
+msgstr "For sequence based Reference IDs, the prefix to prepend to the assigned integer"
+
 msgid "match.fd.referenceid_start"
 msgstr "Reference ID Initial Value"
 

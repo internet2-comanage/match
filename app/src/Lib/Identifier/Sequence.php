@@ -30,10 +30,25 @@ declare(strict_types = 1);
 namespace App\Lib\Identifier;
 
 class Sequence extends ReferenceIdService {
-  public function generate() {
-    // XXX we need access to the database config
+  /**
+   * Generate a Reference Identifier.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Matchgrid     $mgConfig Matchgrid Configuration
+   * @param  ADOConnection $dbc      ADODB Database Connection Handle
+   * @return string Reference Identifier
+   * @throws RuntimeException
+   */
+  
+  public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
+    // We'll use the matchgrid ID rather than name in the sequence name to avoid
+    // issues if the matchgrid is renamed for some reason.
     
-// Use ADOdb genId() to create/read from sequence http://adodb.org/dokuwiki/doku.php?id=v5:reference:connection:genid
-    // genId('matchgrid_<id>_sequence') or something
+    $seq = "mg_seq_" . (string)$mgConfig->id;
+    $prefix = $mgConfig->referenceid_prefix ?: "";
+    
+    $refId = $prefix . (string)$dbc->genId($seq, $mgConfig->referenceid_start);
+    
+    return $refId;
   }
 }

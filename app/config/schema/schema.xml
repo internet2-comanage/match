@@ -43,9 +43,9 @@
     <field name="description" type="C" size="128" />
     <field name="table_name" type="C" size="128" />
     <field name="status" type="C" size="2" />
-<!-- XXX add this -->
     <field name="referenceid_method" type="C" size="2" />
     <field name="referenceid_start" type="I" />
+    <field name="referenceid_prefix" type="C" size="32" />
     <field name="created" type="T" />
     <field name="modified" type="T" />
 

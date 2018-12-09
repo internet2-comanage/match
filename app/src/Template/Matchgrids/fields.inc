@@ -36,8 +36,10 @@ use \App\Lib\Enum\ReferenceIdEnum;
     var method = document.getElementById('referenceid-method').value;
 
     if(method == '<?= ReferenceIdEnum::Sequence ?>') {
+      $("#referenceid-prefix").closest('li').show('fade');
       $("#referenceid-start").closest('li').show('fade');
     } else {
+      $("#referenceid-prefix").closest('li').hide();
       $("#referenceid-start").closest('li').hide();
     }
   }
@@ -62,4 +64,8 @@ if($action == 'add' || $action == 'edit') {
 
   print $this->Field->control('referenceid_start',
                               ['default' => 1001]);
+  
+  print $this->Field->control('referenceid_prefix',
+                              [],
+                              false);
 }

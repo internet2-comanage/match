@@ -36,6 +36,7 @@ use Cake\ORM\TableRegistry;
 use Cake\Utility\Xml;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
+use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 
 require(ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php");
@@ -103,16 +104,13 @@ class MatchService extends PostgresService {
    */
   
   protected function generateReferenceId() {
-// XXX read the matchgrid config and instantiate the appropriate backend
-//     need to pass database config/connection to Sequence (or maybe to all, and they
-//     can ignore it if not needed, eg UUID)
-//     Note $this->dbc is available via PostgresService
-// We could also recreate matchgrid with reference_id column type uuid (supported by postgres)
-// Should we build matchgrid with the appropriate column type (int or uuid) and then make it not-changeable?
+    if($this->mgConfig->referenceid_method == ReferenceIdEnum::Sequence) {
+      $IdService = new \App\Lib\Identifier\Sequence;
+    } else {
+      $IdService = new \App\Lib\Identifier\Uuid;
+    }
 
-    $IdService = new \App\Lib\Identifier\Uuid;
-
-    return $IdService->generate();
+    return $IdService->generate($this->mgConfig, $this->dbc);
   }
   
   /**

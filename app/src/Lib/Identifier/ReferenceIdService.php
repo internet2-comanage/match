@@ -30,5 +30,15 @@ declare(strict_types = 1);
 namespace App\Lib\Identifier;
 
 abstract class ReferenceIdService {
-  abstract public function generate();
+  /**
+   * Generate a Reference Identifier.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Matchgrid     $mgConfig Matchgrid Configuration
+   * @param  ADOConnection $dbc      ADODB Database Connection Handle
+   * @return string Reference Identifier
+   * @throws RuntimeException
+   */
+  
+  abstract public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc);
 }
