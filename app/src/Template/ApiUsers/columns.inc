@@ -28,9 +28,9 @@
 $banners = [];
 
 if(!empty($vv_cur_mg)) {
-  $banners[] = __('match.banner.api_users.matchgrid');
+  $banners[] = __('match.banner.api_users.matchgrid', [$vv_api_uri]);
 } else {
-  $banners[] = __('match.banner.api_users.platform');
+  $banners[] = __('match.banner.api_users.platform', [$vv_api_uri]);
 }
 
 $indexColumns = [

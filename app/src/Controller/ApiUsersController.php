@@ -29,7 +29,27 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
+use Cake\Routing\Router;
+
 class ApiUsersController extends StandardController {
+  /**
+   * Callback run prior to the view rendering.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Event $event Cake Event
+   */
+
+  public function beforeRender(\Cake\Event\Event $event) {
+    parent::beforeRender($event);
+    
+    // Populate a pointer to the REST API for configuration purposes
+    $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
+    
+    $fragment = "/api/" . ($mgid ? $mgid : "{matchgrid_id}") . "/v1";
+    
+    $this->set('vv_api_uri', Router::url($fragment, true));
+  }
+  
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller

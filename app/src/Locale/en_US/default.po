@@ -43,10 +43,10 @@ msgstr "Version {0}"
 
 ### Banners
 msgid "match.banner.api_users.matchgrid"
-msgstr "This page is for configuring Matchgrid API Users. Platform API Users can only be created by Platform Administrators via the platform level menu option."
+msgstr "This page is for configuring Matchgrid API Users. Platform API Users can only be created by Platform Administrators via the platform level menu option.<hr />The Match API is available at {0}"
 
 msgid "match.banner.api_users.platform"
-msgstr "This page is for configuring Platform API Users, which have full read/write access to the entire platform. To create API Users restricted to a given Matchgrid, go to the management page for the desired Matchgrid and select <i>API Users</i> from there."
+msgstr "This page is for configuring Platform API Users, which have full read/write access to the entire platform. To create API Users restricted to a given Matchgrid, go to the management page for the desired Matchgrid and select <i>API Users</i> from there.<hr />The Match API is available at {0}"
 
 ### Command Line text
 msgid "match.cmd.db.ok"
@@ -91,10 +91,6 @@ msgstr "{0,plural,=1{Permission} other{Permissions}}"
 
 msgid "match.ct.systems_of_record"
 msgstr "{0,plural,=1{System of Record} other{Systems of Record}}"
-
-# XXX toss?
-# msgid "match.ct.rule_set_attributes"
-# msgstr "{0,plural,=1{Rule Set Attribute} other{Rule Set Attributes}}"
 
 msgid "match.ct.rules"
 msgstr "{0,plural,=1{Rule} other{Rules}}"
@@ -200,8 +196,7 @@ msgstr "Save Failed ({0})"
 msgid "match.er.unauthorized"
 msgstr "{0} does not have any valid permissions"
 
-# XXX rekey?
-msgid "matchgrid.er.search_type"
+msgid "match.er.search_type"
 msgstr "Unknown search type '{0}'"
 
 ### Fields

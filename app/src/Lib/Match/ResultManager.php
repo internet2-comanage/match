@@ -59,6 +59,10 @@ class ResultManager {
 //     what if there are two SOR entries with different attributes but the same referenceId?
 //      $this->results[$referenceId][$rowId] = $attributes;
     
+    if(empty($attributes)) {
+      return;
+    }
+    
     $referenceId = null;
     $rowId = null;
     $parsed = [];

@@ -24,10 +24,6 @@
   must be specified in raw SQL, which needs the prefixed table name.
 -->
 <schema version="0.3">
-<!--
-  XXX document datamodel
--->
-
   <table name="meta">
     <field name="id" type="I">
       <key />
@@ -170,11 +166,6 @@
 
     <index name="rule_attributes_i1">
       <col>rule_id</col>
-    </index>
-    
-<!-- XXX do we really need this index? -->
-    <index name="rule_attributes_i1">
-      <col>attribute_id</col>
     </index>
   </table>
   

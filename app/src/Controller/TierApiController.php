@@ -48,76 +48,24 @@ class TierApiController extends AppController {
    */
   
   public function initialize() {
-    // We should merge back in so we don't have a fully custom initialize
-//      parent::initialize();
+    // We have substantial differences from AppController::initialize(), so we
+    // completely override here.
     
     $this->loadComponent('RequestHandler');
-//      $this->loadComponent('Flash');
-/*    
-    $this->loadComponent('Auth', [
-      'authorize' => 'Controller',
-      'authenticate' => [ 
-        'Env'
-      ],
-      'unauthorizedRedirect' => '/match/webroot/auth/login'
-/
-      'loginAction' => [
-          'controller' => 'Users',
-          'action' => 'login'
-      ],
-         // If unauthorized, return them to page they were just on
-        'unauthorizedRedirect' => $this->referer()
-        /
-    ]);*/
 
-    // Allow the display action so our PagesController
-    // continues to work. Also enable the read only actions.
-//        $this->Auth->allow(['display', 'view', 'index']);
-
-// XXX do we want to reenable either of these in some limited mode?
-    /*
-     * Enable the following components for recommended CakePHP security settings.
-     * see https://book.cakephp.org/3.0/en/controllers/components/security.html
-     */
-//      $this->loadComponent('Security');
-
-// XXX this is deprecated, look at https://book.cakephp.org/3.0/en/controllers/middleware.html#csrf-middleware 
-//      $this->loadComponent('Csrf');
-  }
-
-  /**
-   * Callback run prior to the request action.
-   *
-   * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
-   */
-
-  public function beforeFilter(\Cake\Event\Event $event) {
-    // We need the current matchgrid (if set) before we configuration authentication
-    
-    $mgid = $this->request->getParam('matchgrid_id');
-    
     $this->loadComponent('Auth', [
       'authorize' => 'Controller',
       'authenticate' => [
         'Basic' => [
           'fields'    => ['username' => 'username', 'password' => 'password'],
           'userModel' => 'ApiUsers',
-          // Custom finder to constrain users to the request matchgrid
-          // We don't currently use this since Platform API users can access
-          // any matchgrid, but won't have the matchgrid ID set. (We could
-          // retrieve where $mgid||null, but we still have to filter in
-          // isAuthorized anyway.)
-//          'finder'    => ['withinMatchgrid' => ['matchgrid' => $mgid]]
-          // But we do want to pull SoR information for authz purposes
+          // We pull SoR information for authz purposes (handled in isAuthorized)
           'finder' => 'authorization'
         ]
       ],
       'storage' => 'Memory',
       'unauthorizedRedirect' => false
     ]);
-    
-    parent::beforeFilter($event);
   }
 
   /**
@@ -127,45 +75,15 @@ class TierApiController extends AppController {
    */
   
   public function current() {
-// XXX some overlap with inventory()
-    $result = null;
-    $statusCode = 200;
-    
-    $matchgridId = (int)$this->request->getParam('matchgrid_id');
-    $sor = $this->request->getParam('sor');
-    $sorid = $this->request->getParam('sorid');
-    
-    try {
-      $MatchService = new \App\Lib\Match\MatchService();
+    if(!empty($this->request->getQueryParams())) {
+      // This is actually a Search Only request via GET, but routes.php doesn't
+      // quite want to send the request to search(). Regardless, we don't
+      // (currently) support search over GET, so throw an error.
       
-      $MatchService->connect();
-      $MatchService->setConfig($matchgridId);
-      
-      $results = $MatchService->getSorAttributes($sor, $sorid);
-// XXX $results->getResultsForJson(); but $result is an array, not a Result Manager
-      
-      if($results->count()==0) {
-        $statusCode = 404;
-      } else {
-        $result = $results->getResultsForJson('current');
-      }
-      // We shouldn't get more than one row
-      
-      $MatchService->disconnect();
-    }
-    catch(\Exception $e) {
-      $statusCode = 500;
-      $result['error'] = $e->getMessage();
-      Log::write('error', $e->getMessage());
+      throw new \Cake\Http\Exception\MethodNotAllowedException("GET not supported for Search Only, use POST instead");
     }
     
-    $this->viewBuilder()->setLayout('rest');
-    
-    $this->response = $this->response->withStatus($statusCode);
-    
-    // Set the result data and render the default API response view
-    $this->set('vv_result', $result);
-    $this->render('response');
+    $this->dispatch('doCurrent');
   }
   
   /**
@@ -175,11 +93,11 @@ class TierApiController extends AppController {
    * @param  string $func Function to call
    */
   
-// XXX merge all calls to use this
   protected function dispatch(string $func) {
-/*   XXX check to see if requested vars exist, throw error otherwise
-          $sor = $this->request->getParam('sor');
-          $sorId = $this->request->getParam('sorid');*/
+    // Note that in general routes.php will prevent us from being called without
+    // our core parameters (typically 'sor' or 'sorid', according to the 
+    // requested operation).
+    
     $matchgridId = (int)$this->request->getParam('matchgrid_id');
     
     try {
@@ -207,32 +125,62 @@ class TierApiController extends AppController {
     $this->render('response');
   }
   
-// XXX docblock
+  /**
+   * Handle an API Request Current Values request, ie: GET /v1/people/sor/sorid
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param  MatchService $MatchService Match Service
+   */
+  
+  protected function doCurrent(\App\Lib\Match\MatchService $MatchService) {
+    $sor = $this->request->getParam('sor');
+    $sorid = $this->request->getParam('sorid');
+    
+    $resultManager = $MatchService->getSorAttributes($sor, $sorid);
+    
+    if($resultManager->count()==0) {
+      $this->statusCode = 404;
+    } else {
+      $this->statusCode = 200;
+      $this->result = $resultManager->getResultsForJson('current');
+    }
+    // We shouldn't get more than one row
+  }
+  
+  /**
+   * Handle an API Inventory of Requests request, , ie: GET /v1/people/sor
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param  MatchService $MatchService Match Service
+   */
+  
+  protected function doInventory(\App\Lib\Match\MatchService $MatchService) {
+    $sor = $this->request->getParam('sor');
+    
+    $this->result['sorids'] = $MatchService->getSorIds($sor);
+    $this->statusCode = 200;
+  }
+  
+  /**
+   * Perform a match operation.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  boolean $searchOnly If true, do not cause any state changes
+   */
   
   protected function doMatchRequest(bool $searchOnly=false) {
     $statusCode = 500;
     $result = [];
-//      debug('people controller match');
 
-// XXX need to expose api URL somewhere (https://server/match/api/matchgrid_id/) so
-//     admins can configure other end
     $matchgridId = (int)$this->request->getParam('matchgrid_id');
     $sor = $this->request->getParam('sor');
-// XXX We should do an authz check on $sor/$matchgridId, based on requester
-//    and also verify they were provided
-//    and also for all the other calls (current, remove, etc)
     $sorid = $this->request->getParam('sorid');
     // Request attributes are here (json body)
     $json = $this->request->input('json_decode');
-// XXX for $searchOnly, attributes can come from GET, see $this->request->getQueryParams()
-//     if we don't implement this at first commit throw NOT IMPLEMENTED 500 error if GET
     
-// XXX walk through and add appropriate logging
-//     should debugging be localized? probably not
     Log::write('debug', $sor . "/" . $sorid . ($searchOnly ? " Search" : " Match") . " request received for matchgrid " . $matchgridId);
     
     try {
-// XXX Maybe move this test higher?
       if(empty($json)) {
         throw new \InvalidArgumentException('No JSON record found or body not successfully parsed');
       }
@@ -247,29 +195,49 @@ class TierApiController extends AppController {
       Log::write('debug', $sor . "/" . $sorid . " Obtaining configuration for matchgrid " . $matchgridId);
       $MatchService->setConfig($matchgridId);
       
-// XXX should we start a transaction? and maybe call connect/disconnect from here
-//     (poc did not set up transactions)
+      // We don't use transactions here because for the most part they wouldn't
+      // accomplish anything. ie:
+      // (1) For Update Match Attributes, getRequestIdForSorId() results will be static
+      //     (unless two admin operations happen simultaneously, which shouldn't
+      //     ordinarily happen).
+      // (2) Forced Reconciliation only performs one write operation.
+      // (3) Search/Update could use transactions in theory, but we'd need to use
+      //     a read lock ("FOR UPDATE", or $dbc->RowLock()), and if there are no
+      //     existing records, the read lock won't lock anything. Even if there
+      //     is a match, we're not updating the prior record, we're updating the
+      //     new record (which presumably no other actor is modifying at the same
+      //     time).
+      
+      // The Reference ID included in the request, if any
+      $requestedReferenceId = $AttributeManager->getRequestedReferenceId();
+      
+      // The current row ID for this $sor + $sorid, if any
+      $curid = $MatchService->getRequestIdForSorId($sor, $sorid);
+      
+      // The current Reference ID for the current row ID, if any
+      $currentReferenceId = ($curid ? $MatchService->getReferenceIdForRequest($curid) : null);
       
       if(!$searchOnly 
-         && !$AttributeManager->getRequestedReferenceId()
-         && ($curid = $MatchService->searchSorId($sor, $sorid))) {
+         && !$requestedReferenceId
+         && $curid
+         && $currentReferenceId) {
         // If we already have a record for sor+sorid and no referenceId was
-        // provided, this is an Update Match Attributes request.
+        // provided, this is an Update Match Attributes request. However, if
+        // there is no referenceId in the matchgrid entry, then we instead want
+        // to reprocess the record as a standard search request
         
         Log::write('debug', $sor . "/". $sorid . " Updating existing SOR attributes for Row ID " . $curid);
         
         $MatchService->updateSorAttributes($curid, $AttributeManager);
         
         $statusCode = 200;
-      } elseif(!$searchOnly && $AttributeManager->getRequestedReferenceId()) {
+      } elseif(!$searchOnly && $requestedReferenceId) {
         // Forced Reconciliation request. Skip the search and jump to the insert.
         // (attachReferenceId will insert or update as appropriate.)
         
-        // If no attributes were provided in the JSON, then this is a Reassign
-        // Reference Identifier request, which we handle basically the same way.
-        // MatchService::update will figure out what to do.
+        Log::write('debug', $sor . "/". $sorid . " Processing forced reconciliation request for Reference ID " . $requestedReferenceId);
         
-        $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $AttributeManager->getRequestedReferenceId());
+        $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $requestedReferenceId);
         
         $result = ['referenceId' => $referenceId];
         
@@ -284,13 +252,19 @@ class TierApiController extends AppController {
           if($searchOnly) {
             $statusCode = 404;
           } else {
-            $referenceId = $MatchService->assignReferenceId($sor, $sorid, $AttributeManager);
+            if($curid) {
+              // We need to treat this as a forced reconciliation request, but it's really
+              // an SOR performing an update match attributes request on a record without
+              // an existing referenceid
+              $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, 'new');
+            } else {
+              $referenceId = $MatchService->assignReferenceId($sor, $sorid, $AttributeManager);
+            }
             
             $result = ['referenceId' => $referenceId];
             
             $statusCode = 201;
           }
-    // XXX or return 404 depending on read-only/read-write
         } elseif($results->getConfidenceMode() == ConfidenceModeEnum::Canonical) {
           // Exact match
           
@@ -298,6 +272,8 @@ class TierApiController extends AppController {
           
           if(!empty($refIds[0])) {
             if(!$searchOnly) {
+              // This should also correctly handle an update match attribute request
+              // that did not originally have a referenceid
               $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $refIds[0]);
             }
             
@@ -312,9 +288,6 @@ class TierApiController extends AppController {
           
           $SoR = TableRegistry::get('SystemsOfRecord');
           
-// XXX custom finder?
-// XXX this will throw 500 if $sor is not defined
-// XXX maybe merge this into the authz check?
           $sorobj = $SoR->find('all')->where(['matchgrid_id' => $matchgridId, 'label' => $sor])->firstOrFail();
           
           if(!$searchOnly && $sorobj->resolution_mode == ResolutionModeEnum::External) {
@@ -323,23 +296,22 @@ class TierApiController extends AppController {
             $matchRequest = $MatchService->insertPending($sor, $sorid, $AttributeManager);
             
             $result['matchRequest'] = $matchRequest;
-          } elseif($sorobj->resolution_mode == ResolutionModeEnum::Interactive) {
+          } else {
+            // Interactive SOR, or searchOnly (which can't return a 202)
             $statusCode = 300;
             
             $result['candidates'] = $results->getResultsForJson();
           }
-          // XXX else throw an error?
         }
       }
       
       $MatchService->disconnect();
     }
-// try/catch and coerce errors into a 400 or 500 response
+    // Coerce errors into a 400 or 500 response
     catch(\InvalidArgumentException $e) {
       $statusCode = 400;
       $result['error'] = $e->getMessage();
       Log::write('error', $e->getMessage());
-// XXX put the error in the json body somewhere?
     }
     catch(\RuntimeException $e) {
       $statusCode = 500;
@@ -362,16 +334,6 @@ class TierApiController extends AppController {
     $this->set('vv_result', $result);
     $this->render('response');
   }
-
-    // empty
-//      debug($this->data);
-    // this has server vars
-//      debug($this->request->getServerParams());
-    // empty
-//      debug($this->request->getQuery());
-//      debug($this->request->getQueryParams());
-    // empty
-//      debug($this->request->getData()); 
   
   /**
    * Handle an API Join Reference Identifiers request, ie: PUT /v1/referenceIds/id
@@ -381,7 +343,6 @@ class TierApiController extends AppController {
    */
   
   protected function doMerge(\App\Lib\Match\MatchService $MatchService) {
-// XXX check that value is provided
     // Reference ID we want to keep / merge to
     $targetId = $this->request->getParam('id');
     
@@ -391,22 +352,27 @@ class TierApiController extends AppController {
       $MatchService->merge($targetId, $json->referenceIds);
       
       $this->statusCode = 200;
+    } else {
+      $this->statusCode = 400;
     }
-    /*
-    if(!empty($this->request->getQuery('status'))) {
-      // Obtain pending/resolved requests
-      
-// XXX should we filter_var getQuery? (for now it's not needed, but maybe if getRequests changed?)
-// XXX should check that 'status' is set?
-      $r = $MatchService->getRequests($this->request->getQuery('status'));
-    } elseif(!empty($this->request->getQuery('referenceId'))) {
-      // Obtain SOR Records request
-      
-      $r = $MatchService->getRequestsForReferenceId($this->request->getQuery('referenceId'));
-    }
+  }
+  
+  /**
+   * Handle an API Delete Current Values request
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param  MatchService $MatchService Match Service
+   */
+  
+  protected function doRemove(\App\Lib\Match\MatchService $MatchService) {
+    $sor = $this->request->getParam('sor');
+    $sorId = $this->request->getParam('sorid');
     
-    $this->result['matchRequests'] = $r->getResultsForJson('pending');
-    $this->statusCode = 200;*/
+    if($MatchService->remove($sor, $sorId)) {
+      $this->statusCode = 200;
+    } else {
+      $this->statusCode = 404;
+    }
   }
   
   /**
@@ -417,7 +383,6 @@ class TierApiController extends AppController {
    */
   
   protected function doViewMatchRequest(\App\Lib\Match\MatchService $MatchService) {
-// XXX should check that 'id' is set?
     $results = $MatchService->getRequest((int)$this->request->getParam('id'));
     
     if($results->count() == 0) {
@@ -438,8 +403,9 @@ class TierApiController extends AppController {
       return;
     }
     
-// XXX it's plausible (but unlikely) that a pending match could becoume canonically resolvable
-// after it has been submitted (eg: if some bad conflicting data was cleaned up)
+    // It's plausible (but unlikely) that a pending match could becoume canonically resolvable
+    // after it has been submitted (eg: if some bad conflicting data was cleaned up), but for
+    // the moment we don't try to catch that.
     $this->statusCode = 300;
     
     // Extract the SOR and SORID
@@ -481,8 +447,6 @@ class TierApiController extends AppController {
     if(!empty($this->request->getQuery('status'))) {
       // Obtain pending/resolved requests
       
-// XXX should we filter_var getQuery? (for now it's not needed, but maybe if getRequests changed?)
-// XXX should check that 'status' is set?
       $r = $MatchService->getRequests($this->request->getQuery('status'));
     } elseif(!empty($this->request->getQuery('referenceId'))) {
       // Obtain SOR Records request
@@ -494,37 +458,14 @@ class TierApiController extends AppController {
     $this->statusCode = 200;
   }
   
-// XXX docbock
+  /**
+   * Handle an API Inventory of Requests request, , ie: GET /v1/people/sor
+   * 
+   * @since  COmanage Match v1.0.0
+   */
+  
   public function inventory() {
-    $result = [];
-    $statusCode = 200;
-    
-    $matchgridId = (int)$this->request->getParam('matchgrid_id');
-    $sor = $this->request->getParam('sor');
-    
-    try {
-      $MatchService = new \App\Lib\Match\MatchService();
-      
-      $MatchService->connect();
-      $MatchService->setConfig($matchgridId);
-      
-      $result['sorids'] = $MatchService->getSorIds($sor);
-      
-      $MatchService->disconnect();
-    }      
-    catch(\Exception $e) {
-      $statusCode = 500;
-      $result['error'] = $e->getMessage();
-      Log::write('error', $e->getMessage());
-    }
-    
-    $this->viewBuilder()->setLayout('rest');
-    
-    $this->response = $this->response->withStatus($statusCode);
-    
-    // Set the result data and render the default API response view
-    $this->set('vv_result', $result);
-    $this->render('response');
+    $this->dispatch('doInventory');
   }
 
   /**
@@ -537,6 +478,9 @@ class TierApiController extends AppController {
    */
   
   public function isAuthorized(Array $user) {
+    // Unlike most other controllers, authorization for the API is determined by
+    // the data available in the request.
+    
     Log::write('debug', 'TierApiController::isAuthorized() request for ' . $user['username']);
 
     // Because we're using BasicAuthenticate, $user will have the record from api_users.
@@ -626,7 +570,6 @@ class TierApiController extends AppController {
    * @since  COmanage Match v1.0.0
    */
   
-// XXX what should the authz be on this?
   public function merge() {
     $this->dispatch('doMerge');
   }
@@ -638,40 +581,7 @@ class TierApiController extends AppController {
    */
   
   public function remove() {
-// XXX should authz for this be configurable? ie: perhaps only admins can do this, and not SORs
-    $result = [];
-    $statusCode = 200;
-    
-    $matchgridId = (int)$this->request->getParam('matchgrid_id');
-    $sor = $this->request->getParam('sor');
-    $sorId = $this->request->getParam('sorid');
-    
-    try {
-      $MatchService = new \App\Lib\Match\MatchService();
-      
-      $MatchService->connect();
-      $MatchService->setConfig($matchgridId);
-      
-      if(!$MatchService->remove($sor, $sorId)) {
-        $statusCode = 404;
-      }
-      
-      $MatchService->disconnect();
-    }
-// XXX Should we return 404 on NOT FOUND?
-    catch(\Exception $e) {
-      $statusCode = 500;
-      $result['error'] = $e->getMessage();
-      Log::write('error', $e->getMessage());
-    }
-    
-    $this->viewBuilder()->setLayout('rest');
-    
-    $this->response = $this->response->withStatus($statusCode);
-    
-    // Set the result data and render the default API response view
-    $this->set('vv_result', $result);
-    $this->render('response');
+    $this->dispatch('doRemove');
   }
   
   /**
@@ -681,7 +591,8 @@ class TierApiController extends AppController {
    */
   
   public function search() {
-// XXX make sure not to return pending records
+    // Note a GET Search Only request will end up at current() due to routes.php.
+    
     $this->doMatchRequest(true);
   }
   

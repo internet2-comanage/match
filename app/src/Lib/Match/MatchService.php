@@ -38,6 +38,7 @@ use Cake\Utility\Xml;
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\SearchTypeEnum;
+use \App\Lib\Enum\StatusEnum;
 
 require(ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php");
 
@@ -140,6 +141,50 @@ class MatchService extends PostgresService {
     $results->add($row);
     
     return $results;
+  }
+  
+  /**
+   * Obtain the given Reference ID for the specified match request.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  int    $id Match Request ID
+   * @return string Reference ID, or null if no record found or Reference ID not set
+   */
+  
+  public function getReferenceIdForRequest(int $id) {
+    $sql = "SELECT referenceid
+            FROM   " . $this->mgTable . "
+            WHERE  id=?";
+    
+    $vals = [$id];
+    
+    $stmt = $this->dbc->Prepare($sql);
+    
+    return $this->dbc->GetOne($stmt, $vals);
+  }
+  
+  /**
+   * Obtain the request ID for an existing record for $sor + $sorid.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $sor   Requesting System of Record
+   * @param  string $sorid Requesting SOR's Identifier
+   * @return int           Row ID or NULL
+   */
+  
+  public function getRequestIdForSorId(string $sor, string $sorid) {
+    $sql = "SELECT id
+            FROM   " . $this->mgTable . "
+            WHERE  sor=?
+            AND    sorid=?";
+    
+    $vals = [$sor, $sorid];
+    
+    $stmt = $this->dbc->Prepare($sql);
+    
+    $r = $this->dbc->GetOne($stmt, $vals);
+    
+    return ($r ? (int)$r : null);
   }
   
   /**
@@ -271,17 +316,13 @@ class MatchService extends PostgresService {
    * @param  AttributeManager $attributes  Request Attributes
    * @param  string           $referenceId Requested Reference ID, or "new" to assign a new Reference ID
    * @return string                        Row ID
+   * @throws RuntimeException
    */
 
   protected function insert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
-// XXX test for error on already existing SOR+SORID and handle "gracefully"
-//     note attachReferenceId handles upsert for forced reconciliation request
-//     what about attribute update request?
-// XXX should we check that sor + sorid doesn't exist already (maybe in search())? The UNIQUE constraint should
-//     throw an error if it does, can we catch that and coerce it into a more informative error?
-//     Though if it's unreconciled we could replace it (PoC did that)
-    
-// XXX the poc did a delete/insert but that loses the original request time
+    // For most cases, code will either call upsert() or do other sanity checking
+    // such that insert shouldn't typically fail if there is a row for $sor+$sorid
+    // already in the matchgrid.
     
     // Request time is now, resolution time is also now if a referenceId was specified.
     $requestTime = gmdate('Y-m-d H:i:s');
@@ -302,7 +343,6 @@ class MatchService extends PostgresService {
     }
     
     // "RETURNING id" is not portable SQL
-// XXX should we be using adodb's parameter generator?
     $sql = "INSERT INTO " . $this->mgTable . " (" . implode(",", $attrs) . ")
             VALUES (" . str_repeat("?,", count($vals)-1) . "?)
             RETURNING id";
@@ -313,8 +353,7 @@ class MatchService extends PostgresService {
     
     if(!$rowid) {
       Log::write('error', $this->dbc->errorMsg());
-// XXX throw an exception
-      print $this->dbc->errorMsg();
+      throw new \RuntimeException($this->dbc->errorMsg());
     }
     
     Log::write('debug', "Inserted new matchgrid entry at row ID " . $rowid);
@@ -333,7 +372,9 @@ class MatchService extends PostgresService {
    */
   
   public function insertPending(string $sor, string $sorid, AttributeManager $attributes) {
-    return $this->insert($sor, $sorid, $attributes);
+    // We call upsert in case an SOR issues an update match attributes request on
+    // a record that doesn't yet have a match reference ID.
+    return $this->upsert($sor, $sorid, $attributes);
   }
   
   /**
@@ -395,7 +436,6 @@ class MatchService extends PostgresService {
    * @param  string             $sor         SOR Label
    * @param  string             $sorid       SOR ID
    * @param  AttributeManager   $attributes  Search attibutes
-   * @param  string             $referenceId Reference ID, if known
    * @return ResultManager                   Result Manager
    * @throws LogicException
    * @throws RuntimeException
@@ -404,13 +444,11 @@ class MatchService extends PostgresService {
   protected function search(string $mode,
                             string $sor,
                             string $sorid,
-                            AttributeManager $attributes,
-                            string $referenceId=null) {   // XXX do we need this?
+                            AttributeManager $attributes) {
     $results = new ResultManager;
     
     $results->setConfidenceMode($mode);
     $results->setConfig($this->mgConfig->attributes);
-    // XXX if $referenceId is provided, should we only look for sor+sorid+referenceid (ignoring $attributes?)
     
     $ruleObjs = ($mode == ConfidenceModeEnum::Canonical ? "canonical" : "potential") . "_rules";
     
@@ -459,11 +497,9 @@ class MatchService extends PostgresService {
                        . $maxdistance;
             break;
           case SearchTypeEnum::Exact:
-// XXX should we be using adodb's parameter generator?
             $andclause = $colclause . "=?";
             break;
           case SearchTypeEnum::Substring:
-// XXX document that initial position is 1, not 0 (ie: from 1 for 3 = SMI for SMITH)
             $andclause = "SUBSTRING("
                        . $colclause
                        . " FROM "
@@ -477,7 +513,7 @@ class MatchService extends PostgresService {
                        . ")";
             break;
           default:
-            throw new LogicException(__('matchgrid.er.search_type', [$ruleattr->search_type]));
+            throw new LogicException(__('match.er.search_type', [$ruleattr->search_type]));
             break;
         }
         
@@ -485,8 +521,6 @@ class MatchService extends PostgresService {
         $vals[] = $val;
       }
       
-// XXX Maybe add a special setting to enable logging of SQL?
-// XXX add timing on SQL queries? or overall transaction?
 LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       $stmt = $this->dbc->Prepare($sql);
       
@@ -512,13 +546,10 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     }
     
     return $results;
-
-    // XXX review POC for additional logic implemented in searchDatabase() and buildAttributeSql()
   }
   
   /**
    * Attempt to obtain a reference ID based on search attributes.
-// XXX should this be renamed? @return is ResultManager, not ReferenceId(string)
    *
    * @since  COmanage Match v1.0.0
    * @param  string           $sor        Requesting System of Record
@@ -527,14 +558,9 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @return ResultManager Result Manager
    */
   
-// XXX maybe the public function should be "search" (and "insert"), and the private
-// functions should be doSearch/doInsert, or similar
   public function searchReferenceId(string $sor, string $sorid, AttributeManager $attributes) {
-//      Log::write('debug', "Match request received for matchgrid " . $matchgridId . ": " . $sor . "/" . $sorid);
-    
-// throw error if not obtained
     // First try canonical matches
-    $canonicalMatches = $this->search(ConfidenceModeEnum::Canonical, $sor, $sorid, $attributes);//, $referenceId);
+    $canonicalMatches = $this->search(ConfidenceModeEnum::Canonical, $sor, $sorid, $attributes);
     
 // XXX add some logging on match candidates? or maybe in search()
     switch($canonicalMatches->count()) {
@@ -560,47 +586,22 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
   }
   
   /**
-   * Search for an existing record for $sor + $sorid.
-   *
-   * @since  COmanage Match v1.0.0
-   * @param  string $sor   Requesting System of Record
-   * @param  string $sorid Requesting SOR's Identifier
-   * @return int           Row ID
-   */
-  
-  public function searchSorId(string $sor, string $sorid) {
-// XXX need to implement strtolower, preg_replace, etc (see PoC buildAttributeSql)
-    $sql = "SELECT id
-            FROM   " . $this->mgTable . "
-            WHERE  sor=?
-            AND    sorid=?";
-    
-    $vals = [$sor, $sorid];
-    
-    $stmt = $this->dbc->Prepare($sql);
-    
-    $r = $this->dbc->GetOne($stmt, $vals);
-    
-    return $r;
-    
-//      Log::write('debug', $sor . "/" . $sorid . " Matched " . $count . " candidate(s) using rule " . $rule->name);
-  }
-  
-  /**
    * Obtain and store the configuration for the specified matchgrid.
    *
    * @since  COmanage Match v1.0.0
-   * @param int $matchgridId Matchgrid ID
+   * @param  int $matchgridId Matchgrid ID
+   * @throws Cake\Datasource\Exception\RecordNotFoundException
    */
   
   public function setConfig(int $matchgridId) {
     $Matchgrids = TableRegistry::get('Matchgrids');
     
-// XXX what error does this throw if not found?
     $this->mgConfig = $Matchgrids->findById($matchgridId)
+                                 ->where(['status' => StatusEnum::Active])
                                  ->contain(['Attributes' => 'AttributeGroups',
                                             'CanonicalRules' => [
-// XXX we already pull attributes above, but this makes it easier to access them in search()
+                                              // We already pull attributes above, but this makes it
+                                              // easier to access them in search()
                                               'RuleAttributes' => ['Attributes' => 'AttributeGroups'],
                                               'sort' => ['CanonicalRules.ordr' => 'ASC']
                                             ],
@@ -610,8 +611,6 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
                                             ]])
                                  ->firstOrFail();
     
-// XXX prefix should be inserted in parent call? or maybe as virtual field?
-// XXX throw an error if matchgrid is not active
     $this->mgTable = "mg_" . $this->mgConfig->table_name;
   }
   
@@ -619,15 +618,14 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * Update an existing Matchgrid record.
    * 
    * @since  COmanage Match v1.0.0
-   * @param  string           $rowid       Row ID
+   * @param  int              $rowid       Row ID
    * @param  AttributeManager $attributes  Request Attributes
    * @param  string           $referenceId Requested Reference ID
    * @return string                        Row ID
    * @throws RuntimeException
    */
   
-  protected function update(string $rowid, AttributeManager $attributes, string $referenceId=null) {
-// XXX note update doesn't allow sor/sorid to be changed
+  protected function update(int $rowid, AttributeManager $attributes, string $referenceId=null) {
 // XXX create a history record
     // We don't update request time
     $resolutionTime = ($referenceId ? gmdate('Y-m-d H:i:s') : null);
@@ -641,6 +639,13 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     
     if($attributes->attributesAvailable()) {
       foreach($this->mgConfig->attributes as $attr) {
+        // By default, this array shouldn't have sor or sorid. However, we'll double
+        // check in case an admin tries to explicitly list it... we don't want the
+        // ability to update sor or sorid via this interface.
+        
+        if(in_array(strtolower($attr->name), ['sor', 'sorid']))
+          continue;
+        
         // Only add this attribute if there is a value specified
         $val = $attributes->getValueByAttribute($attr);
         
@@ -680,13 +685,13 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * Update the Attributes associated with an existing Matchgrid record.
    * 
    * @since  COmanage Match v1.0.0
-   * @param  string           $rowid       Row ID
+   * @param  int              $rowid       Row ID
    * @param  AttributeManager $attributes  Request Attributes
    * @return string                        Row ID
    * @throws RuntimeException
    */
   
-  public function updateSorAttributes(string $rowid, AttributeManager $attributes) {
+  public function updateSorAttributes(int $rowid, AttributeManager $attributes) {
     return $this->update($rowid, $attributes);
   }
   
@@ -699,25 +704,45 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @param  AttributeManager $attributes  Request Attributes
    * @param  string           $referenceId Requested Reference ID, or "new" to assign a new Reference ID
    * @return string                        Row ID
+   * @throws RuntimeException
    */
 
   protected function upsert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
     // Dispatch to insert() or update()
-
-// XXX This should be a SELECT .. FOR UPDATE, but only if we're in a transaction
-    $sql = "SELECT id
-            FROM   " . $this->mgTable . "
-            WHERE  sor=" . $this->dbc->Param('a') . "
-            AND    sorid=" . $this->dbc->Param('b');
     
-    $stmt = $this->dbc->Prepare($sql);
+    $rowid = null;
     
-    $rowid = $this->dbc->GetOne($stmt, [$sor, $sorid]);
+    $dbh->startTrans();
     
-    if($rowid) {
-      return $this->update($rowid, $attributes, $referenceId);
-    } else {
-      return $this->insert($sor, $sorid, $attributes, $referenceId);
+    try {
+      // SELECT FOR UPDATE only locks rows of matching records. ie: On an insert
+      // it won't lock anything. But the unique constraint on sor+sorid should
+      // prevent duplicate inserts.
+      $sql = "SELECT id
+              FROM   " . $this->mgTable . "
+              WHERE  sor=" . $this->dbc->Param('a') . "
+              AND    sorid=" . $this->dbc->Param('b') . "
+              FOR UPDATE";
+      
+      $stmt = $this->dbc->Prepare($sql);
+      
+      $rowid = (int)$this->dbc->GetOne($stmt, [$sor, $sorid]);
+      
+      if($rowid !== null) {
+        // $rowid should be the same before and after
+        $rowid = $this->update($rowid, $attributes, $referenceId);
+      } else {
+        $rowid = $this->insert($sor, $sorid, $attributes, $referenceId);
+      }
+      
+      $dbh->commit();
     }
+    catch(\Exception $e) {
+      $dbh->failTrans();
+      Log::write('error', $sor . "/" . $sorid . " Upsert error: " . $e->getMessage());
+      throw new \RuntimeException($e->getMessage());
+    }
+    
+    return $rowid;
   }
 }
