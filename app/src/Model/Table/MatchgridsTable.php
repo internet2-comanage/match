@@ -54,15 +54,23 @@ class MatchgridsTable extends Table {
     $this->addBehavior('Timestamp');
     
     // Define associations
+    // Note that ->setDependent() is only really reliable to 1 level of association.
+    // since it uses deleteAll(). ->setCascadeCallbacks() loads associated data
+    // and can therefore reach lower levels of association. This is pretty poorly
+    // documented and explained.
     $this->hasMany('ApiUsers')
          ->setDependent(true);
     $this->hasMany('Attributes')
-         ->setDependent(true);
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
     $this->hasMany('AttributeGroups')
          ->setDependent(true);
     $this->hasMany('Permissions')
          ->setDependent(true);
     $this->hasMany('Rules')
+         ->setDependent(true)
+         ->setCascadeCallbacks(true);
+    $this->hasMany('SystemsOfRecord')
          ->setDependent(true);
     // "Convenience" associations to separate different rule confidence modes
     $this->hasMany('CanonicalRules', ['className' => 'Rules'])

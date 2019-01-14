@@ -51,7 +51,8 @@ class AttributesTable extends Table {
     $this->belongsTo('AttributeGroups');
     $this->belongsTo('Matchgrids');
     //$this->belongsToMany('Rules', ['through' => 'RuleAttributes']);
-    $this->hasMany('RuleAttributes');
+    $this->hasMany('RuleAttributes')
+         ->setDependent(true);
     
     $this->setDisplayField('name');
     

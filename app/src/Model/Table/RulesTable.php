@@ -52,7 +52,8 @@ class RulesTable extends Table {
     
     // Define associations
     $this->belongsTo('Matchgrids');
-    $this->hasMany('RuleAttributes');
+    $this->hasMany('RuleAttributes')
+         ->setDependent(true);
     
     $this->setDisplayField('name');
     
