@@ -52,13 +52,10 @@ class ResultManager {
    * @since  COmanage Match v1.0.0
    * @param  string $referenceId Reference ID
    * @param  array  $attributes  Array of matchgrid attributes
+   * @throws RuntimeException
    */
   
   public function add(array $attributes) {
-// XXX note this overwrites any previous candidate with the same referenceId, is that OK?
-//     what if there are two SOR entries with different attributes but the same referenceId?
-//      $this->results[$referenceId][$rowId] = $attributes;
-    
     if(empty($attributes)) {
       return;
     }
@@ -83,7 +80,12 @@ class ResultManager {
       }
     }
     
-// XXX throw error if !$referenceId || $rowid
+    // We might get a null $referenceId (pending matches), but we shouldn't get
+    // a null $rowId.
+    if(!$rowId) {
+      throw new \RuntimeException(__('match.er.format'));
+    }
+    
     $this->results[$referenceId][$rowId] = $parsed;
     
     $this->rawResults[$rowId] = $attributes;
@@ -142,13 +144,11 @@ class ResultManager {
    */
   
   public function getResultsForJson($mode="search") {
-// XXX why does this set everything BUT the top level attribute? ("candidates" or "matchRequests")
     $ret = [];
     
     foreach($this->results as $referenceId => $sorRow) {
-// XXX note $candidate is NOT used by mode=pending
+      // Note $candidate is not used by mode=pending
       $candidate = ['referenceId' => $referenceId];
-// XXX add confidence?
       
       foreach($sorRow as $rowId => $attrs) {
         $parsed = ['matchRequest' => $rowId];
@@ -172,7 +172,6 @@ class ResultManager {
               $complex[ $super[0] ][ $sub[1] ][ $sub[0] ] = $v;
             }
           } elseif($a == 'sorid') {
-// XXX should this be handled via Attribute Manager? or a config entry?
             // Special case
             $parsed['identifiers'][] = [
               "type" => "sor",
@@ -203,7 +202,6 @@ class ResultManager {
           
           unset($candidate['sorAttributes']['request_time']);
           
-// XXX Note resolutionTime not yet defined in strawman
           if(!empty($candidate['sorAttributes']['resolution_time'])) {
             $candidate['resolutionTime'] = strftime("%FT%TZ",
                                                     strtotime($candidate['sorAttributes']['resolution_time']));
@@ -228,8 +226,11 @@ class ResultManager {
             $ret[$rowId]['referenceId'] = $referenceId;
           }
         } else {
-// XXX request/resolution time are not defined in the strawman for potential match
-//     results, should they be?    
+          // Bump up request time, there shouldn't be a resolution_time for
+          // pending requests
+          $candidate['requestTime'] = strftime("%FT%TZ",
+                                               strtotime($parsed['request_time']));
+          
           unset($parsed['request_time']);
           unset($parsed['resolution_time']);
           

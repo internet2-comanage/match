@@ -712,7 +712,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     
     $rowid = null;
     
-    $dbh->startTrans();
+    $this->dbc->startTrans();
     
     try {
       // SELECT FOR UPDATE only locks rows of matching records. ie: On an insert
@@ -726,16 +726,16 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       
       $stmt = $this->dbc->Prepare($sql);
       
-      $rowid = (int)$this->dbc->GetOne($stmt, [$sor, $sorid]);
+      $rowid = $this->dbc->GetOne($stmt, [$sor, $sorid]);
       
       if($rowid !== null) {
         // $rowid should be the same before and after
-        $rowid = $this->update($rowid, $attributes, $referenceId);
+        $rowid = $this->update((int)$rowid, $attributes, $referenceId);
       } else {
         $rowid = $this->insert($sor, $sorid, $attributes, $referenceId);
       }
       
-      $dbh->commit();
+      $this->dbc->completeTrans();
     }
     catch(\Exception $e) {
       $dbh->failTrans();
