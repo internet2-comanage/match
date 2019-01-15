@@ -65,7 +65,7 @@ if($action == 'add' || $action == 'edit') {
   print $this->Field->control('referenceid_start',
                               ['default' => 1001]);
   
-  print $this->Field->control('referenceid-prefix',
+  print $this->Field->control('referenceid_prefix',
                               [],
                               false);
 }
