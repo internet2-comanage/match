@@ -22,6 +22,10 @@
 # @since         COmanage Match v1.0.0
 # @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
+# For common code to know which component it is
+msgid "product.code"
+msgstr "match"
+
 # This should match the ISO 639-1 two letter language code for the translation
 msgid "match.meta.lang"
 msgstr "en"
@@ -60,6 +64,9 @@ msgstr "Username of initial platform administrator"
 
 msgid "match.cmd.opt.force"
 msgstr "Force a rerun of setup (only if you know what you are doing)""
+
+msgid "match.cmd.opt.not"
+msgstr "Calculate changes but do not apply"
 
 msgid "match.cmd.se.admin"
 msgstr "- Creating initial administrator permission"
@@ -192,6 +199,12 @@ msgstr "Request ID {0} not found"
 
 msgid "match.er.save"
 msgstr "Save Failed ({0})"
+
+msgid "match.er.schema.column"
+msgstr "No type defined for table {0} column {1}"
+
+msgid "match.er.schema.parse"
+msgstr "Failed to parse file {0}"
 
 msgid "match.er.unauthorized"
 msgstr "{0} does not have any valid permissions"

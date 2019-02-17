@@ -1,0 +1,195 @@
+{
+  "description": "COmanage Match Database Schema File",
+  "format": "1",
+  "license": "Apache 2, See NOTICE and LICENSE files",
+
+  "XXX": [
+    "remove schema.xml; adodb can't be removed until inline adodb calls are rewritten",
+    "review https://www.doctrine-project.org/projects/doctrine-dbal/en/2.9/reference/known-vendor-issues.html#known-vendor-issues"
+  ],
+
+  "columnLibrary": {
+    "comment": "columns with names matching those defined here will by default inherit these properties",
+
+    "columns": {
+      "description": { "type": "string", "size": 128 },
+      "id": { "type": "integer", "autoincrement": true, "primarykey": true },
+      "matchgrid_id": { "type": "integer", "foreignkey": { "table": "matchgrids", "column": "id" }, "notnull": true },
+      "name": { "type": "string", "size": 64, "notnull": true },
+      "status": { "type": "string", "size": 2 }
+    }
+  },
+  
+  "tables": {
+    "meta": {
+      "columns": {
+        "id": {},
+        "upgrade_version": { "type": "string", "size": 16 }
+      },
+      "timestamps": false,
+      "changelog": false
+    },
+    
+    "matchgrids": {
+      "columns": {
+        "id": {},
+        "description": {},
+        "table_name": { "type": "string", "size": 128, "notnull": true },
+        "status": {},
+        "referenceid_method": { "type": "string", "size": 2 },
+        "referenceid_start": { "type": "integer" },
+        "referenceid_prefix": { "type": "string", "size": 32 }
+      },
+      "indexes": {
+        "matchgrids_i1": {
+          "columns": [ "table_name" ],
+"XXX": "changelog obviates unique keys?",
+          "unique": true
+        }
+      },
+      "changelog": false
+    },
+    
+    "permissions": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": { "notnull": false },
+        "username": {
+          "XXX": "we don't currently define username anywhere, ie there is no users table",
+          "type": "string", "size": 128
+        },
+        "permission": { "type": "string", "size": 2 }
+      },
+      "indexes": {
+        "permissions_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "attribute_groups": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "name": {}
+      },
+      "indexes": {
+        "attribute_groups_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "attributes": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "attribute_group_id": { "type": "integer", "foreignkey": { "table": "attribute_groups", "column": "id" } },
+        "name": {},
+        "description": {},
+        "api_name": { "type": "string", "size": 128 },
+        "alphanumeric": { "type": "boolean" },
+        "case_sensitive": { "type": "boolean" },
+        "invalidates": { "type": "boolean" },
+        "null_equivalents": { "type": "boolean" },
+        "required": { "type": "boolean" },
+        "search_distance": { "type": "integer" },
+        "search_exact": { "type": "boolean" },
+        "search_substr_from": { "type": "integer" },
+        "search_substr_for": { "type": "integer" }
+      },
+      "indexes": {
+        "attributes_i1": {
+          "columns": [ "matchgrid_id" ]
+        },
+        "attributes_i2": {
+          "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
+          "columns": [ "attribute_group_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "rules": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "name": {},
+        "description": {},
+        "confidence_mode": { "type": "string", "size": 2 },
+        "ordr": { "type": "integer" }
+      },
+      "indexes": {
+        "rules_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "rule_attributes": {
+      "columns": {
+        "id": {},
+        "rule_id": { "type": "integer", "foreignkey": { "table": "rules", "column": "id" } },
+        "attribute_id": { "type": "integer", "foreignkey": { "table": "attributes", "column": "id" } },
+        "search_type": { "type": "string", "size": 2 }
+      },
+      "indexes": {
+        "rule_attributes_i1": {
+          "columns": [ "rule_id" ]
+        },
+        "rule_attributes_i2": {
+          "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
+          "columns": [ "attribute_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "systems_of_record": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "label": { "type": "string", "size": 80 },
+        "resolution_mode": { "type": "string", "size": 2 }
+      },
+      "indexes": {
+        "systems_of_record_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "api_users": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": { "notnull": false },
+        "system_of_record_id": { "type": "integer", "foreignkey": { "table": "systems_of_record", "column": "id" } },
+        "username": { "type": "string", "size": 128 },
+        "password": { "type": "string", "size": 255 }
+      },
+      "indexes": {
+        "api_users_i1": {
+          "columns": [ "matchgrid_id" ]
+        },
+        "api_users_i2": {
+          "columns": [ "username" ]
+        },
+        "api_users_i3": {
+          "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
+          "columns": [ "system_of_record_id" ]
+        }
+      },
+      "changelog": false
+    }
+  },
+
+  "drop-tables":[
+    {
+"XXX": "a list of tables to manually drop, not yet implemented"
+    }
+  ]
+}

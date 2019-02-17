@@ -1,6 +1,6 @@
 <?php
 /**
- * COmanage Match Database Command
+ * COmanage Database Command, shared between Match and Registry
  *
  * Portions licensed to the University Corporation for Advanced Internet
  * Development, Inc. ("UCAID") under one or more contributor license agreements.
@@ -21,37 +21,90 @@
  * 
  * @link          http://www.internet2.edu/comanage COmanage Project
  * @package       match
- * @since         COmanage Match v1.0.0
+ * @since         COmanage Common v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+/**
+ * THIS FILE IS MASTERED IN THE COMMON REPOSITORY.
  */
 
 declare(strict_types = 1);
 
 namespace App\Command;
 
-require(ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php");
-  
 use Cake\Console\Arguments;
 use Cake\Console\Command;
 use Cake\Console\ConsoleIo;
+use Cake\Console\ConsoleOptionParser;
 use Cake\Datasource\ConnectionInterface;
 use Cake\Datasource\ConnectionManager;
 
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Comparator;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Schema\SchemaDiff;
+
 class DatabaseCommand extends Command {
+  /**
+   * Build an Option Parser.
+   *
+   * @since  COmanage Common v1.0.0
+   * @param  ConsoleOptionParser $parser ConsoleOptionParser
+   * @return ConsoleOptionParser         ConsoleOptionParser
+   */
+  
+  protected function buildOptionParser(ConsoleOptionParser $parser) {
+    $parser->addOption('not', [
+      'short' => 'n',
+      'boolean' => true,
+      'help'  => __(__('product.code').'.cmd.opt.not')
+    ]);
+
+    return $parser;
+  }
+  
   /**
    * Execute the Database Command.
    *
-   * @since  COmanage Match v1.0.0
+   * @since  COmanage Match v1.0.0, COmanage Registry v5.0.0
    * @param  Arguments $args Command Arguments
    * @param  ConsoleIo $io   Console IO
+   * @throws RuntimeException
    */
   
   public function execute(Arguments $args, ConsoleIo $io) {
-    // Database schema management. We use adodb rather than Cake's migrations
+    // Database schema management. We use Doctrine DBAL rather than Cake's migrations
     // (phinx) because migrations make development annoying (want to add a field
     // to a table after you've created it? that's a new migration!), and can't
     // provide a single representation of a given table (since you're recording
-    // diffs, not desired end state).
+    // diffs, not desired end state). ADOdb (used in earlier versions) was hard to
+    // debug and poorly maintained. DBAL doesn't have a schema format (like axmls)
+    // but it does everything else, and specifying a schema format is easy.
+    
+    // What component are we?
+    $COmponent = __('product.code');
+    
+    // First try to parse our schema file
+
+    $schemaFile = ROOT . DS . 'config' . DS . 'schema' . DS . 'schema.json';
+
+    if(!is_readable($schemaFile)) {
+      throw new \RuntimeException(__($COmponent.'.er.file', [$schemaFile]));
+    }
+    
+    $json = file_get_contents($schemaFile);
+    
+    $schemaConfig = json_decode($json);
+    
+    if(!$schemaConfig) {
+      // json_last_error[_msg]() are pretty useless. If you are debugging here,
+      // it's most likely because of one of the following:
+      // - An unmatched brace { }
+      // - A trailing comma (permitted in PHP but not JSON)
+      // - Single quotes instead of double quotes
+      throw new \RuntimeException(__($COmponent.'.er.schema.parse', [$schemaFile]));
+    }
     
     // Use the ConnectionManager to get the database config to pass to adodb.
     $db = ConnectionManager::get('default');
@@ -59,53 +112,162 @@ class DatabaseCommand extends Command {
     // $db is a ConnectionInterface object
     $cfg = $db->config();
     
-    // We only support Postgres (at least for now)
-    if($cfg['driver'] != "Cake\Database\Driver\Postgres") {
-      // We could also use $this->abort(), but then we'd have to $io->out the error
-      throw new \RuntimeException(__('match.er.db.driver' , [ $cfg['driver'] ]));
+    $config = new \Doctrine\DBAL\Configuration();
+    
+    $cfargs = [
+      'dbname'   => $cfg['database'],
+      'user'     => $cfg['username'],
+      'password' => $cfg['password'],
+      'host'     => $cfg['host'],
+      'driver'   => ($cfg['driver'] == 'Cake\Database\Driver\Postgres' ? "pdo_pgsql" : "pdo_mysql")
+    ];
+    
+    $conn = DriverManager::getConnection($cfargs, $config);
+    
+    $schema = new Schema();
+    
+    // Walk through $schemaConfig and build our schema in DBAL format.
+    
+    foreach($schemaConfig->tables as $tName => $tCfg) {
+      $table = $schema->createTable($tName);
+      
+      foreach($tCfg->columns as $cName => $cCfg) {
+        // We allow "inherited" definitions from the fieldLibrary, so merge together
+        // the configurations (if appropriate)
+        
+        $colCfg = (object)array_merge((isset($schemaConfig->columnLibrary->columns->$cName)
+                                       ? (array)$schemaConfig->columnLibrary->columns->$cName
+                                       : []),
+                                      (array)$cCfg);
+        
+        if(!isset($colCfg->type)) {
+          throw new \RuntimeException(__('match.er.schema.column', [$tName, $cName]));
+        }
+        
+        // For type definitions see https://www.doctrine-project.org/api/dbal/2.9/Doctrine/DBAL/Types/Type.html
+        $options = [];
+        
+        if(isset($colCfg->autoincrement)) {
+          $options['autoincrement'] = $colCfg->autoincrement;
+        }
+        
+        if($colCfg->type == "string") {
+          $options['length'] = $colCfg->size;
+        }
+        
+        if(isset($colCfg->notnull)) {
+          $options['notnull'] = $colCfg->notnull;
+        } else {
+          $options['notnull'] = false;
+        }
+        
+        $table->addColumn($cName, $colCfg->type, $options);
+        
+        if(isset($colCfg->primarykey) && $colCfg->primarykey) {
+          $table->setPrimaryKey(["id"]);
+        }
+        
+        if(isset($colCfg->foreignkey)) {
+          $table->addForeignKeyConstraint($colCfg->foreignkey->table,
+                                          [$cName],
+                                          [$colCfg->foreignkey->column],
+                                          [],
+                                          // We name our foreign keys the same way they
+                                          // were previously named by adodb
+                                          $tName . "_" . $cName . "_fkey");
+        }
+      }
+      
+      if(isset($tCfg->indexes)) {
+        // We don't autogenerate names for indexes so if the definition of an index
+        // changes DBAL can just rebuild that index instead of recreating every index
+        // on the table. (This should speed up schema updates vs ADOdb.) This does
+        // require each index to be named in the schema file, but we had to do that
+        // in axmls too, even though it rebuilt every index every time through.
+        
+        foreach($tCfg->indexes as $iName => $iCfg) {
+          // $flags and $options as passed to Index(), but otherwise undocumented
+          $flags = [];
+          $options = [];
+          
+          $table->addIndex($iCfg->columns, $iName, $flags, $options);
+        }
+      }
+      
+      // Default is to insert timestamp and changelog fields, unless disabled
+      
+      if(!isset($tCfg->timestamps) || $tCfg->timestamps) {
+        // Insert Cake metadata fields
+        $table->addColumn("created", "datetime");
+        $table->addColumn("modified", "datetime", ['notnull' => false]);
+      }
+      
+      if(!isset($tCfg->changelog) || $tCfg->changelog) {
+        // Insert ChangelogBehavior metadata fields
+        $clColumn = \Cake\Utility\Inflector::singularize($tName) . "_id";
+        $table->addColumn($clColumn, 'integer', ['notnull' => false]);
+        $table->addColumn("revision", 'integer', ['notnull' => false]);
+        $table->addColumn("deleted", 'boolean', ['notnull' => false]);
+        $table->addColumn("actor_identifier", 'string', ['length' => 256, 'notnull' => false]);
+        
+        $table->addForeignKeyConstraint($table, [$clColumn], ['id'], [], $tName . "_" . $clColumn . "_fkey");
+        $table->addIndex([$clColumn], $tName . "_icl", [], []);
+      }
     }
     
-    // This ADOdb label actually supports postgres 8+, but Match requires 9.1 or latergamma681
+    // This is the SQL that represents the desired state of the database
+    $toSql = $schema->toSql($conn->getDatabasePlatform());
     
-    $dbc = ADONewConnection('postgres9');
+    // SchemaManager provides info about the database
+    $sm = $conn->getSchemaManager();
     
-    if(!$dbc->Connect($cfg['host'],
-                      $cfg['username'],
-                      $cfg['password'],
-                      $cfg['database'])) {
-      throw new \RuntimeException(__('match.er.db.connect', [$dbc->ErrorMsg()]));
+    // The is the current database representation
+    $curSchema = $sm->createSchema();
+    
+    $fromSql = $curSchema->toSql($conn->getDatabasePlatform());
+    
+    // Really run the SQL?
+    $doSQL = !$args->getOption('not');
+
+    try {
+      // We manually call compare so we can get the SchemaDiff object. We need
+      // this for toSaveSql(), which won't drop undocumented tables (like the
+      // matchgrids, which are dynamically created and so won't be in the
+      // schema file).
+//      $diffSql = $curSchema->getMigrateToSql($schema, $conn->getDatabasePlatform());
+      $comparator = new Comparator();
+      $schemaDiff = $comparator->compare($curSchema, $schema);
+      
+      $diffSql = $schemaDiff->toSaveSql($conn->getDatabasePlatform());
+      
+      // We don't start a transaction since in general we always want to move to
+      // the desired state, and if we fail in flight it's probably a bug that
+      // needs to be fixed.
+      
+      foreach($diffSql as $sql) {
+        $io->out($sql);
+        
+        if($cfg['driver'] == 'Cake\Database\Driver\Postgres'
+           && preg_match("/^DROP SEQUENCE [a-z]*_id_seq/", $sql)) {
+          // Remove the DROP SEQUENCE statements in $fromSql because they're Postgres automagic
+          // being misinterpretted. (Note toSaveSql might mask this now.)
+          // XXX Maybe debug and file a PR to not emit DROP SEQUENCE on PG for autoincrementesque fields?
+          $io->out("Skipping sequence drop");
+        } else {
+          if($doSQL) {
+            $stmt = $conn->query($sql);
+            // $stmt just returns the query string so we don't bother examining it
+          }
+        }
+      }
+      
+      if(!$doSQL) {
+        $io->out('** SQL NOT EXECUTED **');
+      }
     }
-    
-    $schemaFile = ROOT . DS . 'config' . DS . 'schema' . DS . 'schema.xml';
-    
-    if(!is_readable($schemaFile)) {
-      throw new \RuntimeException(__('match.er.file', [$schemaFile]));
+    catch(\Exception $e) {
+      $io->out($e->getMessage());
     }
-    
-    $io->out(__('match.cmd.db.schema', [$schemaFile]));
-    
-    $schema = new \adoSchema($dbc);
-    // ParseSchema is generating bad SQL for Postgres. eg:
-    //  ALTER TABLE cm_cos ALTER COLUMN id SERIAL
-    // which (1) should be ALTER TABLE cm_cos ALTER COLUMN id TYPE SERIAL
-    // and (2) SERIAL isn't usable in an ALTER TABLE statement
-    // So we continue on error (CO-1570)
-    $schema->ContinueOnError(true);
-    
-    // If we add support for MySQL, check to see if the translation from
-    // boolean to TINYINT performed by Registry is still required.
-    $sql = $schema->ParseSchema($schemaFile);
-    
-    switch($schema->ExecuteSchema($sql)) {
-      case 2: // !!!
-        $io->out(__('match.cmd.db.ok'));
-        break;
-      default:
-        $io->out(__('match.er.db.schema'));
-        break;
-    }
-    
-    $dbc->Disconnect();
     
     // We might run bin/cake schema_cache clear or
     // bin/cake schema_cache build --connection default

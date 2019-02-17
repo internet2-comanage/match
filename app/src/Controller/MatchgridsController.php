@@ -147,7 +147,7 @@ class MatchgridsController extends StandardController {
   }
   
   /**
-   * Display the set of pending requests.
+   * Reconcile a pending request.
    *
    * @since  COmanage Match v1.0.0
    * @param  String $id Matchgrid ID
