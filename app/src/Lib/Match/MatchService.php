@@ -630,8 +630,15 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     // We don't update request time
     $resolutionTime = ($referenceId ? gmdate('Y-m-d H:i:s') : null);
     
-    $attrs = ['referenceid', 'resolution_time'];
-    $vals = [$referenceId, $resolutionTime];
+    $attrs = [];
+    $vals = [];
+    
+    if($referenceId) {
+      // If we don't have a referenceId, we're probably updating an existing record
+      // (Update Match Attributes).
+      $attrs = ['referenceid', 'resolution_time'];
+      $vals = [$referenceId, $resolutionTime];
+    }
     
     // Walk the list of configured attributes and build a list, but only if attributes
     // were provided in the request. (eg: Reassign Reference Identifier does not require
@@ -738,7 +745,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       $this->dbc->completeTrans();
     }
     catch(\Exception $e) {
-      $dbh->failTrans();
+      $this->dbc->failTrans();
       Log::write('error', $sor . "/" . $sorid . " Upsert error: " . $e->getMessage());
       throw new \RuntimeException($e->getMessage());
     }

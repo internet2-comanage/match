@@ -81,7 +81,7 @@ class AttributesTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 128 ] ]
     );
-    $validator->notEmpty('username');
+    $validator->notEmpty('name');
     
     $validator->add(
       'matchgrid_id',
