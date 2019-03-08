@@ -104,7 +104,7 @@ class RulesTableTest extends AbstractTableTestCase {
    */
   public function testValidationMatchgridId() {
     $this->assertFieldInteger('matchgrid_id');
-    $this->assertFieldNotEmpty('matchgrid_id'); // TODO fix allowEmpty('ordr') in RulesTable
+    $this->assertFieldNotEmpty('matchgrid_id');
   }
 
   /**
@@ -138,7 +138,7 @@ class RulesTableTest extends AbstractTableTestCase {
    */
   public function testValidationOrdr() {
     $this->assertFieldInteger('ordr');
-    $this->assertFieldAllowEmpty('ordr'); // TODO fix allowEmpty('ordr') in RulesTable
+    $this->assertFieldAllowEmpty('ordr');
   }
 
 }
