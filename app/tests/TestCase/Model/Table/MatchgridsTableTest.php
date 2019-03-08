@@ -315,7 +315,7 @@ class MatchgridsTableTest extends AbstractTableTestCase {
    * @return void
    */
   public function testValidationReferenceidStart() {
-    $this->assertFieldRangeUnbounded('referenceid_start', 1); // TODO fix in MatchgridsTable null -> PHP_INT_MAX
+    $this->assertFieldRangeUnbounded('referenceid_start', 1);
     $this->assertFieldAllowEmpty('referenceid_start');
   }
 
@@ -326,7 +326,7 @@ class MatchgridsTableTest extends AbstractTableTestCase {
    */
   public function testValidationReferenceidPrefix() {
     $this->assertFieldMaxLength('referenceid_prefix', 32);
-    $this->assertFieldAllowEmpty('referenceid_prefix'); // TODO fix in table class
+    $this->assertFieldAllowEmpty('referenceid_prefix');
   }
 
 
