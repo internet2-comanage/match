@@ -209,7 +209,7 @@ class MatchgridsTable extends Table {
     $validator->add(
       'referenceid_start',
       'content',
-      [ 'rule' => [ 'range', 1, null ] ]
+      [ 'rule' => [ 'range', 1, PHP_INT_MAX ] ]
     );
     $validator->allowEmpty('referenceid_start');
     
