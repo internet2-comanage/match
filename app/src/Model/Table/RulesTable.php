@@ -126,7 +126,7 @@ class RulesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('matchgrid_id');
+    $validator->allowEmpty('ordr');
     
     return $validator; 
   }
