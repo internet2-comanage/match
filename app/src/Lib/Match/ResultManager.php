@@ -65,17 +65,21 @@ class ResultManager {
     $parsed = [];
     
     foreach($attributes as $name => $value) {
-      if($name == 'id') {
+      // We treat all names as case insensitive since the database column name
+      // is case insensitive.
+      $lname = strtolower($name);
+      
+      if($lname == 'id') {
         $rowId = $value;
-      } elseif($name == 'referenceid') {
+      } elseif($lname == 'referenceid') {
         $referenceId = $value;
       } else {
         // Store keyed on the API name, not the database name
-        if(!empty($this->attrconfig[$name])) {
-          $parsed[ $this->attrconfig[$name] ] = $value;
+        if(!empty($this->attrconfig[$lname])) {
+          $parsed[ $this->attrconfig[$lname] ] = $value;
         } else {
           // eg: sor
-          $parsed[$name] = $value;
+          $parsed[$lname] = $value;
         }
       }
     }
@@ -275,7 +279,9 @@ class ResultManager {
         $apiname .= '/' . $attr->attribute_group->name;
       }
       
-      $this->attrconfig[ $attr->name ] = $apiname;
+      // We treat attributes names as case insensitive since the database column
+      // is case insensitive.
+      $this->attrconfig[ strtolower($attr->name) ] = $apiname;
     }
   }
 }
