@@ -115,8 +115,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
             <?=
               $this->Html->link(
                 $this->Html->image(
-// XXX background needs to be on green (and primary gear should be green)
-                  "COmanage-Logo-LG-onBlue.png",
+                  "COmanage-Logo-LG-onGreen.png",
                   array(
                     'alt' => __('match.meta.logo')
                   )
