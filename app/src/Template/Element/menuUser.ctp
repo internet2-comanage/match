@@ -28,24 +28,29 @@
 ?>
 <?php if(!empty($vv_user)): ?>
   <div id="user">
-    <a href="#" class="topMenu" id="user-links">
+    <a href="#" class="topMenu" id="user-panel-toggle" aria-controls="user-panel">
       <span id="user-common-name">
         <?= $vv_user['username']; ?>
       </span>
       <em class="material-icons icon-adjust">person</em>
       <em class="material-icons drop-arrow">arrow_drop_down</em>
     </a>
-    <ul id="user-links-menu" class="mdl-menu mdl-menu--bottom-right mdl-js-menu mdl-js-ripple-effect" for="user-links">
-      <li id="user-links-cn">XXX Put something here</li>
-      <li id="logout-in-menu" class="co-menu-button">
+    <!-- Account Dropdown -->
+    <div id="user-panel" aria-expanded="false" style="display: none;">
+      <div id="logout-in-panel">
         <?php
           print $this->Html->link(__('match.op.logout') . ' <span class="fa fa-sign-out"></span>',
                                   '/auth/logout/logout.php',
                                   ['escape'     => false,
                                    'class'      => 'mdl-button mdl-js-button mdl-js-ripple-effect']);
         ?>
-      </li>
-    </ul>
+      </div>
+      <div id="user-panel-user-info">
+        <em class="material-icons">person</em>
+        <div id="user-panel-cn"><?= $vv_user['username']; ?></div>
+        <div id="user-panel-id"><?php print $this->Session->read('Auth.User.username'); ?></div>
+      </div>
+    </div>
   </div>
 <?php endif; ?>
 
