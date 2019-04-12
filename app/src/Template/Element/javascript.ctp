@@ -32,17 +32,8 @@
     // Establish left-side navigation
     $('#main-menu').metisMenu();
 
-    // Never allow MDL to apply "aria-hidden" on the fixed menu drawer (it should always be available to screen readers)
-    $('#navigation-drawer').removeAttr('aria-hidden');
-
     // Focus any designated form element
     $('.focusFirst').focus();
-
-    // MDL prematurely marks all required=true fields with "is-invalid" class.
-    // Remove it. Must be done after MDL scripts have run (hence, window.load)
-    $(window).on('load', function() {
-      $('.mdl-textfield').removeClass('is-invalid');
-    });
 
     // DESKTOP MENU DRAWER BEHAVIOR
     // Check the drawer half-closed cookie on first load and set the drawer state appropriately
@@ -61,21 +52,37 @@
       }
     }
 
-    // Desktop hamburger menu-drawer toggle
-    $('#desktop-hamburger').click(function () {
-      if( $("#navigation-drawer").hasClass("half-closed")) {
-        $("#navigation-drawer").removeClass("half-closed");
-        $("#main").removeClass("drawer-half-closed");
-        // set a cookie to hold drawer half-open state between requests
-        Cookies.set("desktop-drawer-state", "open");
+    // Hamburger menu-drawer toggle
+    $('#co-hamburger').click(function () {
+      if($(window).width() < 768) {
+        // Mobile mode
+        $("#navigation-drawer").removeClass("half-closed").toggle();
       } else {
-        $("#navigation-drawer").addClass("half-closed");
-        $("#main").addClass("drawer-half-closed");
-        // ensure all the sub-menus collapse when half-closing the menu
-        $("#navigation .metismenu li ul").removeClass("in");
-        $("#navigation .metismenu li").removeClass("active");
-        // set a cookie to hold drawer half-open state between requests
-        Cookies.set("desktop-drawer-state", "half-closed");
+        // Desktop mode
+        if ($("#navigation-drawer").hasClass("half-closed")) {
+          $("#navigation-drawer").removeClass("half-closed");
+          $("#main").removeClass("drawer-half-closed");
+          // set a cookie to hold drawer half-open state between requests
+          Cookies.set("desktop-drawer-state", "open");
+        } else {
+          $("#navigation-drawer").addClass("half-closed");
+          $("#main").addClass("drawer-half-closed");
+          // ensure all the sub-menus collapse when half-closing the menu
+          $("#navigation .metismenu li ul").removeClass("in");
+          $("#navigation .metismenu li").removeClass("active");
+          // set a cookie to hold drawer half-open state between requests
+          Cookies.set("desktop-drawer-state", "half-closed");
+        }
+      }
+    });
+
+    // Catch the edge-case of browser resize causing menu-drawer
+    // to remain hidden and vice versa.
+    $(window).resize(function() {
+      if($( window ).width() > 767) {
+        $("#navigation-drawer").show();
+      } else {
+        $("#navigation-drawer").hide();
       }
     });
 
@@ -130,8 +137,11 @@
     // Accordion
     $(".accordion").accordion();
 
-    // Make all submit buttons pretty (MDL)
-    $("input:submit").addClass("spin submit-button mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect");
+    // Make all submit buttons pretty (Bootstrap)
+    $("input:submit").addClass("spin submit-button btn btn-primary");
+
+    // Make all select form controls Bootstrappy
+    $("select").addClass("form-control");
 
     // Other buttons (jQuery)
     $(".addbutton").button({

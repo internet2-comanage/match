@@ -56,18 +56,12 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 
     <!-- Load CSS -->
     <?= $this->Html->css([
+      'bootstrap/bootstrap-4.3.1.min',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min',
-      'mdl/mdl-1.3.0/material.min.css',
-      'jquery/metisMenu/metisMenu.min.css',
-      'fonts/Font-Awesome-4.6.3/css/font-awesome.min',
+      'jquery/metisMenu/metisMenu-2.5.2.min.css',
+      'fonts/Font-Awesome-4.6.3/css/font-awesome.min', // XXX Font-Awesome only used for login/logout icon; replace???
       'co-base',
       'co-responsive'
-    ]) . "\n"; ?>
-
-    <!-- Load JavaScript (only JQuery here - other scripts at bottom) -->
-    <?= $this->Html->script([
-      'jquery/jquery-3.2.1.min.js',
-      'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js'
     ]) . "\n"; ?>
 
     <!-- Include external files and scripts -->
@@ -95,75 +89,75 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     </div>
     
     <!-- Primary layout -->
-    <div id="comanage-wrapper" class="mdl-layout mdl-js-layout mdl-layout--fixed-drawer">
+    <div id="comanage-wrapper">
       <div id="top-menu">
         <?php if(!empty($vv_user)): ?>
-          <div id="desktop-hamburger"><em class="material-icons">menu</em></div>
+          <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
         <nav id="user-menu">
           <?php print $this->element('menuUser'); ?>
         </nav>
       </div>
 
-      <header id="banner" class="mdl-layout__header mdl-layout__header--scroll">
-        <div class="mdl-layout__header-row">
-          <div id="collaborationTitle">
-            <?= __('match.meta.match'); ?>
-          </div>
-          
-          <div id="logo">
-            <?=
-              $this->Html->link(
-                $this->Html->image(
-                  "COmanage-Logo-LG-onGreen.png",
-                  array(
-                    'alt' => __('match.meta.logo')
-                  )
-                ),'/',
-                array('escape' => false)
-              );
-            ?>
-          </div>
+      <header id="banner">
+        <div id="collaborationTitle">
+          <?= $this->Html->link(__('match.meta.match'),'/'); ?>
+        </div>
+
+        <div id="logo">
+          <?=
+            $this->Html->image(
+              "COmanage-Logo-LG-onGreen.png",
+              array(
+                'alt' => __('match.meta.logo')
+              )
+            );
+          ?>
         </div>
       </header>
-      
-      <?php if(!empty($vv_user)): ?>
-        <div id="navigation-drawer" class="mdl-layout__drawer">
-          <nav id="navigation" aria-label="main menu" class="mdl-navigation">
-            <?= $this->element('menuMain'); ?>
-          </nav>
-        </div>
-      <?php endif ?>
-      
-      <main id="main" class="mdl-layout__content">
-        <div id="content" class="mdl-grid">
-          <div id="content-inner" class="mdl-cell mdl-cell--12-col">
-            <!-- insert breadcrumbs -->
-            <div id="breadcrumbs">
-              <?= $this->element('breadcrumbs'); ?>
-            </div>
-            
-            <!-- insert the anchor that is the target of accessible "skip to content" link -->
-            <a id="content-start"></a>
-            
-            <!-- insert the page internal content -->
-            <?= $this->fetch('content'); ?>
+
+      <div id="main-wrapper">
+        <?php if(!empty($vv_user)): ?>
+          <div id="navigation-drawer">
+            <nav id="navigation" aria-label="main menu">
+              <?= $this->element('menuMain'); ?>
+            </nav>
           </div>
-        </div>
-      </main>
-      
-      <footer id="co-footer">
-<!-- XXX we appear to need the footer (or the error) to get everything else to render? -->
-        <?= $this->element('footer'); ?>
-      </footer>
+        <?php endif ?>
+
+        <main id="main">
+          <div id="content">
+            <div id="content-inner">
+              <!-- insert breadcrumbs -->
+              <div id="breadcrumbs">
+                <?= $this->element('breadcrumbs'); ?>
+              </div>
+
+              <!-- insert the anchor that is the target of accessible "skip to content" link -->
+              <a id="content-start"></a>
+
+              <!-- insert the page internal content -->
+              <?= $this->fetch('content'); ?>
+            </div>
+          </div>
+
+          <footer id="co-footer">
+            <!-- XXX we appear to need the footer (or the error) to get everything else to render? -->
+            <?= $this->element('footer'); ?>
+          </footer>
+        </main>
+      </div>
+
     </div>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'mdl/mdl-1.3.0/material.min.js',
-      'jquery/metisMenu/metisMenu.min.js',
+      'jquery/jquery-3.3.1.min.js',
+      'bootstrap/bootstrap-4.3.1.min',
+      'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js',
+      'jquery/metisMenu/metisMenu-2.5.2.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
-      'jquery/spin.min.js',
+      'jquery/spin/spin.min.js',
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',
       'jquery/noty/themes/comanage.js',

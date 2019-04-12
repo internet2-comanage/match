@@ -27,7 +27,12 @@
 
 declare(strict_types = 1);
 ?>
-<h1><?= __('match.op.reconcile'); ?></h1>
+
+<div class="titleNavContainer">
+  <div class="pageTitle">
+    <h1><?= __('match.op.reconcile'); ?></h1>
+  </div>
+</div>
 
 <table>
   <tr>

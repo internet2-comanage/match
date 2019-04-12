@@ -29,8 +29,11 @@ declare(strict_types = 1);
 
 use \App\Lib\Enum\PermissionEnum;
 ?>
-
-<h1><?= $vv_title; ?></h1>
+<div class="titleNavContainer">
+  <div class="pageTitle">
+    <h1><?= $vv_title; ?></h1>
+  </div>
+</div>
 
 <?php if(count($vv_matchgrids) == 0): ?>
 <div class="co-info-topbox">
@@ -38,10 +41,10 @@ use \App\Lib\Enum\PermissionEnum;
   <?= __('match.in.matchgrids.none'); ?>
 </div>
 <?php else: // vv_matchgrids ?>
-<div id="fpCoList" class="co-grid co-grid-with-header mdl-shadow--2dp">
-  <div class="mdl-grid co-grid-header">
-    <div class="mdl-cell mdl-cell--6-col"><?= __('match.ct.matchgrids', [1]) ?></div>
-    <div class="mdl-cell mdl-cell--6-col"><?= __('match.fd.action') ?></div>
+<div id="fpCoList" class="co-grid co-grid-with-header container">
+  <div class="co-grid-header row">
+    <div class="col"><?= __('match.ct.matchgrids', [1]) ?></div>
+    <div class="col"><?= __('match.fd.action') ?></div>
   </div>
   <?php foreach($vv_matchgrids as $id => $name): ?>
   <?php
@@ -50,11 +53,11 @@ use \App\Lib\Enum\PermissionEnum;
       continue;
     }
   ?>
-  <div class="mdl-grid co-row spin">
-    <div class="mdl-cell mdl-cell--6-col collab-name">
+  <div class="row co-row spin">
+    <div class="collab-name col">
       <?= filter_var($name, FILTER_SANITIZE_SPECIAL_CHARS); ?>
     </div>
-    <div class="mdl-cell mdl-cell--6-col collab-desc">
+    <div class="collab-desc col">
       <?php
         // Can manage this matchgrid?
         if((isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])

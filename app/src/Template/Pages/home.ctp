@@ -31,9 +31,9 @@ declare(strict_types = 1);
   <h1 class="loginMsg"><?= __('match.home.welcome', [__('match.meta.match')]); ?></h1>
   <?php
     // Print the login button
-    $buttonClasses = "mdl-button mdl-js-button mdl-button--raised mdl-js-ripple-effect mdl-button--colored";
+    $buttonClasses = "btn btn-primary btn-large";
     print '<div id="welcome-login">';
-    print $this->Html->link(__('match.op.login') . ' <span class="fa fa-sign-in"></span>',
+    print $this->Html->link(__('match.op.login'),
                             ['controller' => 'matchgrids',
                              'action'     => 'select',
                              'plugin'     => false],

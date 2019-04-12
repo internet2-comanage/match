@@ -27,8 +27,11 @@
 
 declare(strict_types = 1);
 ?>
-
-<h1><?= $vv_title; ?></h1>
+<div class="titleNavContainer">
+  <div class="pageTitle">
+    <h1><?= $vv_title; ?></h1>
+  </div>
+</div>
 
 <!-- Matchgrid Management Menu -->
 <section class="inner-content">

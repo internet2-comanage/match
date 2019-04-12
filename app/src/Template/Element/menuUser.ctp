@@ -39,10 +39,10 @@
     <div id="user-panel" aria-expanded="false" style="display: none;">
       <div id="logout-in-panel">
         <?php
-          print $this->Html->link(__('match.op.logout') . ' <span class="fa fa-sign-out"></span>',
+          print $this->Html->link(__('match.op.logout'),
                                   '/auth/logout/logout.php',
                                   ['escape'     => false,
-                                   'class'      => 'mdl-button mdl-js-button mdl-js-ripple-effect']);
+                                   'class'      => 'btn']);
         ?>
       </div>
       <div id="user-panel-user-info">
@@ -57,7 +57,7 @@
 <?php if(!isset($noLoginLogout) || !$noLoginLogout) : ?>
   <?php
     if(!$vv_user) {
-      print $this->Html->link(__('match.op.login') . ' <span class="fa fa-sign-in"></span>',
+      print $this->Html->link(__('match.op.login'),
                               ['controller' => 'matchgrids',
                                'action'     => 'select',
                                'plugin'     => false],

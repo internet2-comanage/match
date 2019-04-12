@@ -22,6 +22,8 @@
     </title>
     <?= $this->Html->meta('icon') ?>
 
+    <?php /* XXX Fix this file to look like the rest of the application
+                 and then remove the following two files. */ ?>
     <?= $this->Html->css('base.css') ?>
     <?= $this->Html->css('cake.css') ?>
 

@@ -47,7 +47,7 @@
 
           $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
             . __('match.ct.'.$model, [99])
-            . '</span><span class="mdl-ripple"></span>';
+            . '</span>';
           
           print $this->Html->link(
             $linkContent,
@@ -55,8 +55,7 @@
              'controller'   => $model,
              'action'       => 'index',
              'matchgrid_id' => $vv_cur_mg->id],
-            ['class' => 'mdl-js-ripple-effect',
-             'escape' => false]
+            ['escape' => false]
           );
           
           print "</li>";
@@ -77,15 +76,14 @@
 
           $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
             . __('match.ct.'.$model, [99])
-            . '</span><span class="mdl-ripple"></span>';
+            . '</span>';
           
           print $this->Html->link(
             $linkContent,
             ['plugin'     => null,
              'controller' => $model,
              'action'     => 'index'],
-            ['class' => 'mdl-js-ripple-effect',
-             'escape' => false]
+            ['escape' => false]
           );
           
           print "</li>";

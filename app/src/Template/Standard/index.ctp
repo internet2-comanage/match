@@ -71,17 +71,6 @@ function _column_key($modelsName, $c) {
     <h1><?= $vv_title; ?></h1>
   </div>
   
-  <?php
-  if(!empty($banners)) {
-    foreach($banners as $b): ?>  
-  <div class="co-info-topbox">
-    <em class="material-icons">info</em>
-    <?php print $b; ?>
-  </div>
-  <?php endforeach; // $banners
-  }
-  ?>
-
   <?php if($vv_permissions['add']): ?>
     <ul id="topLinks">
       <li>
@@ -92,6 +81,16 @@ function _column_key($modelsName, $c) {
     </ul>
   <?php endif; ?>
 </div>
+<?php
+  if(!empty($banners)) {
+    foreach($banners as $b): ?>
+      <div class="co-info-topbox">
+        <em class="material-icons">info</em>
+        <?php print $b; ?>
+      </div>
+    <?php endforeach; // $banners
+  }
+?>
 <div class="table-container">
   <table id="<?= $tableName . '-table'; ?>">
     <tr>
