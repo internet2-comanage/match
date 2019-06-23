@@ -33,6 +33,12 @@ use Cake\Log\Log;
 use \App\Lib\Enum\PermissionEnum;
 
 class MatchgridsController extends StandardController {
+  public $paginate = [
+    'order' => [
+      'Matchgrids.table_name' => 'asc'
+    ]
+  ];
+  
   /**
    * Callback run prior to the request action.
    *
