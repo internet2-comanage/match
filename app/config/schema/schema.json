@@ -12,6 +12,7 @@
     "comment": "columns with names matching those defined here will by default inherit these properties",
 
     "columns": {
+      "attribute_map_id": { "type": "integer", "foreignkey": { "table": "attribute_maps", "column": "id" } },
       "description": { "type": "string", "size": 128 },
       "id": { "type": "integer", "autoincrement": true, "primarykey": true },
       "matchgrid_id": { "type": "integer", "foreignkey": { "table": "matchgrids", "column": "id" }, "notnull": true },
@@ -68,6 +69,39 @@
       "changelog": false
     },
     
+    "attribute_maps": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "name": {},
+        "description": {}
+      },
+      "indexes": {
+        "attribute_maps_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
+    "attribute_mappings": {
+      "columns": {
+        "id": {},
+        "attribute_map_id": {},
+        "query": { "type": "string", "size": 80 },
+        "value": { "type": "string", "size": 80 }
+      },
+      "indexes": {
+        "attribute_mappings_i1": {
+          "columns": [ "attribute_map_id" ]
+        },
+        "attribute_mappings_i2": {
+          "columns": [ "query" ]
+        }
+      },
+      "changelog": false
+    },
+    
     "attribute_groups": {
       "columns": {
         "id": {},
@@ -98,7 +132,8 @@
         "search_distance": { "type": "integer" },
         "search_exact": { "type": "boolean" },
         "search_substr_from": { "type": "integer" },
-        "search_substr_for": { "type": "integer" }
+        "search_substr_for": { "type": "integer" },
+        "attribute_map_id": {}
       },
       "indexes": {
         "attributes_i1": {

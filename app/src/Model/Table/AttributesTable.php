@@ -49,6 +49,7 @@ class AttributesTable extends Table {
     
     // Define associations
     $this->belongsTo('AttributeGroups');
+    $this->belongsTo('AttributeMaps');
     $this->belongsTo('Matchgrids');
     //$this->belongsToMany('Rules', ['through' => 'RuleAttributes']);
     $this->hasMany('RuleAttributes')
@@ -63,6 +64,11 @@ class AttributesTable extends Table {
       'attributeGroups' => [
         'type' => 'select',
         'model' => 'AttributeGroups',
+        'find'  => 'filterPrimaryLink'
+      ],
+      'attributeMaps' => [
+        'type' => 'select',
+        'model' => 'AttributeMaps',
         'find'  => 'filterPrimaryLink'
       ]
     ]);
@@ -79,7 +85,16 @@ class AttributesTable extends Table {
     $validator->add(
       'name',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
+    );
+    // name must be alphanumeric since that's what MatchgridBuilder uses to
+    // construct the column name.
+    $validator->add(
+      'name',
+      'content',
+      [ 'rule' => [ 'alphaNumeric' ],
+        'message' => __('match.er.val.alphanum') ]
     );
     $validator->notEmpty('name');
     
@@ -93,14 +108,16 @@ class AttributesTable extends Table {
     $validator->add(
       'description',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->allowEmpty('description');
     
     $validator->add(
       'api_name',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->notEmpty('api_name');
     
@@ -149,7 +166,8 @@ class AttributesTable extends Table {
     $validator->add(
       'search_distance',
       'content',
-      [ 'rule' => [ 'range', 1, 9 ] ]
+      [ 'rule' => [ 'range', 1, 9 ],
+        'message' => __('match.er.val.range', [1, 9]) ]
     );
     $validator->allowEmpty('search_distance');
 
@@ -163,16 +181,25 @@ class AttributesTable extends Table {
     $validator->add(
       'search_substr_from',
       'content',
-      [ 'rule' => [ 'range', 0, 128 ] ]
+      [ 'rule' => [ 'range', 0, 128 ],
+        'message' => __('match.er.val.range', [0, 128]) ]
     );
     $validator->allowEmpty('search_substr_from');
 
     $validator->add(
       'search_substr_for',
       'content',
-      [ 'rule' => [ 'range', 1, 128 ] ]
+      [ 'rule' => [ 'range', 1, 128 ],
+        'message' => __('match.er.val.range', [1, 128]) ]
     );
     $validator->allowEmpty('search_substr_for');
+    
+    $validator->add(
+      'attribute_map_id',
+      'content',
+      [ 'rule' => 'isInteger' ]
+    );
+    $validator->allowEmpty('attribute_map_id');
     
     return $validator; 
   }

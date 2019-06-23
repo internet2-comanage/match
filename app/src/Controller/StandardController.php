@@ -217,49 +217,6 @@ class StandardController extends AppController {
   }
   
   /**
-   * Obtain information about the Standard Object's Primary Link, if set.
-   * The $vv_primary_link view variable is also set.
-   *
-   * @since  COmanage Match v1.0.0
-   * @param  boolean $lookup If true, get the value of the primary link, not just the attribute
-   * @return array           Array holding the primary link attribute, and optionally its value
-   * @throws \RuntimeException
-   */
-  
-  protected function getPrimaryLink(bool $lookup=false) {
-    // $this->name = Models
-    $modelsName = $this->name;
-    // $modelName = Model
-    $modelName = \Cake\Utility\Inflector::singularize($this->name);
-    
-    $ret = [];
-    
-    // PrimaryLinkTrait
-    if(method_exists($this->$modelsName, "getPrimaryLink")
-       && $this->$modelsName->getPrimaryLink()) {
-      $ret['linkattr'] = $this->$modelsName->getPrimaryLink();
-      $this->set('vv_primary_link', $ret['linkattr']);
-      
-      if($lookup) {
-        // Try to find a value
-        if($this->request->getQuery($ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getQuery($ret['linkattr']);
-        } elseif($this->request->getData($ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getData($ret['linkattr']);
-        } elseif($this->request->getData($modelName . "." . $ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getData($modelName . "." . $ret['linkattr']);
-        } else {
-          if(!$this->$modelsName->allowEmptyPrimaryLink()) {
-            throw new \RuntimeException(__('match.er.primary_link', [ $ret['linkattr'] ]));
-          }
-        }
-      }
-    }
-    
-    return $ret;
-  }
-  
-  /**
    * Generate an index for a set of Standard Objects.
    *
    * @since  COmanage Match v1.0.0

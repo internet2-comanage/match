@@ -45,5 +45,7 @@ if($action == 'add' || $action == 'edit') {
   print $this->Field->control('search_substr_from', [], false);
   print $this->Field->control('search_substr_for', [], false);
 
+  print $this->Field->control('attribute_map_id', ['empty' => true], false);
+
   print $this->Field->control('attribute_group_id', ['empty' => true], false);
 }

@@ -513,6 +513,16 @@ class MatchService extends PostgresService {
           case SearchTypeEnum::Exact:
             $andclause = $colclause . "=?";
             break;
+          case SearchTypeEnum::Mapping:
+            $andclause = "(" . $colclause . "
+                          IN (SELECT value
+                              FROM attribute_mappings
+                              WHERE attribute_map_id=" . $ruleattr->attribute->attribute_map_id ."
+                              AND query=LOWER(?))
+                          OR " . $colclause . "=?)";
+            // We need to copies of $val in the param list
+            $vals[] = $val;
+            break;
           case SearchTypeEnum::Substring:
             $andclause = "SUBSTRING("
                        . $colclause

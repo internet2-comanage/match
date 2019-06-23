@@ -87,6 +87,12 @@ msgstr "{0,plural,=1{API User} other{API Users}}"
 msgid "match.ct.attribute_groups"
 msgstr "{0,plural,=1{Attribute Group} other{Attribute Groups}}"
 
+msgid "match.ct.attribute_mappings"
+msgstr "{0,plural,=1{Attribute Mapping} other{Attribute Mappings}}"
+
+msgid "match.ct.attribute_maps"
+msgstr "{0,plural,=1{Attribute Map} other{Attribute Maps}}"
+
 msgid "match.ct.attributes"
 msgstr "{0,plural,=1{Attribute} other{Attributes}}"
 
@@ -141,6 +147,9 @@ msgstr "Distance"
 
 msgid "match.en.SearchTypeEnum.E"
 msgstr "Exact"
+
+msgid "match.en.SearchTypeEnum.M"
+msgstr "Mapping"
 
 msgid "match.en.SearchTypeEnum.X"
 msgstr "Skip"
@@ -224,6 +233,15 @@ msgstr "{0} does not have any valid permissions"
 msgid "match.er.search_type"
 msgstr "Unknown search type '{0}'"
 
+msgid "match.er.val.alphanum"
+msgstr "Provided value contains non-alphanumeric characters"
+
+msgid "match.er.val.length"
+msgstr "Provided value exceeds maximum length of {0}"
+
+msgid "match.er.val.range"
+msgstr "Value must be between {0} and {1}"
+
 ### Fields
 ### Keys of the form match.fd.MyModels.field_name[.desc] will apply only to MyModels.field_name
 ### Keys of the form match.fd.field_name[.desc] will apply if no model specific key is found
@@ -241,6 +259,15 @@ msgstr "API Username"
 
 msgid "match.fd.ApiUsers.username.desc"
 msgstr "Username must begin with matchgrid name and a dot (for Matchgrid API Users), or must not contain a dot (for Platform API Users)"
+
+msgid "match.fd.AttributeMappings.query.desc"
+msgstr "String used as a lookup key or query value"
+
+msgid "match.fd.AttributeMappings.value.desc"
+msgstr "Value used as a matching string to query key"
+
+msgid "match.fd.Attributes.name.desc"
+msgstr "Value must be alphanumeric, as it will be used to construct the matchgrid column name"
 
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
@@ -271,6 +298,9 @@ msgstr "Password"
 
 msgid "match.fd.permission"
 msgstr "Permission"
+
+msgid "match.fd.query"
+msgstr "Query"
 
 msgid "match.fd.referenceid"
 msgstr "Reference ID"
@@ -335,6 +365,9 @@ msgstr "Unique, alphanumeric name for matchgrid (will be prefixed mg_ for actual
 msgid "match.fd.username"
 msgstr "Username"
 
+msgid "match.fd.value"
+msgstr "Value"
+
 msgid "match.home.welcome"
 msgstr "Welcome to {0}."
 
@@ -352,6 +385,9 @@ msgstr "Platform"
 ### Operations (Commands)
 msgid "match.op.add.a"
 msgstr "Add New {0}"
+
+msgid "match.op.AttributeMappings.install.nicknames.en"
+msgstr "Install English Nicknames"
 
 msgid "match.op.build"
 msgstr "Build"
@@ -429,6 +465,9 @@ msgid "match.op.skip_to_content"
 msgstr "Skip to main content"
 
 ### Results
+msgid "match.rs.AttributeMappings.install"
+msgstr "Attribute Mapping successfully installed"
+
 msgid "match.rs.build"
 msgstr "Matchgrid schema successfully applied"
 

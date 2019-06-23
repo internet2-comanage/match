@@ -79,6 +79,7 @@ class RuleAttributesTable extends Table {
       [ 'rule' => [ 'inList', [
         SearchTypeEnum::Distance,
         SearchTypeEnum::Exact,
+        SearchTypeEnum::Mapping,
         SearchTypeEnum::Skip,
         SearchTypeEnum::Substring
       ] ] ]

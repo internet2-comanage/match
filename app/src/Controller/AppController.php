@@ -33,12 +33,56 @@ use Cake\Controller\Controller;
 use Cake\Datasource\Exception;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\Event;
+use Cake\ORM\TableRegistry;
 use InvalidArgumentException;
 
 class AppController extends Controller {
   // If set, the current requested Matchgrid ID. Note this may be *unauthenticated*
   // and so should not be trusted without further authorization.
   protected $cur_mg = null;
+  
+  /**
+   * Obtain information about the Standard Object's Primary Link, if set.
+   * The $vv_primary_link view variable is also set.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  boolean $lookup If true, get the value of the primary link, not just the attribute
+   * @return array           Array holding the primary link attribute, and optionally its value
+   * @throws \RuntimeException
+   */
+  
+  protected function getPrimaryLink(bool $lookup=false) {
+    // $this->name = Models
+    $modelsName = $this->name;
+    // $modelName = Model
+    $modelName = \Cake\Utility\Inflector::singularize($this->name);
+    
+    $ret = [];
+    
+    // PrimaryLinkTrait
+    if(method_exists($this->$modelsName, "getPrimaryLink")
+       && $this->$modelsName->getPrimaryLink()) {
+      $ret['linkattr'] = $this->$modelsName->getPrimaryLink();
+      $this->set('vv_primary_link', $ret['linkattr']);
+      
+      if($lookup) {
+        // Try to find a value
+        if($this->request->getQuery($ret['linkattr'])) {
+          $ret['linkvalue'] = $this->request->getQuery($ret['linkattr']);
+        } elseif($this->request->getData($ret['linkattr'])) {
+          $ret['linkvalue'] = $this->request->getData($ret['linkattr']);
+        } elseif($this->request->getData($modelName . "." . $ret['linkattr'])) {
+          $ret['linkvalue'] = $this->request->getData($modelName . "." . $ret['linkattr']);
+        } else {
+          if(!$this->$modelsName->allowEmptyPrimaryLink()) {
+            throw new \RuntimeException(__('match.er.primary_link', [ $ret['linkattr'] ]));
+          }
+        }
+      }
+    }
+    
+    return $ret;
+  }
   
   /**
    * Initialization callback.
@@ -93,6 +137,9 @@ class AppController extends Controller {
   
   public function beforeFilter(\Cake\Event\Event $event) {
     parent::beforeFilter($event);
+
+    // Determine the timezone
+    $this->setTZ();
     
     // Determine the requested Matchgrid
     $this->setMatchgrid();
@@ -184,6 +231,22 @@ class AppController extends Controller {
       }
     }
     
+    if(!$mgid) {
+      // Use the primary link (if found) to calculate the matchgrid ID
+      
+      // PrimaryLinkTrait
+      $link = $this->getPrimaryLink(true);
+      
+      if(!empty($link['linkvalue'])) {
+        $m = \Cake\Utility\Inflector::pluralize(
+              \Cake\Utility\Inflector::camelize(
+                substr($link['linkattr'], 0, strlen($link['linkattr'])-3)));
+        
+        $linkModel = TableRegistry::get($m);
+        $mgid = $linkModel->calculateMatchgridId((int)$link['linkvalue']);
+      }
+    }
+    
     if(!$mgid && !$this->$modelsName->allowEmptyMatchgrid()) {
       // If we get this far without a Matchgrid ID, something went wrong.
       throw new \RuntimeException(__('match.er.mgid'));
@@ -196,6 +259,37 @@ class AppController extends Controller {
       // we just let pass up the stack.
       $this->cur_mg = $this->Matchgrids->findById($mgid)->firstOrFail();
       $this->set('vv_cur_mg', $this->cur_mg);
+    }
+  }
+
+  /**
+   * Determine the current timezone and make it available to the
+   * rest of the application.
+   *
+   * @since  COmanage Match v1.0.0
+   */
+
+  protected function setTZ() {
+    // $this->name = Models
+    $modelsName = $this->name;
+
+    // See if we've collected it from the browser in a previous page load. Otherwise
+    // use the system default. If the user set a preferred timezone, we'll catch that below.
+
+    $tz = date_default_timezone_get();
+
+    if(!empty($_COOKIE['cm_match_tz_auto'])) {
+      // We have an auto-detected timezone from a previous page render from the browser.
+      // Note we don't call date_default_timezone_set() because we still want to record
+      // times internally in UTC (at the expense of having to convert back and forth).
+      $tz = $_COOKIE['cm_match_tz_auto'];
+    }
+    
+    $this->set('vv_tz', $tz);
+
+    if($this->$modelsName->behaviors()->has('Timezone')) {
+      // Tell TimezoneBehavior what the current timezone is
+      $this->$modelsName->setTimeZone($tz);
     }
   }
 }
