@@ -158,6 +158,9 @@ msgstr "Suspended"
 msgid "match.er.args"
 msgstr "Incorrect arguments provided to {0}"
 
+msgid "match.er.attr.req"
+msgstr "Required attribute {0} not found in request"
+
 msgid "match.er.build"
 msgstr "Error applying matchgrid schema: {0}"
 
@@ -202,6 +205,9 @@ msgstr "Request ID {0} already resolved"
 
 msgid "match.er.reconcile.notfound"
 msgstr "Request ID {0} not found"
+
+msgid "match.er.rules.unsuccessful"
+msgstr "No rules successfully completed"
 
 msgid "match.er.save"
 msgstr "Save Failed ({0})"

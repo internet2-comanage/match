@@ -35,7 +35,8 @@ if($action == 'add' || $action == 'edit') {
   
   print $this->Field->control('alphanumeric', [], false);
   print $this->Field->control('case_sensitive', [], false);
-  print $this->Field->control('invalidates', [], false);
+// CO-1762
+//  print $this->Field->control('invalidates', [], false);
   print $this->Field->control('null_equivalents', [], false);
   print $this->Field->control('required', [], false);
   

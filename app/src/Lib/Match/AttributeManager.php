@@ -32,6 +32,8 @@ declare(strict_types = 1);
 
 namespace App\Lib\Match;
 
+use Cake\Log\Log;
+
 class AttributeManager {
   /* We treat attribute groups (eg: preferred name vs official name) the same
    * way as attribute types (eg: identifier/national vs identifier/network),
@@ -85,6 +87,8 @@ class AttributeManager {
    */
   
   public function getValueByAttribute(\App\Model\Entity\Attribute $attribute) {
+    $ret = null;
+    
     // We can have three types of attributes here:
     // (1) simple, eg "dateOfBirth", context = "_default" (or NULL)
     // (2) typed, eg "identifiers:identifier/national", context = type (eg: "national")
@@ -92,19 +96,29 @@ class AttributeManager {
     
     // The attribute group name needs to match the type, eg for names/type=official
     // define attribute_groups:name as "official". We'll need a better solution though
-    //  if we ever had two different types of "official" attributes.
+    // if we ever had two different types of "official" attributes.
     
     if($attribute->attribute_group_id) {
       // Type 3 (Grouped)
-      return $this->getValueByContext($attribute->api_name, $attribute->attribute_group->name);
+      $ret = $this->getValueByContext($attribute->api_name, $attribute->attribute_group->name);
     } elseif(strpos($attribute->api_name, '/') !== false) {
       // Type 2 (Typed)
       $a = explode('/', $attribute->api_name);
-      return $this->getValueByContext($a[0], $a[1]);
+      $ret = $this->getValueByContext($a[0], $a[1]);
     } else {
       // Type 1 (Simple)
-      return $this->getValueByContext($attribute->api_name);
+      $ret = $this->getValueByContext($attribute->api_name);
     }
+    
+    if($ret
+       && $attribute->null_equivalents
+       && !preg_match('/[1-9[:alpha:]]/', $ret)) {
+      // We require one alphabetic character or a number other than 0, otherwise return null
+      Log::write('debug', "Ignoring null equivalent value '" . $ret . "' for attribute " . $attribute->name);
+      return null;
+    }
+    
+    return $ret;
   }
   
   /**

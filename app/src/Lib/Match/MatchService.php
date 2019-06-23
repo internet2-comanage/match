@@ -455,7 +455,6 @@ class MatchService extends PostgresService {
     Log::write('debug', $sor . "/" . $sorid . " Searching with confidence mode " . $mode);
     
     foreach($this->mgConfig->$ruleObjs as $rule) {
-// XXX need to implement strtolower, preg_replace, etc (see PoC buildAttributeSql)
       $sql = "SELECT *
               FROM   " . $this->mgTable . "
               WHERE  referenceid IS NOT NULL";  // Don't match pending requests
@@ -471,16 +470,31 @@ class MatchService extends PostgresService {
         $val = $attributes->getValueByAttribute($ruleattr->attribute);
         
         if(!$val) {
+          if($ruleattr->attribute->required) {
+            Log::write('debug', $sor . "/" . $sorid . " No value found for required attribute " . $ruleattr->attribute->name . " skipping rule " . $rule->name);
+            throw new \RuntimeException(__('match.er.attr.req', [$ruleattr->attribute->name]));
+          }
+          
           Log::write('debug', $sor . "/" . $sorid . " No value found for attribute " . $ruleattr->attribute->name . " skipping rule " . $rule->name);
           continue 2;
         }
-        
         
         $andclause = "";
         $colclause = "";
         
         // The column name
         $colclause = $ruleattr->attribute->name;
+        
+        // If the attribute is case insensitive, we insert LOWER clauses
+        if(!$ruleattr->attribute->case_sensitive) {
+          $colclause = "LOWER(" . $colclause . ")";
+        }
+        
+        // If the attribute is alphanumeric only, we strip out non-alphanumeric characters
+        if($ruleattr->attribute->alphanumeric) {
+          $colclause = "REGEXP_REPLACE(" . $colclause . ", '[^A-Za-z0-9]', '', 'g')";
+          $val = preg_replace('/[^A-Za-z0-9]/', '', $val);
+        }
         
   // XXX we only want search_type=E for canonical rules (should we enforce this here, or just at config time?)
   // XXX complain if there are no Exact rules? Maybe in the UI during configuration?
@@ -521,6 +535,14 @@ class MatchService extends PostgresService {
         $vals[] = $val;
       }
       
+      if(count($vals) == 0) {
+        // We need at least one attribute to search on. If we didn't process
+        // any in the request, complain.
+        
+        Log::write('debug', $sor . "/" . $sorid . " No searchable attributes found in request, skipping rule " . $rule->name);
+        continue;
+      }
+      
 LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       $stmt = $this->dbc->Prepare($sql);
       
@@ -533,8 +555,18 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       $count = 0;
       
       while($row = $r->fetchRow()) {
-        $results->add($row);
+      
+        $results->add($row, $rule->name);
         $count++;
+      }
+      
+      if($count == 0) {
+        // Record that this rule completed successfully. We do this to indirectly
+        // validate the attributes passed in the request body, since otherwise we'd
+        // have to recalculate the attributes against the rules (which we already
+        // do here).
+        
+        $results->add([], $rule->name);
       }
       
       Log::write('debug', $sor . "/" . $sorid . " Matched " . $count . " candidate(s) using rule " . $rule->name);
@@ -573,6 +605,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
         break;
       default:
         // Multiple canonical matches: demote to potential
+        Log::write('debug', $sor . "/" . $sorid . " Found " . $canonicalMatches->count() . " canonical matches, downgrading to potential");
         $canonicalMatches->setConfidenceMode(ConfidenceModeEnum::Potential);
 // XXX should we continue with other potential rules and merge results?
         return $canonicalMatches;
