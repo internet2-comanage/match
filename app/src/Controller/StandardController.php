@@ -287,7 +287,7 @@ class StandardController extends AppController {
       $query = $this->$modelsName->find();
     }
 
-    $this->set($tableName, $this->Paginator->paginate($query));
+    $this->set($tableName, $this->Paginator->paginate($query, $this->paginate));
     
     // Default index view title is model name
     $this->set('vv_title', __('match.ct.'.$tableName, [99]));

@@ -30,6 +30,12 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 class AttributesController extends StandardController {
+  public $paginate = [
+    'order' => [
+      'Attributes.name' => 'asc'
+    ]
+  ];
+  
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller

@@ -121,7 +121,7 @@ class AppController extends Controller {
     
     // Available Matchgrids
     $this->loadModel('Matchgrids');
-    $this->set('vv_matchgrids', $this->Matchgrids->find('list')->find('activeMatchGrids')->toArray());
+    $this->set('vv_matchgrids', $this->Matchgrids->find('list')->find('activeMatchGrids')->order(['table_name' => 'ASC'])->toArray());
     
     // The set of menu permissions, so the layout knows what to render
     if($this->Authorization && $curUser) {

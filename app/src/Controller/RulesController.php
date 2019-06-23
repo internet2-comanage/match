@@ -30,6 +30,13 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 class RulesController extends StandardController {
+  public $paginate = [
+    'order' => [
+      'Rules.confidence_mode' => 'asc',
+      'Rules.ordr' => 'asc'
+    ]
+  ];
+  
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller

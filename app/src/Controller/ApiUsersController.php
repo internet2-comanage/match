@@ -32,6 +32,12 @@ namespace App\Controller;
 use Cake\Routing\Router;
 
 class ApiUsersController extends StandardController {
+  public $paginate = [
+    'order' => [
+      'ApiUsers.username' => 'asc'
+    ]
+  ];
+  
   /**
    * Callback run prior to the view rendering.
    *

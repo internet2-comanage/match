@@ -30,6 +30,13 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 class PermissionsController extends StandardController {
+  public $paginate = [
+    'order' => [
+      'Matchgrids.table_name' => 'asc',
+      'Permissions.name' => 'asc'
+    ]
+  ];
+  
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller
