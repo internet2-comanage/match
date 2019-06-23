@@ -246,6 +246,12 @@ class TierApiController extends AppController {
         // Perform a search, and insert or update if not Search Only
         $results = $MatchService->searchReferenceId($sor, $sorid, $AttributeManager);
         
+        // Did any rules run succesffully? If not (eg: no attributes provided in the
+        // request, no rules defined) then throw an error.
+        if(empty($results->getSuccessfulRules())) {
+          throw new \RuntimeException(__('match.er.rules.unsuccessful'));
+        }
+        
         if($results->count() == 0) {
           // No match
           

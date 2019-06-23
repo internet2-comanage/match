@@ -45,6 +45,8 @@ class ResultManager {
   // "canonical" or "potential"
   protected $confidenceMode = null;
   protected $attrconfig = [];
+  // We track which rules ran successfully as a way of validating the inbound request
+  protected $successfulRules = [];
   
   /**
    * Add a Matchgrid result.
@@ -52,10 +54,15 @@ class ResultManager {
    * @since  COmanage Match v1.0.0
    * @param  string $referenceId Reference ID
    * @param  array  $attributes  Array of matchgrid attributes
+   * @param  string $rule        Rule that generated this result
    * @throws RuntimeException
    */
   
-  public function add(array $attributes) {
+  public function add(array $attributes, string $rule=null) {
+    if($rule) {
+      $successfulRules[] = $rule;
+    }
+    
     if(empty($attributes)) {
       return;
     }
@@ -246,6 +253,18 @@ class ResultManager {
     }
     
     return $ret;
+  }
+  
+  /**
+   * Obtain an array of successfully executed rules as reported to the ResultManager.
+   * Note that successful rules may have generated no matches.
+   *
+   * @since  COmanage Match v1.0.0
+   * @return Array Reference IDs
+   */
+  
+  public function getSuccessfulRules() {
+    return $this->successfulRules;
   }
   
   /**
