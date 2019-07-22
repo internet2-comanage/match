@@ -60,7 +60,7 @@ class ResultManager {
   
   public function add(array $attributes, string $rule=null) {
     if($rule) {
-      $successfulRules[] = $rule;
+      $this->successfulRules[] = $rule;
     }
     
     if(empty($attributes)) {
