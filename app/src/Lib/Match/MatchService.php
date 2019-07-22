@@ -472,11 +472,11 @@ class MatchService extends PostgresService {
         if(!$val) {
           if($ruleattr->attribute->required) {
             Log::write('debug', $sor . "/" . $sorid . " No value found for required attribute " . $ruleattr->attribute->name . " skipping rule " . $rule->name);
-            throw new \RuntimeException(__('match.er.attr.req', [$ruleattr->attribute->name]));
+            continue 2;
           }
           
-          Log::write('debug', $sor . "/" . $sorid . " No value found for attribute " . $ruleattr->attribute->name . " skipping rule " . $rule->name);
-          continue 2;
+          Log::write('debug', $sor . "/" . $sorid . " No value found for attribute " . $ruleattr->attribute->name . " skipping");
+          continue;
         }
         
         $andclause = "";
