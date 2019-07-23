@@ -488,6 +488,7 @@ class MatchService extends PostgresService {
         // If the attribute is case insensitive, we insert LOWER clauses
         if(!$ruleattr->attribute->case_sensitive) {
           $colclause = "LOWER(" . $colclause . ")";
+          $val = strtolower($val);
         }
         
         // If the attribute is alphanumeric only, we strip out non-alphanumeric characters
