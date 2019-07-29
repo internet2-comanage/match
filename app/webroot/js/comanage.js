@@ -157,7 +157,8 @@ function js_confirm_generic(txt, url, confirmbtxt, cancelbtxt, titletxt, tokenRe
 // maxPage            - largest page number allowed (int, required)
 // intErrMsg          - error message for entering a non-integer value (string, required)
 // maxErrMsg          - error message for entering a page number greater than last page (string, required)
-function gotoPage(pageNumber,maxPage,intErrMsg,maxErrMsg) {
+// paginationUrl      - pagination URL used to build request  (string, required)
+function gotoPage(pageNumber,maxPage,intErrMsg,maxErrMsg,paginationUrl) {
   // Just return if no value
   if (pageNumber == "") {
     stopSpinner();
@@ -186,8 +187,11 @@ function gotoPage(pageNumber,maxPage,intErrMsg,maxErrMsg) {
     pageNum = 1;
   }
 
+  // Build pagination URL (this assumes the URL will always contain an existing ? in the path)
+  var url = paginationUrl.replace(new RegExp('&page=[0-9]*', 'g'), '')+'&page=' + pageNum;
+
   // Redirect to the new page:
-  window.location = window.location.pathname.replace(new RegExp('\/page:[0-9]*', 'g'), '')+'/page:' + pageNum;
+  window.location = url
 }
 
 // Generic limit page form handling for setting the page size (records shown on a page).
