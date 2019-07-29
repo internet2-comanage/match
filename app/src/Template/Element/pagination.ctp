@@ -80,12 +80,14 @@
       // Default is 25 records, current maximum is 100.
       // For now we will simply hard-code the options from 25 - 100.
       
-      print $this->Form->create(null, [ 'type' => 'get' ]);
+      print $this->Form->create(null, [ 'type' => 'get', 'class' => 'pagination-form' ]);
       
       // This is similar to Paginator->limitControl, but we have to manually
       // re-insert query params that we want to maintain through the limit adjustment
-      
-      $queryParams = ['page', 'sort', 'direct'];
+
+      // Note: we specifically do NOT retain the 'page' param, because we should always go
+      // back to page one when using this form; otherwise we can easily get a page/limit mismatch that breaks.
+      $queryParams = ['sort', 'direct'];
       
       if(!empty($vv_primary_link)) {
         $queryParams[] = $vv_primary_link;

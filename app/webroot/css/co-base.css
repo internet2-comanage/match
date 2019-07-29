@@ -1100,9 +1100,13 @@ body.co_petitions .ui-dialog {
   text-align: center;
 }
 #pagination .pagination-form select {
-  margin: 0;
-  padding: 0;
+  margin: 0 0.5rem;
+  padding: 0 0.25rem;
   font-size: 0.9em;
+  display: inline-block;
+  line-height: unset;
+  width: unset;
+  height: unset;
 }
 #pagination .pagination-form option {
   padding: 0;
