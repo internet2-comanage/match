@@ -29,41 +29,44 @@
  * THIS FILE IS MASTERED IN THE COMMON REPOSITORY.
  */
 
-// Which product are we?
-$product = __('product.code');
+  // Which product are we?
+  $product = __('product.code');
+  $paginationClass = "without-pagination-elements";
+  if($this->Paginator->hasPage(2)) {
+    $paginationClass = "with-pagination-elements";
+  }
 ?>
 
-<div id="pagination">
+<div id="pagination" class="<?php print $paginationClass; ?>">
   <span class="paginationCounter">
     <?= $this->Paginator->counter(['format' => __($product.'.in.pagination.format')]); ?>
   </span>
-  <?php if($this->paginator->hasPage(2)): ?>
-    <span class="paginationFirst">
+  <?php if($this->Paginator->hasPage(2)): ?>
+    <!-- show the pagination elements if there is more than 1 page -->
+    <ul class="paginationFirst">
       <?= $this->Paginator->first(__($product.'.op.first')); ?>
-    </span>
-    <span class="paginationPrev">
+    </ul>
+    <ul class="paginationPrev">
       <?= $this->Paginator->prev(__($product.'.op.previous'), ['class' => 'disabled']); ?>
-    </span>
-    <span class="paginationNumbers">
+    </ul>
+    <ul class="paginationNumbers">
       <?= $this->Paginator->numbers(); ?>
-    </span>
-    <span class="paginationNext">
+    </ul>
+    <ul class="paginationNext">
       <?= $this->Paginator->next(__($product.'.op.next'), ['class' => 'disabled']); ?>
-    </span>
-    <span class="paginationLast">
+    </ul>
+    <ul class="paginationLast">
       <?= $this->Paginator->last(__($product.'.op.last')); ?>
-    </span>
-  <?php endif; ?>
+    </ul>
 
-  <?php if($this->paginator->hasPage(2)): ?>
-    <!-- show the Goto page form if there is more than 1 page -->
     <form id="goto-page"
           class="pagination-form"
           method="get"
           onsubmit="gotoPage(this.pageNum.value,
             <?= $this->Paginator->counter('{{pages}}');?>,
             '<?= __($product.'.er.pagenum.nan');?>',
-            '<?= __($product.'.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]);?>');
+            '<?= __($product.'.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]);?>',
+            '<?= $this->Paginator->generateUrl(); ?>');
             return false;">
       <label for="pageNum"><?= __($product.'.op.page.goto'); ?></label>
       <input type="text" size="3" name="pageNum" id="pageNum"/>
@@ -77,12 +80,14 @@ $product = __('product.code');
       // Default is 25 records, current maximum is 100.
       // For now we will simply hard-code the options from 25 - 100.
       
-      print $this->Form->create(null, [ 'type' => 'get' ]);
+      print $this->Form->create(null, [ 'type' => 'get', 'class' => 'pagination-form' ]);
       
       // This is similar to Paginator->limitControl, but we have to manually
       // re-insert query params that we want to maintain through the limit adjustment
-      
-      $queryParams = ['page', 'sort', 'direct'];
+
+      // Note: we specifically do NOT retain the 'page' param, because we should always go
+      // back to page one when using this form; otherwise we can easily get a page/limit mismatch that breaks.
+      $queryParams = ['sort', 'direct'];
       
       if(!empty($vv_primary_link)) {
         $queryParams[] = $vv_primary_link;

@@ -203,10 +203,13 @@
   /* PAGINATION */
   #pagination {
     text-align: left;
+    min-height: 2.5em;
   }
   #pagination .paginationCounter {
     float: right;
-    margin-right: 0.5em;
+  }
+  #pagination.with-pagination-elements .paginationCounter {
+    margin-top: 2px;
   }
 }
 
