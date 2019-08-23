@@ -41,48 +41,8 @@ class AppController extends Controller {
   // and so should not be trusted without further authorization.
   protected $cur_mg = null;
   
-  /**
-   * Obtain information about the Standard Object's Primary Link, if set.
-   * The $vv_primary_link view variable is also set.
-   *
-   * @since  COmanage Match v1.0.0
-   * @param  boolean $lookup If true, get the value of the primary link, not just the attribute
-   * @return array           Array holding the primary link attribute, and optionally its value
-   * @throws \RuntimeException
-   */
-  
-  protected function getPrimaryLink(bool $lookup=false) {
-    // $this->name = Models
-    $modelsName = $this->name;
-    // $modelName = Model
-    $modelName = \Cake\Utility\Inflector::singularize($this->name);
-    
-    $ret = [];
-    
-    // PrimaryLinkTrait
-    if(method_exists($this->$modelsName, "getPrimaryLink")
-       && $this->$modelsName->getPrimaryLink()) {
-      $ret['linkattr'] = $this->$modelsName->getPrimaryLink();
-      $this->set('vv_primary_link', $ret['linkattr']);
-      
-      if($lookup) {
-        // Try to find a value
-        if($this->request->getQuery($ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getQuery($ret['linkattr']);
-        } elseif($this->request->getData($ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getData($ret['linkattr']);
-        } elseif($this->request->getData($modelName . "." . $ret['linkattr'])) {
-          $ret['linkvalue'] = $this->request->getData($modelName . "." . $ret['linkattr']);
-        } else {
-          if(!$this->$modelsName->allowEmptyPrimaryLink()) {
-            throw new \RuntimeException(__('match.er.primary_link', [ $ret['linkattr'] ]));
-          }
-        }
-      }
-    }
-    
-    return $ret;
-  }
+  // If set, the current primary link.
+  protected $cur_pl = null;
   
   /**
    * Initialization callback.
@@ -181,6 +141,65 @@ class AppController extends Controller {
   }
 
   /**
+   * Obtain information about the Standard Object's Primary Link, if set.
+   * The $vv_primary_link view variable is also set.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  boolean $lookup If true, get the value of the primary link, not just the attribute
+   * @return array           Array holding the primary link attribute, and optionally its value
+   * @throws \RuntimeException
+   */
+  
+  protected function getPrimaryLink(bool $lookup=false) {
+    // Did we already figure this out?
+    if($this->cur_pl) {
+      return $this->cur_pl;
+    }
+    
+    // $this->name = Models
+    $modelsName = $this->name;
+    // $modelName = Model
+    $modelName = \Cake\Utility\Inflector::singularize($this->name);
+    
+    $this->cur_pl = [];
+    
+    // PrimaryLinkTrait
+    if(method_exists($this->$modelsName, "getPrimaryLink")
+       && $this->$modelsName->getPrimaryLink()) {
+      $this->cur_pl['linkattr'] = $this->$modelsName->getPrimaryLink();
+      $this->set('vv_primary_link', $this->cur_pl['linkattr']);
+      
+      if($lookup) {
+        // Try to find a value
+        if($this->request->getQuery($this->cur_pl['linkattr'])) {
+          $this->cur_pl['linkvalue'] = $this->request->getQuery($this->cur_pl['linkattr']);
+        } elseif($this->request->getData($this->cur_pl['linkattr'])) {
+          $this->cur_pl['linkvalue'] = $this->request->getData($this->cur_pl['linkattr']);
+        } elseif($this->request->getData($modelName . "." . $this->cur_pl['linkattr'])) {
+          $this->cur_pl['linkvalue'] = $this->request->getData($modelName . "." . $this->cur_pl['linkattr']);
+        } else {
+          // Try to map via the requested ID, if known
+          $param = (int)$this->request->getParam('pass.0');
+          
+          if(!empty($param)) {
+            $this->cur_pl['linkvalue'] = $this->$modelsName->calculateMatchgridId($param);
+          }
+          
+          if(!$this->cur_pl['linkvalue'] && !$this->$modelsName->allowEmptyPrimaryLink()) {
+            throw new \RuntimeException(__('match.er.primary_link', [ $this->cur_pl['linkattr'] ]));
+          }
+        }
+      }
+      
+      if(!empty($this->cur_pl['linkvalue'])) {
+        $this->set('vv_primary_link_id', $this->cur_pl['linkvalue']);
+      }
+    }
+    
+    return $this->cur_pl;
+  }
+  
+  /**
    * Determine the (requested) current Matchgrid and make it available to the
    * rest of the application.
    *
@@ -200,6 +219,11 @@ class AppController extends Controller {
       // Nothing to do, matchgrid not required by this model/controller
       return;
     }
+    
+    // Not all models have matchgrid as their primary link. This will trigger
+    // setting of the viewVar for breadcrumbs and anything else.
+    // PrimaryLinkTrait
+    $link = $this->getPrimaryLink(true);
     
     // Try to find the requested matchgrid
     $mgid = null;
@@ -233,9 +257,6 @@ class AppController extends Controller {
     
     if(!$mgid) {
       // Use the primary link (if found) to calculate the matchgrid ID
-      
-      // PrimaryLinkTrait
-      $link = $this->getPrimaryLink(true);
       
       if(!empty($link['linkvalue'])) {
         $m = \Cake\Utility\Inflector::pluralize(

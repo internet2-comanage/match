@@ -48,6 +48,22 @@ trait PrimaryLinkTrait {
   }
   
   /**
+   * Calculate the Primary Link ID associated with the requested object ID.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  int $id Object ID
+   * @return int     Primary Link ID
+   * @throws Cake\Datasource\Exception\RecordNotFoundException
+   */
+  
+  public function calculatePrimaryLinkId(int $id) {
+    $obj = $this->findById($id)->firstOrFail();
+    //select([$this->primaryLink]);
+    
+    return $obj->${$this->primaryLink};
+  }
+  
+  /**
    * Generate an ORM Query for the Primary Link.
    *
    * @since  COmanage Match v1.0.0

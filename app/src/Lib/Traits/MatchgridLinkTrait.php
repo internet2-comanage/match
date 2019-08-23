@@ -67,7 +67,7 @@ trait MatchgridLinkTrait {
    * Calculate the Matchgrid ID associated with the requested object ID.
    *
    * @since  COmanage Match v1.0.0
-   * @param  int $id Matchgrid ID
+   * @param  int $id Object ID
    * @return int     Matchgrid ID
    * @throws Cake\Datasource\Exception\RecordNotFoundException
    */

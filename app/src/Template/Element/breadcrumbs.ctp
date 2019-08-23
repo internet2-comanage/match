@@ -60,15 +60,15 @@ if($this->request->getRequestTarget(false) != '/') {
   
   if($action != 'index'
      && ($modelsName != 'Matchgrids' && $action != 'pending')) {
-    // Default parent is index, to which we might need to append the Matchgrid ID
+    // Default parent is index, to which we might need to append the Primary Link ID
     
     $target = [
       'controller' => $tableName,
       'action'     => 'index'
     ];
     
-    if(!empty($vv_cur_mg)) {
-      $target['matchgrid_id'] = $vv_cur_mg->id;
+    if(!empty($vv_primary_link) && !empty($vv_primary_link_id)) {
+      $target[$vv_primary_link] = $vv_primary_link_id;
     }
     
     $this->Breadcrumbs->add(
