@@ -29,15 +29,14 @@ declare(strict_types = 1);
 
 namespace App\Lib\Traits;
 
+use Cake\ORM\TableRegistry;
+
 trait MatchgridLinkTrait {
   // Does the associated model require a matchgrid ID?
   private $requiresMatchgrid = false;
   
   // If we normally require a matchgrid, can we proceed without one?
   private $allowEmptyMatchgrid = false;
-  
-  // Actions that can have an unkeyed (ie: self asserted) matchgrid ID
-  private $unkeyedActions = ['add', 'index'];
   
   /**
    * If the associated controller normally requires a Matchgrid ID, whether the
@@ -50,18 +49,6 @@ trait MatchgridLinkTrait {
   public function allowEmptyMatchgrid() {
     return $this->allowEmptyMatchgrid;
   }
-  
-  /**
-   * Check to see whether the specified action is allowed to assert a matchgrid ID
-   * directly (ie: not via lookup of an associated record).
-   * 
-   * @param  string $action Action
-   * @return boolean true if permitted, false otherwise
-   */
-  
-  public function allowUnkeyedMatchgrid(string $action) {
-    return in_array($action, $this->unkeyedActions, true);
-  }
 
   /**
    * Calculate the Matchgrid ID associated with the requested object ID.
@@ -73,11 +60,36 @@ trait MatchgridLinkTrait {
    */
   
   public function calculateMatchgridId(int $id) {
+    // First see if the object has a direct link to Matchgrid.
+    // Even if it doesn't, we'll still need the object's primary link.
     // For now we assume we have a direct foreign key to Matchgrids.
     
     $obj = $this->findById($id)->firstOrFail();
     
-    return $obj->matchgrid_id;
+    if(!empty($obj->matchgrid_id)) {
+      return $obj->matchgrid_id;
+    }
+    
+    // This model probably has a primary key that isn't matchgrid.
+    
+    if(method_exists($this, "getPrimaryLink")) {
+      $linkAttr = $this->getPrimaryLink();
+      
+      if(!empty($obj->$linkAttr)) {
+        // Look up $linkAttr to get its Matchgrid. We currently assume only
+        // one level of nesting.
+        
+        $linkTable = TableRegistry::get($this->getPrimaryLinkTableName());
+        
+        return $linkTable->calculateMatchgridId($obj->$linkAttr);
+      }
+    }
+    
+    if($this->requiresMatchgrid && !$this->allowEmptyMatchgrid) {
+      throw new \LogicException("MatchgridLinkTrait::calculateMatchgridId()");
+    }
+    
+    return null;
   }
   
   /**

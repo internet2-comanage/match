@@ -41,6 +41,7 @@ use \App\Lib\Match\MatchgridBuilder;
 class MatchgridsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
   use \App\Lib\Traits\MatchgridLinkTrait;
+  use \App\Lib\Traits\PrimaryLinkTrait;
   
   /**
    * Perform Cake Model initialization.
@@ -90,6 +91,8 @@ class MatchgridsTable extends Table {
         'class' => 'StatusEnum'
       ]
     ]);
+    
+    $this->setAllowLookupPrimaryLink(['manage', 'pending', 'reconcile']);
   }
   
   /**

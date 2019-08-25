@@ -58,6 +58,31 @@ if($this->request->getRequestTarget(false) != '/') {
     );
   }
   
+  if(!empty($vv_primary_link_obj)
+     && !empty($vv_primary_link_model)
+     && $vv_primary_link_model != 'Matchgrids') {
+    // If the primary link is not matchgrid, render a link to it (and the parent index).
+    // We'll need to calculate the controller name.
+    
+    if(!empty($vv_cur_mg->id)) {
+      // We currently assume the parent of a primary link is matchgrid, which
+      // might or might not always be true in the future.
+      $this->Breadcrumbs->add(
+        __('match.ct.'.\Cake\Utility\Inflector::underscore($vv_primary_link_model), [99]),
+        ['controller' => \Cake\Utility\Inflector::dasherize($vv_primary_link_model),
+         'action'     => 'index',
+         'matchgrid_id' => $vv_cur_mg->id]
+      );
+    }
+    
+    $this->Breadcrumbs->add(
+      $vv_primary_link_obj->name,
+      ['controller' => \Cake\Utility\Inflector::dasherize($vv_primary_link_model),
+       'action'     => 'edit',
+       $vv_primary_link_obj->id]
+    );
+  }
+  
   if($action != 'index'
      && ($modelsName != 'Matchgrids' && $action != 'pending')) {
     // Default parent is index, to which we might need to append the Primary Link ID
@@ -67,8 +92,8 @@ if($this->request->getRequestTarget(false) != '/') {
       'action'     => 'index'
     ];
     
-    if(!empty($vv_primary_link) && !empty($vv_primary_link_id)) {
-      $target[$vv_primary_link] = $vv_primary_link_id;
+    if(!empty($vv_primary_link) && !empty($vv_primary_link_obj->id)) {
+      $target[$vv_primary_link] = $vv_primary_link_obj->id;
     }
     
     $this->Breadcrumbs->add(

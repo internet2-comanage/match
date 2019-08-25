@@ -33,8 +33,17 @@ trait PrimaryLinkTrait {
   // Primary Link field (eg: model:matchgrid_id)
   private $primaryLink = null;
   
+  // Primary Link table name (eg: Matchgrids)
+  private $primaryLinkTable = null;
+  
   // Allow empty primary link?
   private $allowEmpty = false;
+  
+  // Actions that can have an unkeyed (ie: self asserted) primary link ID
+  private $unkeyedActions = ['add', 'index'];
+  
+  // Actions where the primary link can be obtained by looking up the record ID
+  private $lookupActions = ['delete', 'edit', 'view'];
   
   /**
    * Whether the primary link is permitted to be empty.
@@ -48,6 +57,32 @@ trait PrimaryLinkTrait {
   }
   
   /**
+   * Check to see whether the specified action allows a record ID to be passed
+   * in the URL, which can be used to lookup a primary link.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $action Action
+   * @return boolean true if permitted, false otherwise
+   */
+  
+  public function allowLookupPrimaryLink(string $action) {
+    return in_array($action, $this->lookupActions, true);
+  }
+    
+  /**
+   * Check to see whether the specified action is allowed to assert a primary link ID
+   * directly (ie: not via lookup of an associated record).
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $action Action
+   * @return boolean true if permitted, false otherwise
+   */
+  
+  public function allowUnkeyedPrimaryLink(string $action) {
+    return in_array($action, $this->unkeyedActions, true);
+  }
+    
+  /**
    * Calculate the Primary Link ID associated with the requested object ID.
    *
    * @since  COmanage Match v1.0.0
@@ -58,9 +93,8 @@ trait PrimaryLinkTrait {
   
   public function calculatePrimaryLinkId(int $id) {
     $obj = $this->findById($id)->firstOrFail();
-    //select([$this->primaryLink]);
     
-    return $obj->${$this->primaryLink};
+    return $obj->{$this->primaryLink};
   }
   
   /**
@@ -88,6 +122,17 @@ trait PrimaryLinkTrait {
   }
   
   /**
+   * Obtain the primary link's table name.
+   *
+   * @since  COmanage Match v1.0.0
+   * @return string Primary link table name
+   */
+  
+  public function getPrimaryLinkTableName() {
+    return $this->primaryLinkTable;
+  }
+  
+  /**
    * Set whether the primary link is permitted to be empty.
    * 
    * @since  COmanage Match v1.0.0
@@ -99,6 +144,17 @@ trait PrimaryLinkTrait {
   }
   
   /**
+   * Set whether the primary link can be resolved via the object ID in the URL.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param boolean $allowEmpty true if the primary link can be resolved via the URL ID
+   */
+  
+  public function setAllowLookupPrimaryLink(array $actions) {
+    $this->lookupActions = array_merge($this->lookupActions, $actions);
+  }
+  
+  /**
    * Set the primary link attribute.
    *
    * @since  COmanage Match v1.0.0
@@ -107,5 +163,10 @@ trait PrimaryLinkTrait {
   
   public function setPrimaryLink($field) {
     $this->primaryLink = $field;
+    
+    // Calculate the table name for future reference
+    if(preg_match('/^(.*?)_id$/', $field, $f)) {
+      $this->primaryLinkTable = \Cake\Utility\Inflector::camelize(\Cake\Utility\Inflector::pluralize($f[1]));
+    }
   }
 }

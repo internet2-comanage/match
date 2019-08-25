@@ -151,8 +151,8 @@ class AppController extends Controller {
    */
   
   protected function getPrimaryLink(bool $lookup=false) {
-    // Did we already figure this out?
-    if($this->cur_pl) {
+    // Did we already figure this out? (But only if $lookup)
+    if($lookup && isset($this->cur_pl['linkvalue'])) {
       return $this->cur_pl;
     }
     
@@ -171,28 +171,50 @@ class AppController extends Controller {
       
       if($lookup) {
         // Try to find a value
-        if($this->request->getQuery($this->cur_pl['linkattr'])) {
-          $this->cur_pl['linkvalue'] = $this->request->getQuery($this->cur_pl['linkattr']);
-        } elseif($this->request->getData($this->cur_pl['linkattr'])) {
-          $this->cur_pl['linkvalue'] = $this->request->getData($this->cur_pl['linkattr']);
-        } elseif($this->request->getData($modelName . "." . $this->cur_pl['linkattr'])) {
-          $this->cur_pl['linkvalue'] = $this->request->getData($modelName . "." . $this->cur_pl['linkattr']);
-        } else {
-          // Try to map via the requested ID, if known
-          $param = (int)$this->request->getParam('pass.0');
-          
-          if(!empty($param)) {
-            $this->cur_pl['linkvalue'] = $this->$modelsName->calculateMatchgridId($param);
+        
+        if($this->request->is('get')) {
+          // If this action allows unkeyed, asserted primary link IDs, check the query
+          // string (eg: 'add' or 'index' allow matchgrid_id to be passed in)
+          if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))
+             && $this->request->getQuery($this->cur_pl['linkattr'])) {
+            $this->cur_pl['linkvalue'] = $this->request->getQuery($this->cur_pl['linkattr']);
+          } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+            // Try to map the requested object ID
+            $param = (int)$this->request->getParam('pass.0');
+            
+            if(!empty($param)) {
+              $this->cur_pl['linkvalue'] = $this->$modelsName->calculatePrimaryLinkId($param);
+            }
           }
-          
-          if(!$this->cur_pl['linkvalue'] && !$this->$modelsName->allowEmptyPrimaryLink()) {
-            throw new \RuntimeException(__('match.er.primary_link', [ $this->cur_pl['linkattr'] ]));
+        } elseif($this->request->is('post') || $this->request->is('put')) {
+          // Look in the data for the primary link ID
+          if(!empty($this->request->getData($this->cur_pl['linkattr']))) {
+            $this->cur_pl['linkvalue'] = $this->request->getData($this->cur_pl['linkattr']);
+          } elseif(!empty($this->request->getData($modelName . "." . $this->cur_pl['linkattr']))) {
+            $this->cur_pl['linkvalue'] = $this->request->getData($modelName . "." . $this->cur_pl['linkattr']);
+          } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+            // Try to map the requested object ID (this is probably a delete, so no attribute in post body)
+            $param = (int)$this->request->getParam('pass.0');
+            
+            if(!empty($param)) {
+              $this->cur_pl['linkvalue'] = $this->$modelsName->calculatePrimaryLinkId($param);
+            }
           }
+        }
+        
+        if(empty($this->cur_pl['linkvalue']) && !$this->$modelsName->allowEmptyPrimaryLink()) {
+          throw new \RuntimeException(__('match.er.primary_link', [ $this->cur_pl['linkattr'] ]));
         }
       }
       
       if(!empty($this->cur_pl['linkvalue'])) {
-        $this->set('vv_primary_link_id', $this->cur_pl['linkvalue']);
+        // Look up the link value to find the related entity
+        
+        $linkModelName = $this->$modelsName->getPrimaryLinkTableName();
+        $linkModel = TableRegistry::get($linkModelName);
+        
+        $this->set('vv_primary_link_model', $linkModelName);
+        $this->set('vv_primary_link_obj', $linkModel->findById($this->cur_pl['linkvalue'])->firstOrFail());
       }
     }
     
@@ -213,6 +235,8 @@ class AppController extends Controller {
     
     // $this->name = Models
     $modelsName = $this->name;
+    // $modelName = Model
+    $modelName = \Cake\Utility\Inflector::singularize($this->name);
     
     if(!method_exists($this->$modelsName, "requiresMatchgrid")
        || !$this->$modelsName->requiresMatchgrid()) {
@@ -220,8 +244,8 @@ class AppController extends Controller {
       return;
     }
     
-    // Not all models have matchgrid as their primary link. This will trigger
-    // setting of the viewVar for breadcrumbs and anything else.
+    // Not all models have matchgrid as their primary link. This will also
+    // trigger setting of the viewVar for breadcrumbs and anything else.
     // PrimaryLinkTrait
     $link = $this->getPrimaryLink(true);
     
@@ -229,42 +253,53 @@ class AppController extends Controller {
     $mgid = null;
     
     if($this->request->is('get')) {
-      // If this action allows unkeyed, asserted matchgrid IDs, check the query string
-      // (eg: 'add' or 'index' allow matchgrid_id to be passed in)
-      if($this->$modelsName->allowUnkeyedMatchgrid($this->request->getParam('action'))) {
-        $mgid = $this->request->getQuery('matchgrid_id');
-      }
-    }
-    
-    if($this->request->is('post')) {
-      // Accept the matchgrid ID from the posted data
-      $mgid = $this->request->getData('matchgrid_id');
-    }
-    
-    if(!$mgid) {
-      // Try to map the requested object ID
-      $param = (int)$this->request->getParam('pass.0');
-      
-      if(!empty($param)) {
-        try {
+      // If this action allows unkeyed, asserted primary link IDs, check the query
+      // string (eg: 'add' or 'index' allow matchgrid_id to be passed in), and
+      // possibly dereference it if the primary key is not matchgrid_id.
+      if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))) {
+        if($link['linkattr'] == 'matchgrid_id') {
+          // Simply accept the passed matchgrid ID
+          $mgid = $this->request->getQuery('matchgrid_id');
+        } else {
+          // We already have the primary link object in a viewvar
+          
+          $plObj = $this->viewVars['vv_primary_link_obj'];
+          
+          if(!empty($plObj->matchgrid_id)) {
+            $mgid = $plObj->matchgrid_id;
+          }
+        }
+      } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+        // Try to map the requested object ID
+        $param = (int)$this->request->getParam('pass.0');
+        
+        if(!empty($param)) {
           $mgid = $this->$modelsName->calculateMatchgridId($param);
         }
-        catch(Exception $e) {
-          // Ignore errors and keep trying
-        }
       }
-    }
-    
-    if(!$mgid) {
-      // Use the primary link (if found) to calculate the matchgrid ID
-      
-      if(!empty($link['linkvalue'])) {
-        $m = \Cake\Utility\Inflector::pluralize(
-              \Cake\Utility\Inflector::camelize(
-                substr($link['linkattr'], 0, strlen($link['linkattr'])-3)));
+    } elseif($this->request->is('post') || $this->request->is('put')) {
+      if($link['linkattr'] == 'matchgrid_id') {
+        // Simply accept the passed matchgrid ID
+        if(!empty($this->request->getData('matchgrid_id'))) {
+          $mgid = $this->request->getData('matchgrid_id');
+        } elseif(!empty($this->request->getData($modelName . ".matchgrid_id"))) {
+          $mgid = $this->request->getData($modelName . ".matchgrid_id");
+        } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+          // Try to map the requested object ID (this is probably a delete, so no attribute in post body)
+          $param = (int)$this->request->getParam('pass.0');
+          
+          if(!empty($param)) {
+            $mgid = $this->$modelsName->calculateMatchgridId($param);
+          }
+        }
+      } else {
+        // We already have the primary link object in a viewvar
         
-        $linkModel = TableRegistry::get($m);
-        $mgid = $linkModel->calculateMatchgridId((int)$link['linkvalue']);
+        $plObj = $this->viewVars['vv_primary_link_obj'];
+        
+        if(!empty($plObj->matchgrid_id)) {
+          $mgid = $plObj->matchgrid_id;
+        }
       }
     }
     
