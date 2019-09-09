@@ -169,4 +169,15 @@ trait PrimaryLinkTrait {
       $this->primaryLinkTable = \Cake\Utility\Inflector::camelize(\Cake\Utility\Inflector::pluralize($f[1]));
     }
   }
+  
+  /**
+   * Set whether the primary link can be asserted directly.
+   * 
+   * @since  COmanage Match v1.0.0
+   * @param boolean $allowEmpty true if the primary link can be asserted directly
+   */
+  
+  public function setAllowUnkeyedPrimaryLink(array $actions) {
+    $this->unkeyedActions = array_merge($this->unkeyedActions, $actions);
+  }
 }

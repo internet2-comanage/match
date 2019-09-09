@@ -53,6 +53,7 @@ class AttributeMappingsTable extends Table {
     $this->setDisplayField('query');
 
     $this->setPrimaryLink('attribute_map_id');
+    $this->setAllowUnkeyedPrimaryLink(['install']);
     $this->setRequiresMatchgrid(true);
   }
   
