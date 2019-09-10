@@ -131,7 +131,7 @@ class AppController extends Controller {
     $this->set('vv_matchgrids', $this->Matchgrids->find('list')->find('activeMatchGrids')->order(['table_name' => 'ASC'])->toArray());
     
     // The set of menu permissions, so the layout knows what to render
-    if($this->Authorization && $curUser) {
+    if(isset($this->Authorization) && $curUser) {
       // Ordinarily $this->Authorization will be set, but under certain error conditions
       // it won't, which will prevent error messages from rendering
       
