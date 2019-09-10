@@ -42,6 +42,7 @@ class MatchgridsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
   use \App\Lib\Traits\MatchgridLinkTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
+  use \App\Lib\Traits\ValidationTrait;
   
   /**
    * Perform Cake Model initialization.
@@ -178,7 +179,8 @@ class MatchgridsTable extends Table {
     $validator->add(
       'table_name',
       'content',
-      [ 'rule' => [ 'custom', '/^[a-zA-Z0-9_$]+/' ] ]
+      [ 'rule'     => [ 'validateSqlIdentifier' ],
+        'provider' => 'table' ]
     );
     $validator->notEmpty('table_name');
     

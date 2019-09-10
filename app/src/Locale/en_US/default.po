@@ -191,6 +191,12 @@ msgstr "Cannot read file {0}"
 msgid "match.er.format"
 msgstr "Invalid format"
 
+msgid "match.er.input.blank"
+msgstr "Value cannot consist of only blank characters"
+
+msgid "match.er.input.invalid"
+msgstr "Invalid character found"
+
 msgid "match.er.mgid"
 msgstr "Could not find Matchgrid ID in request"
 
@@ -233,9 +239,6 @@ msgstr "{0} does not have any valid permissions"
 msgid "match.er.search_type"
 msgstr "Unknown search type '{0}'"
 
-msgid "match.er.val.alphanum"
-msgstr "Provided value contains non-alphanumeric characters"
-
 msgid "match.er.val.length"
 msgstr "Provided value exceeds maximum length of {0}"
 
@@ -267,7 +270,7 @@ msgid "match.fd.AttributeMappings.value.desc"
 msgstr "Value used as a matching string to query key"
 
 msgid "match.fd.Attributes.name.desc"
-msgstr "Value must be alphanumeric, as it will be used to construct the matchgrid column name"
+msgstr "Value must be a valid SQL identifier, as it will be used to construct the matchgrid column name"
 
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
@@ -360,7 +363,7 @@ msgid "match.fd.table_name"
 msgstr "Table Name"
 
 msgid "match.fd.table_name.desc"
-msgstr "Unique, alphanumeric name for matchgrid (will be prefixed mg_ for actual table name)"
+msgstr "Unique name for matchgrid, must be a valid SQL identifier (will be prefixed mg_ for actual table name)"
 
 msgid "match.fd.username"
 msgstr "Username"

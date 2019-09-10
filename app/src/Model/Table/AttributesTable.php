@@ -36,6 +36,7 @@ class AttributesTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
   use \App\Lib\Traits\MatchgridLinkTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
+  use \App\Lib\Traits\ValidationTrait;
   
   /**
    * Perform Cake Model initialization.
@@ -93,8 +94,8 @@ class AttributesTable extends Table {
     $validator->add(
       'name',
       'content',
-      [ 'rule' => [ 'alphaNumeric' ],
-        'message' => __('match.er.val.alphanum') ]
+      [ 'rule'     => [ 'validateSqlIdentifier' ],
+        'provider' => 'table' ]
     );
     $validator->notEmpty('name');
     
