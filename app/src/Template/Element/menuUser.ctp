@@ -48,7 +48,7 @@
       <div id="user-panel-user-info">
         <em class="material-icons">person</em>
         <div id="user-panel-cn"><?= $vv_user['username']; ?></div>
-        <div id="user-panel-id"><?php print $this->Session->read('Auth.User.username'); ?></div>
+        <div id="user-panel-id"><?php print $this->getRequest()->getSession()->read('Auth.User.username'); ?></div>
       </div>
     </div>
   </div>

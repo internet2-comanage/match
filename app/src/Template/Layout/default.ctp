@@ -77,7 +77,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     $bodyClasses = $controller_stripped . ' ' .$action_stripped;
 
     // add further body classes as needed
-    if($this->Session->check('Auth.User') != NULL) {
+    if($this->getRequest()->getSession()->check('Auth.User') != NULL) {
       $bodyClasses .= ' logged-in';
     } else {
       $bodyClasses .= ' logged-out';
