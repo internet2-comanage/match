@@ -280,7 +280,7 @@ class TierApiController extends AppController {
             if(!$searchOnly) {
               // This should also correctly handle an update match attribute request
               // that did not originally have a referenceid
-              $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $refIds[0]);
+              $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, (string)$refIds[0]);
             }
             
             $result = ['referenceId' => $refIds[0]];
