@@ -36,6 +36,7 @@ use \App\Lib\Enum\PermissionEnum;
 
 class PermissionsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
+  use \App\Lib\Traits\ValidationTrait;
   
   /**
    * Perform Cake Model initialization.
@@ -116,6 +117,20 @@ class PermissionsTable extends Table {
         PermissionEnum::None
       ] ] ]
     );
+    $validator->add(
+      'permission',
+      'conditionalRequire',
+      [ 'rule' => 'validateConditionalRequire',
+        'provider' => 'table' ]
+    );
+    $validator->setProvider('conditionalRequire', [
+      'inArray' => [ PermissionEnum::MatchgridAdmin,
+                     PermissionEnum::ReconciliationManager,
+                     PermissionEnum::ReconciliationSupport
+      ],
+      'require' => 'matchgrid_id',
+      'label' => __('match.ct.matchgrids', [1])
+    ]);
     $validator->notEmpty('permission');
     
     return $validator; 

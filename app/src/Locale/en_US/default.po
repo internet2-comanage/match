@@ -194,6 +194,9 @@ msgstr "Invalid format"
 msgid "match.er.input.blank"
 msgstr "Value cannot consist of only blank characters"
 
+msgid "match.er.input.condreq"
+msgstr "When this value is selected, {0} cannot be empty"
+
 msgid "match.er.input.invalid"
 msgstr "Invalid character found"
 

@@ -78,13 +78,13 @@ class AuthorizationComponent extends Component {
         continue;
       }
       
-      if($mgid) {
+      if($p == PermissionEnum::PlatformAdmin) {
+        $this->userPermissions[$username]['cmadmin'] = true;
+      } elseif($mgid) {
         // Currently Permissions are hierarchical (ie: MatchgridAdmin implies
         // ReconciliationManager), but this could change in the future, so we
         // track everything separately.
         $this->userPermissions[$username]['matchgrids'][$mgid][$p] = true;
-      } elseif($p == PermissionEnum::PlatformAdmin) {
-        $this->userPermissions[$username]['cmadmin'] = true;
       }
     }
     

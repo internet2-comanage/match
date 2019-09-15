@@ -37,13 +37,14 @@ use \App\Lib\Enum\PermissionEnum;
     
     if(perm == '<?= PermissionEnum::PlatformAdmin ?>') {
       $("#matchgrid-id").closest('li').hide();
+      // Blank out Matchgrid ID
+      document.getElementById('matchgrid-id').selectedIndex = 0;
     } else {
       $("#matchgrid-id").closest('li').show('fade');
     }
   }
   
   function js_local_onload() {
-// XXX this doesn't run, probably because comanage.js doesn't load correctly?
     fields_update_gadgets();
   }
 </script>
@@ -56,5 +57,5 @@ if($action == 'add' || $action == 'edit') {
                               ['empty' => true,
                                'onChange' => 'fields_update_gadgets();']);
   
-  print $this->Field->control('matchgrid_id');
+  print $this->Field->control('matchgrid_id', ['empty' => true]);
 }
