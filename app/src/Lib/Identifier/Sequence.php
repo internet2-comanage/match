@@ -41,13 +41,15 @@ class Sequence extends ReferenceIdService {
    */
   
   public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
+    $MatchgridSettings = TableRegistry::get('MatchgridSettings');
+    
     // We'll use the matchgrid ID rather than name in the sequence name to avoid
     // issues if the matchgrid is renamed for some reason.
     
     $seq = "mg_seq_" . (string)$mgConfig->id;
-    $prefix = $mgConfig->referenceid_prefix ?: "";
+    $prefix = $MatchgridSettings->getReferenceIdPrefix($mgConfig->id);
     
-    $refId = $prefix . (string)$dbc->genId($seq, $mgConfig->referenceid_start);
+    $refId = $prefix . (string)$dbc->genId($seq, $MatchgridSettings->getReferenceIdStart($mgConfig->id));
     
     return $refId;
   }

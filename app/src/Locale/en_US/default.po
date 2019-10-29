@@ -96,6 +96,9 @@ msgstr "{0,plural,=1{Attribute Map} other{Attribute Maps}}"
 msgid "match.ct.attributes"
 msgstr "{0,plural,=1{Attribute} other{Attributes}}"
 
+msgid "match.ct.matchgrid_settings"
+msgstr "{0,plural,=1{Matchgrid Settings} other{Matchgrid Settings}}"
+
 msgid "match.ct.matchgrids"
 msgstr "{0,plural,=1{Matchgrid} other{Matchgrids}}"
 
@@ -292,6 +295,15 @@ msgstr "Label"
 
 msgid "match.fd.name"
 msgstr "Name"
+
+msgid "match.fd.notification_email"
+msgstr "Notification Email"
+
+msgid "match.fd.notification_email.desc"
+msgstr "On potential match, notify this address of the request requiring resolution"
+
+msgid "match.fd.MatchgridSettings.notification_email.desc"
+msgstr "On potential match, notify this address of the request requiring resolution (used if no SOR specific value is set)"
 
 msgid "match.fd.null_equivalents"
 msgstr "Null Equivalents"

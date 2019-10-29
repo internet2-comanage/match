@@ -184,18 +184,19 @@ class AuthorizationComponent extends Component {
     
     return [
       // Manage configuration of the current matchgrid
-      'api_users'         => $platformAdmin || $mgAdmin,
-      'attribute_groups'  => $platformAdmin || $mgAdmin,
-      'attribute_maps'    => $platformAdmin || $mgAdmin,
-      'attributes'        => $platformAdmin || $mgAdmin,
-      'rules'             => $platformAdmin || $mgAdmin,
-      'systems_of_record' => $platformAdmin || $mgAdmin,
+      'api_users'          => $platformAdmin || $mgAdmin,
+      'attribute_groups'   => $platformAdmin || $mgAdmin,
+      'attribute_maps'     => $platformAdmin || $mgAdmin,
+      'attributes'         => $platformAdmin || $mgAdmin,
+      'matchgrid_settings' => $platformAdmin || $mgAdmin,
+      'rules'              => $platformAdmin || $mgAdmin,
+      'systems_of_record'  => $platformAdmin || $mgAdmin,
       // Permissions specific to a matchgrid
-      'gridroles'         => $perms['matchgrids'],
+      'gridroles'          => $perms['matchgrids'],
       // Overall permission to manage the matchgrids
-      'matchgrids'        => $platformAdmin,
+      'matchgrids'         => $platformAdmin,
       // Overall permission to manage permissions
-      'permissions'       => $platformAdmin
+      'permissions'        => $platformAdmin
     ];
   }
 }

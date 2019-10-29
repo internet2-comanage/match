@@ -105,7 +105,9 @@ class MatchService extends PostgresService {
    */
   
   protected function generateReferenceId() {
-    if($this->mgConfig->referenceid_method == ReferenceIdEnum::Sequence) {
+    $MatchgridSettings = TableRegistry::get('MatchgridSettings');
+    
+    if($MatchgridSettings->getReferenceIdMethod($this->mgConfig->id) == ReferenceIdEnum::Sequence) {
       $IdService = new \App\Lib\Identifier\Sequence;
     } else {
       $IdService = new \App\Lib\Identifier\Uuid;

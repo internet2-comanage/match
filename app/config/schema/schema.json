@@ -36,16 +36,30 @@
         "id": {},
         "description": {},
         "table_name": { "type": "string", "size": 128, "notnull": true },
-        "status": {},
-        "referenceid_method": { "type": "string", "size": 2 },
-        "referenceid_start": { "type": "integer" },
-        "referenceid_prefix": { "type": "string", "size": 32 }
+        "status": {}
       },
       "indexes": {
         "matchgrids_i1": {
           "columns": [ "table_name" ],
 "XXX": "changelog obviates unique keys?",
           "unique": true
+        }
+      },
+      "changelog": false
+    },
+    
+    "matchgrid_settings": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "referenceid_method": { "type": "string", "size": 2 },
+        "referenceid_start": { "type": "integer" },
+        "referenceid_prefix": { "type": "string", "size": 32 },
+        "notification_email": { "type": "string", "size": 80 }
+      },
+      "indexes": {
+        "matchgrid_settings_i1": {
+          "columns": [ "matchgrid_id" ]
         }
       },
       "changelog": false

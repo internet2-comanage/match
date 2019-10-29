@@ -34,7 +34,6 @@ use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
-use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\StatusEnum;
 use \App\Lib\Match\MatchgridBuilder;
 
@@ -60,6 +59,8 @@ class MatchgridsTable extends Table {
     // since it uses deleteAll(). ->setCascadeCallbacks() loads associated data
     // and can therefore reach lower levels of association. This is pretty poorly
     // documented and explained.
+    $this->hasOne('MatchgridSettings')
+         ->setDependent(true);
     $this->hasMany('ApiUsers')
          ->setDependent(true);
     $this->hasMany('Attributes')
@@ -83,10 +84,6 @@ class MatchgridsTable extends Table {
     $this->setDisplayField('table_name');
     
     $this->setAutoViewVars([
-      'referenceidMethods' => [
-        'type' => 'enum',
-        'class' => 'ReferenceIdEnum'
-      ],
       'statuses' => [
         'type' => 'enum',
         'class' => 'StatusEnum'
@@ -200,30 +197,6 @@ class MatchgridsTable extends Table {
       ] ] ]
     );
     $validator->notEmpty('status');
-    
-    $validator->add(
-      'referenceid_method',
-      'content',
-      [ 'rule' => [ 'inList', [
-        ReferenceIdEnum::Sequence,
-        ReferenceIdEnum::UUID
-      ] ] ]
-    );
-    $validator->notEmpty('referenceid_method');
-    
-    $validator->add(
-      'referenceid_start',
-      'content',
-      [ 'rule' => [ 'range', 1, null ] ]
-    );
-    $validator->allowEmpty('referenceid_start');
-    
-    $validator->add(
-      'referenceid_prefix',
-      'content',
-      [ 'rule' => [ 'maxLength', 32 ] ]
-    );
-    $validator->allowEmpty('referenceid_prefix');
     
     return $validator; 
   }
