@@ -72,6 +72,7 @@ try {
     // Read site specific configurations from the COmanage Match local directory
     Configure::config('default', new PhpConfig(LOCAL . 'Config' . DS));
     Configure::load('database', 'default');
+    Configure::load('email', 'default');
 } catch (\Exception $e) {
     exit($e->getMessage() . "\n");
 }

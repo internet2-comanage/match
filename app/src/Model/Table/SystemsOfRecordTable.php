@@ -100,6 +100,18 @@ class SystemsOfRecordTable extends Table {
     );
     $validator->notEmpty('resolution_mode');
     
+    $validator->add(
+      'notification_email',
+      'length',
+      [ 'rule' => [ 'maxLength', 80 ] ]
+    );
+    $validator->add(
+      'notification_email',
+      'content',
+      [ 'rule' => 'email' ]
+    );
+    $validator->allowEmpty('notification_email');
+    
     return $validator; 
   }
 }

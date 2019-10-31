@@ -202,7 +202,8 @@
         "id": {},
         "matchgrid_id": {},
         "label": { "type": "string", "size": 80 },
-        "resolution_mode": { "type": "string", "size": 2 }
+        "resolution_mode": { "type": "string", "size": 2 },
+        "notification_email": { "type": "string", "size": 80 }
       },
       "indexes": {
         "systems_of_record_i1": {

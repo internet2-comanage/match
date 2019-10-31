@@ -29,8 +29,10 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
+use Cake\Mailer\Email;
 use Cake\ORM\TableRegistry;
 use Cake\Log\Log;
+use Cake\Routing\Router;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ResolutionModeEnum;
@@ -302,6 +304,36 @@ class TierApiController extends AppController {
             $matchRequest = $MatchService->insertPending($sor, $sorid, $AttributeManager);
             
             $result['matchRequest'] = $matchRequest;
+            
+            // Do we have an SoR-specific or Matchgrid-wide notification address?
+            $notify = null;
+            
+            if(!empty($sorobj->notification_email)) {
+              $notify = $sorobj->notification_email;
+            } else {
+              $MatchgridSettings = TableRegistry::get('MatchgridSettings');
+              
+              $notify = $MatchgridSettings->getNotificationEmail($matchgridId);
+            }
+            
+            if($notify) {
+              // We currently just do everything here, but maybe this moves to
+              // somewhere in Lib at some point?
+              
+              $url = "/matchgrids/reconcile/" . $this->cur_mg->id . "?rowid=" . $matchRequest;
+
+              $email = new Email('default');
+              $email->setViewVars([
+                'vv_matchgrid_id' => $this->cur_mg->id,
+                'vv_pending_url' => Router::url($url, true)
+              ]);
+              $email->viewBuilder()->setTemplate('potential_match');
+              $email->setEmailFormat('text');
+              $email->setTo($notify);
+              $email->send();
+              
+              Log::write('debug', $sor . "/" . $sorid . " Potential match requiring resolution, notification sent to " . $notify);
+            }
           } else {
             // Interactive SOR, or searchOnly (which can't return a 202)
             $statusCode = 300;

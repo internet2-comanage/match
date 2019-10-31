@@ -25,8 +25,35 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+use \App\Lib\Enum\ResolutionModeEnum;
+?>
+<script type="text/javascript">
+  // JS specific to these fields
+
+  function fields_update_gadgets() {
+    // Hide or show gadgets according to current state
+
+    var method = document.getElementById('resolution-mode').value;
+
+    if(method == '<?= ResolutionModeEnum::External ?>') {
+      $("#notification-email").closest('li').show('fade');
+    } else {
+      $("#notification-email").closest('li').hide('fade');
+    }
+  }
+
+  function js_local_onload() {
+    fields_update_gadgets();
+  }
+</script>
+<?php
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
   print $this->Field->control('label');
-  print $this->Field->control('resolution_mode', ['empty' => true]);
+  
+  print $this->Field->control('resolution_mode', 
+                              ['empty' => true,
+                               'onChange' => 'fields_update_gadgets();']);
+  
+  print $this->Field->control('notification_email', [], true);
 }

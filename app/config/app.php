@@ -203,7 +203,9 @@ return [
      * You can add custom transports (or override existing transports) by adding the
      * appropriate file to src/Mailer/Transport. Transports should be named
      * 'YourTransport.php', where 'Your' is the name of the transport.
-     */
+     *
+     * Note for COmanage we read in local/Config/email.php instead
+     *
     'EmailTransport' => [
         'default' => [
             'className' => 'Mail',
@@ -227,7 +229,7 @@ return [
      * duplication across your application and makes maintenance and development
      * easier. Each profile accepts a number of keys. See `Cake\Mailer\Email`
      * for more information.
-     */
+     *
     'Email' => [
         'default' => [
             'transport' => 'default',
@@ -236,6 +238,7 @@ return [
             //'headerCharset' => 'utf-8',
         ],
     ],
+    */
 
     /**
      * Connection information used by the ORM to connect
