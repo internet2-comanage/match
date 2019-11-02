@@ -58,9 +58,7 @@ if($action == 'edit') {
   print $this->Field->control('referenceid_start',
                               ['default' => 1001]);
   
-  print $this->Field->control('referenceid_prefix',
-                              [],
-                              false);
+  print $this->Field->control('referenceid_prefix', [], false);
   
-  print $this->Field->control('notification_email', [], true);
+  print $this->Field->control('notification_email', [], false);
 }

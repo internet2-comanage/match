@@ -55,5 +55,5 @@ if($action == 'add' || $action == 'edit') {
                               ['empty' => true,
                                'onChange' => 'fields_update_gadgets();']);
   
-  print $this->Field->control('notification_email', [], true);
+  print $this->Field->control('notification_email', [], false);
 }
