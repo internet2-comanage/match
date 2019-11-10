@@ -94,7 +94,7 @@ class MatchgridSettingsTable extends Table {
       
       $obj = $this->newEntity(["matchgrid_id" => $matchgridId]);
       
-      $this->MatchgridSettings->save($obj);
+      $this->save($obj);
     }
     
     return $obj->id;
