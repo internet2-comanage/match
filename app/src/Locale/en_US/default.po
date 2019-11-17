@@ -227,6 +227,9 @@ msgstr "Invalid character found"
 msgid "match.er.mgid"
 msgstr "Could not find Matchgrid ID in request"
 
+msgid "match.er.notfound"
+msgstr "{0} \"{1}\" not found"
+
 msgid "match.er.pagenum.exceeded"
 msgstr "Page number may not be larger than {0}"
 

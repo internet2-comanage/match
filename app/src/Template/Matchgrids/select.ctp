@@ -70,18 +70,6 @@ use \App\Lib\Enum\PermissionEnum;
                                    $id],
                                   ['class' => 'configurebutton']);
         }
-        
-        // Can reconcile this matchgrid?
-        if((isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::ReconciliationManager])
-            && $vv_menu_permissions['gridroles'][$id][PermissionEnum::ReconciliationManager])
-           // Proxy for platform admin
-           || $vv_menu_permissions['matchgrids']) {
-          print $this->Html->link(__('match.op.reconcile'),
-                                  ['controller' => 'Matchgrids',
-                                   'action'     => 'pending',
-                                   $id],
-                                  ['class' => 'reconcilebutton']);
-        }
       ?>
     </div>
   </div>

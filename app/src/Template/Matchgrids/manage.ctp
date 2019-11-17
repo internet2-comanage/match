@@ -36,6 +36,18 @@ declare(strict_types = 1);
 <!-- Matchgrid Management Menu -->
 <section class="inner-content">
   <ul id="configuration-menu" class="three-col">
+    <?php if($vv_permissions['build']): ?>
+    <li>
+      <em class="material-icons" aria-hidden="true">check_circle</em>
+      <?= $this->Html->link(__('match.op.build'),
+                            ['controller' => 'Matchgrids',
+                             'action' => 'build',
+                             $vv_cur_mg->id],
+                            ['confirm' => __('match.op.build.confirm')]);
+      ?>
+    </li>
+    <?php endif; // $vv_permissions['build'] ?>
+    <?php if($vv_permissions['reconcile']): ?>
     <li>
       <em class="material-icons" aria-hidden="true">check_circle</em>
       <?= $this->Html->link(__('match.op.reconcile'),
@@ -44,5 +56,6 @@ declare(strict_types = 1);
                              $vv_cur_mg->id]);
       ?>
     </li>
+    <?php endif; // $vv_permissions['reconcile'] ?>
   </ul>
 </section>

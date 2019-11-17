@@ -42,9 +42,5 @@ $indexActions = [
   [
     'action' => 'manage',
     'class'  => 'configurebutton'
-  ],
-  [
-    'action' => 'build',
-    'class'  => 'buildbutton'
   ]
 ];

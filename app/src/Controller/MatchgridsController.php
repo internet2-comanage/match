@@ -49,7 +49,7 @@ class MatchgridsController extends StandardController {
   public function beforeFilter(\Cake\Event\Event $event) {
     // Only certain actions require a matchgrid ID
     if(in_array($this->request->getParam('action'), 
-                ['manage', 'pending', 'reconcile'])) {
+                ['build', 'manage', 'pending', 'reconcile'])) {
       $this->Matchgrids->setRequiresMatchgrid(true);
     }
     
@@ -72,7 +72,7 @@ class MatchgridsController extends StandardController {
       $this->Flash->error(__('match.er.build', [$e->getMessage()]));
     }
     
-    return $this->redirect(['action' => 'index']);
+    return $this->redirect(['action' => 'manage', $id]);
   }
   
   /**
