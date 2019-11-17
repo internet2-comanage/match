@@ -256,6 +256,30 @@ class MatchService extends PostgresService {
   }
   
   /**
+   * Determine the number of rows in the Matchgrid,
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $sor SOR Label, if provided only count rows for this SOR
+   * @return int         The number of rows counted
+   */
+  
+  public function getRowCount(string $sor="") {
+    $params = [];
+    
+    $sql = "SELECT COUNT(*)
+            FROM " . $this->mgTable;
+    
+    if($sor != "") {
+      $sql .= " WHERE sor=?";      
+      $params[] = $sor;
+    }
+    
+    $stmt = $this->dbc->Prepare($sql);
+    
+    return $this->dbc->GetOne($stmt, $params);
+  }
+  
+  /**
    * Obtain the current attributes for an SOR record.
    *
    * @since  COmanage Match v1.0.0

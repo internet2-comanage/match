@@ -139,6 +139,39 @@ class AttributeManager {
   }
   
   /**
+   * Load an array into the Attribute Manager.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  array  $attributes Array where keys are API Names and values are attribute values
+   * @throws RuntimeException
+   */
+  
+  public function parseFromArray(array $attributes) {
+    // First grab the requested Reference ID, if specified.
+    
+    if(!empty($attributes['referenceid'])) {
+      $this->requestedReferenceId = $attributes['referenceid'];
+    }
+    
+    // API Names might be of the form
+    //  (1) simple, eg "dateOfBirth", context = "_default" (or NULL)
+    //  (2) typed, eg "identifiers:identifier/national", context = type (eg: "national")
+    //  (3) grouped, eg "names:given/official", context = group name
+    // We treat the second and third forms the same.
+    
+    foreach($attributes as $a => $v) {
+      $bits = explode('/', $a, 2);
+      
+      if(!empty($bits[1])) {
+        $this->attributes[ $bits[1] ][ $bits[0] ] = $v;
+      } else {
+        // Simple attribute
+        $this->attributes['_default'][$a] = $v;
+      }
+    }
+  }
+  
+  /**
    * Load a JSON object (as returned from json_decode) into the Attribute Manager.
    * 
    * @since  COmanage Match v1.0.0

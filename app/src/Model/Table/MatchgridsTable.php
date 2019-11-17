@@ -106,7 +106,7 @@ class MatchgridsTable extends Table {
     
     $Builder = new MatchgridBuilder();
     
-    $Builder->build("mg_" . $matchgrid->table_name, $matchgrid->attributes);
+    $Builder->build($matchgrid, $matchgrid->attributes);
     
     return true;
   }
@@ -152,7 +152,7 @@ class MatchgridsTable extends Table {
    * @throws Cake\Datasource\Exception\InvalidPrimaryKeyException
    */
   
-  protected function getMatchgridConfig($id) {
+  public function getMatchgridConfig($id) {
     return $this->get($id, 
                       ['contain' => [
                         'Attributes' => 'AttributeGroups'
