@@ -53,7 +53,7 @@ use \App\Lib\Enum\PermissionEnum;
       continue;
     }
   ?>
-  <div class="row co-row spin">
+  <div class="row co-row">
     <div class="collab-name col">
       <?= filter_var($name, FILTER_SANITIZE_SPECIAL_CHARS); ?>
     </div>

@@ -744,13 +744,6 @@ body.co_people.canvas .titleNavContainer {
   padding: 1em 1em 2em;
   position: relative;
 }
-/* SELECT CO */
-#fpCoList .co-row {
-  cursor: pointer;
-}
-#fpCoList .mdl-grid.co-row:hover {
-  background-color: #eee;
-}
 /* CONFIGURATION PAGE */
 #configuration-menu {
   padding: 1em;
