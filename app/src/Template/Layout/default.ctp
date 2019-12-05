@@ -100,7 +100,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       </div>
 
       <header id="banner">
-        <div id="collaborationTitle">
+        <div id="siteTitle">
           <?= $this->Html->link(__('match.meta.match'),'/'); ?>
         </div>
 

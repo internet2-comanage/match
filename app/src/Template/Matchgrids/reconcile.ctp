@@ -25,7 +25,41 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-declare(strict_types = 1);
+  declare(strict_types = 1);
+
+  // extract the attribute field names into a simple array
+  $fieldNames = array();
+  foreach ($vv_candidates as $candidate) {
+    $fieldNames = array_keys($candidate);
+    break;
+  }
+
+  // remove "referenceid" - it is given special treatment and should not be included in our structure
+  array_splice($fieldNames, array_search('referenceid',$fieldNames), 1);
+
+  // build the data for the candidates into a structure for generating the view:
+  // attribute field name | attribute values | do the values match?
+  $canAttr = array();
+  for($i = 0; $i < count($fieldNames); $i++) {
+
+    // put the field name in the first column
+    $canAttr[$i][0] = $fieldNames[$i];
+
+    // put all the values for the current attribute into the second column
+    $canAttr[$i][1] = array();
+    foreach($vv_candidates as $c) {
+      foreach($c as $key => $val) {
+        if($key == $fieldNames[$i]) {
+          $canAttr[$i][1][] = $val;
+        }
+      }
+    }
+
+    // Test for content and equality between the row's attribute values and
+    // set the third "match?" column to true (1) if non-empty equality found
+    $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(array_unique($canAttr[$i][1])) === 1 ? 1 : 0;
+
+  }
 ?>
 
 <div class="titleNavContainer">
@@ -34,40 +68,51 @@ declare(strict_types = 1);
   </div>
 </div>
 
-<table>
-  <tr>
-    <th><?= __('match.fd.referenceid'); ?></th>
-    <th><?= __('match.ct.attributes', [99]); ?></th>
-    <th><?= __('match.fd.action'); ?></th>
-  </tr>
-  <?php foreach($vv_candidates as $c): ?>
-  <tr>
-    <td>
-      <?= (!empty($c['referenceid']) ? $c['referenceid'] : __('match.op.new')); ?>
-    </td>
-    <td>
-      <ul>
-      <?php
-        foreach($c as $k => $v) {
-          print "<li><b>" . $k . "</b>: " . $v . "</li>";
-        }
-      ?>
-      </ul>
-    </td>
-    <td>
-      <?=
-        $this->Form->postLink(__('match.op.reconcile.assign'),
-                              ['action' => 'reconcile',
-                               $vv_cur_mg->id],
-                              ['data' => [
-                                'rowid' => $vv_request['id'],
-                                // Default value needs to be the literal string "new" and not a localized text string
-                                'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
-                               ],
-                               'confirm' => 'Are you sure?', // XXX better text
-                               'class'   => 'linkbutton']);
-      ?>
-    </td>
-  </tr>
-<?php endforeach; // $vv_candidates ?>
+
+<table id="reconcile-table" class="side-by-side">
+  <tbody>
+    <tr>
+      <td class="empty"></td>
+      <th class="strong-header" colspan="<?= count($vv_candidates); ?>">
+        <h2><?= __('match.fd.referenceids'); ?></h2>
+      </th>
+    </tr>
+    <tr>
+      <td class="empty"></td>
+      <?php foreach($vv_candidates as $c): ?>
+        <th class="reference-ids">
+          <?= (!empty($c['referenceid']) ? '<a href="#" title="' . $c['referenceid'] . '">' . substr($c['referenceid'],0,7) . '</a>...' : __('match.op.new')); ?>
+        </th>
+      <?php endforeach; ?>
+    </tr>
+    <tr>
+      <th class="strong-header"><h2><?= __('match.ct.attributes', [99]); ?></h2></th>
+      <?php foreach($vv_candidates as $c): ?>
+        <th>
+          <?=
+            $this->Form->postLink(__('match.op.reconcile.assign'),
+              ['action' => 'reconcile',
+                $vv_cur_mg->id],
+              ['data' => [
+                'rowid' => $vv_request['id'],
+                // Default value needs to be the literal string "new" and not a localized text string
+                'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
+              ],
+                'confirm' => __('match.op.assign.confirm'),
+                'class'   => 'linkbutton']);
+          ?>
+        </th>
+      <?php endforeach; ?>
+    </tr>
+
+    <?php for($i = 0; $i < count($canAttr); $i++): ?>
+      <?php $matchClass = $canAttr[$i][2] ? ' class="match"' : ''; ?>
+      <tr<?= $matchClass ?>>
+        <td class="attr-title"><?= $canAttr[$i][0] ?></td>
+        <?php foreach($canAttr[$i][1] as $key => $val): ?>
+          <td><?= $val; ?></td>
+        <?php endforeach; ?>
+      </tr>
+    <?php endfor; ?>
+  </tbody>
 </table>

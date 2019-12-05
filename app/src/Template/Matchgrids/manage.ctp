@@ -35,7 +35,7 @@ declare(strict_types = 1);
 
 <!-- Matchgrid Management Menu -->
 <section class="inner-content">
-  <ul id="configuration-menu" class="three-col">
+  <ul id="matchgrid-management">
     <?php if($vv_permissions['build']): ?>
     <li>
       <em class="material-icons" aria-hidden="true">check_circle</em>

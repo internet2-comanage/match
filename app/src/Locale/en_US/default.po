@@ -350,8 +350,8 @@ msgstr "Permission"
 msgid "match.fd.query"
 msgstr "Query"
 
-msgid "match.fd.referenceid"
-msgstr "Reference ID"
+msgid "match.fd.referenceids"
+msgstr "Reference IDs"
 
 msgid "match.fd.referenceid_method"
 msgstr "Reference ID Assignment Method"
@@ -433,6 +433,9 @@ msgstr "Platform"
 ### Operations (Commands)
 msgid "match.op.add.a"
 msgstr "Add New {0}"
+
+msgid "match.op.assign.confirm"
+msgstr "Are you sure you wish to assign this Reference ID?"
 
 msgid "match.op.AttributeMappings.install.nicknames.en"
 msgstr "Install English Nicknames"
