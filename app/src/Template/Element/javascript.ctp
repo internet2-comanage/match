@@ -44,7 +44,6 @@
       // Preserve the state of the most recently selected menu item if it is expandable (a "menuTop" item)
       // (we only use this behavior when the the drawer is fully-open)
       var mainMenuSelectedParentId = Cookies.get("main-menu-selected-parent-id");
-      console.log(mainMenuSelectedParentId);
       if(mainMenuSelectedParentId != undefined && mainMenuSelectedParentId != "") {
         $("#" + mainMenuSelectedParentId).addClass("active");
         $("#" + mainMenuSelectedParentId + " > a.menuTop").attr("aria-expanded","true");
@@ -200,6 +199,11 @@
           $(this).dialog('close');
         }
       }
+    });
+
+    // Generic table-row click handling
+    $('tr.linked-row').click(function (e) {
+       location.href = $(this).find('a.row-link').attr('href');
     });
 
     // Add a spinner when a form is submitted or when any item is clicked with a "spin" class

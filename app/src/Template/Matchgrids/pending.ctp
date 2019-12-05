@@ -43,12 +43,16 @@ declare(strict_types = 1);
     <th><?= __('match.fd.request_time'); ?></th>
   </tr>
   <?php foreach($vv_pending as $p): ?>
-  <tr>
+  <tr class="linked-row spin">
     <td>
       <?= $p['sor']; ?>
     </td>
     <td>
-      <?= $this->Html->link($p['sorid'], ['action' => 'reconcile', $vv_matchgrid_id, 'rowid' => $p['id']]); ?>
+      <?= $this->Html->link(
+        $p['sorid'],
+        ['action' => 'reconcile', $vv_matchgrid_id, 'rowid' => $p['id']],
+        ['class' => 'row-link']
+      ); ?>
     </td>
     <td>
       <?= $p['request_time']; ?>

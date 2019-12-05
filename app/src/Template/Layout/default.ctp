@@ -56,9 +56,9 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 
     <!-- Load CSS -->
     <?= $this->Html->css([
-      'bootstrap/bootstrap-4.3.1.min',
+      'bootstrap/bootstrap-4.4.1.min',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min',
-      'jquery/metisMenu/metisMenu-2.5.2.min.css',
+      'jquery/metisMenu/metisMenu-3.0.4.min.css',
       'fonts/Font-Awesome-4.6.3/css/font-awesome.min', // XXX Font-Awesome only used for login/logout icon; replace???
       'co-base',
       'co-responsive'
@@ -153,9 +153,9 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <!-- Load Javascript -->
     <?= $this->Html->script([
       'jquery/jquery-3.3.1.min.js',
-      'bootstrap/bootstrap-4.3.1.min',
+      'bootstrap/bootstrap-4.4.1.min',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js',
-      'jquery/metisMenu/metisMenu-2.5.2.min.js',
+      'jquery/metisMenu/metisMenu-3.0.4.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/spin/spin.min.js',
       'jquery/noty/jquery.noty.js',

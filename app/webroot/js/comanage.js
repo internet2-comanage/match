@@ -89,7 +89,6 @@ function stopSpinner() {
   $("#coSpinner").remove();
 }
 
-
 // Returns an i18n string with tokens replaced.
 // For use in JavaScript dialogs.
 // text          - body text for the array with tokens {0}, {1}, etc
@@ -226,3 +225,4 @@ function limitPage(pageLimit,recordCount,currentPage) {
   // Redirect to the new page:
   window.location = currentUrl;
 }
+

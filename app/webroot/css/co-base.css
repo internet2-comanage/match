@@ -1002,6 +1002,12 @@ tr:nth-child(even) td {
 td.indented {
   border-left: 3em solid #fff;
 }
+tr.linked-row {
+  cursor: pointer;
+}
+tr.linked-row:hover td {
+  background-color: #ffe;
+}
 .menuitembutton {
   width: 250px;
 }

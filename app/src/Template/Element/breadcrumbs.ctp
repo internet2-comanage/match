@@ -101,7 +101,7 @@ if($this->request->getRequestTarget(false) != '/') {
       $target
     );
   }
-  
+
   if(!empty($vv_title)) {
     $this->Breadcrumbs->add(
       $vv_title
