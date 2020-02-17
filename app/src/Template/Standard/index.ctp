@@ -31,6 +31,7 @@
 
 declare(strict_types = 1);
 
+use \Cake\Utility\Inflector;
 use \App\Lib\Enum\StatusEnum;
 
 // Which product are we?
@@ -38,16 +39,8 @@ $product = __('product.code');
 
 // $this->name = Models
 $modelsName = $this->name;
-// $tablename = models
-$tableName = \Cake\Utility\Inflector::tableize(\Cake\Utility\Inflector::singularize($this->name));
-if($this->name == 'SystemsOfRecord') {
-  // There's something wacky going on with Inflector::singularize, returning 'S' instead of
-  // 'SystemOfRecord'. (The internal cache appears to be getting corrupt somehow, but it's
-  // not clear how.) As a simple but inelegant workaround, we fix the table name here.
-  $tableName = 'systems_of_record';
-}
 // $tablefk = model_id
-$tableFK = \Cake\Utility\Inflector::singularize($tableName) . "_id";
+$tableFK = Inflector::singularize($vv_tablename) . "_id";
 
 // Our default link action is edit, unless the model config overrides it
 $primaryAction = 'edit';
@@ -67,7 +60,7 @@ function _column_key($modelsName, $c, $tz=null) {
   
   if(strpos($c, "_id", strlen($c)-3)) {
     // Key is of the form field_id, use .ct label instead
-    $k = \Cake\Utility\Inflector::pluralize(substr($c, 0, strlen($c)-3));
+    $k = Inflector::camelize(Inflector::pluralize(substr($c, 0, strlen($c)-3)));
     
     return __($product.'.ct.'.$k, [1]);
   }
@@ -100,7 +93,7 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php if($vv_permissions['add']): ?>
     <ul id="topLinks">
       <li>
-        <?= $this->Html->link(__('match.op.add.a', __('match.ct.'.$tableName, [1])),
+        <?= $this->Html->link(__('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
           array_merge($linkFilter, ['action' => 'add']),
           ['class' => 'addbutton']); ?>
       </li>
@@ -141,7 +134,7 @@ function _column_key($modelsName, $c, $tz=null) {
 <?php endif; // $banners ?>
 
 <div class="table-container">
-  <table id="<?= $tableName . '-table'; ?>">
+  <table id="<?= $vv_tablename . '-table'; ?>">
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
       <th><?php
@@ -156,7 +149,16 @@ function _column_key($modelsName, $c, $tz=null) {
       <?php endforeach; ?>
       <th><?= __($product.'.fd.action'); ?></th>
     </tr>
-  <?php foreach(${$tableName} as $entity): ?>
+  <?php foreach(${$vv_tablename} as $entity): ?>
+    <?php
+      // Normally links just require the entity ID, but sometimes we need to
+      // explicitly add the linkFilter
+      $linkArgs = [$entity->id];
+      
+      if(isset($forcePrimaryLink) && $forcePrimaryLink) {
+        $linkArgs = array_merge($linkArgs, $linkFilter);
+      }
+    ?>
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
       <td>
@@ -183,7 +185,7 @@ function _column_key($modelsName, $c, $tz=null) {
               // AutoViewVar $foos is set, and if so render the lookup value instead
               $f = null;
               if(preg_match('/^(.*?)_id$/', $col, $f)) {
-                $avv = \Cake\Utility\Inflector::variable(\Cake\Utility\Inflector::pluralize($f[1]));
+                $avv = Inflector::variable(Inflector::pluralize($f[1]));
                 
                 if(!empty(${$avv}[$entity->$col])) {
                   // We found the viewvar (eg: $foos), and it has a corresponding value
@@ -199,7 +201,7 @@ function _column_key($modelsName, $c, $tz=null) {
               }
               break;
             case 'link':
-              print $this->Html->link($entity->$col, ['action' => $primaryAction, $entity->id]);
+              print $this->Html->link($entity->$col, array_merge(['action' => $primaryAction], $linkArgs));
               break;
             case 'echo':
             default:
@@ -215,7 +217,7 @@ function _column_key($modelsName, $c, $tz=null) {
           if($vv_permissions['edit']) {
             print $this->Html->link(
               __($product.'.op.edit'),
-              ['action' => 'edit', $entity->id],
+              array_merge(['action' => 'edit'], $linkArgs),
               ['class' => 'editbutton']
             );
           }
@@ -225,7 +227,7 @@ function _column_key($modelsName, $c, $tz=null) {
             //     probably because this is using Form helper, but we're outside of a form?
             print $this->Form->postLink(
               __($product.'.op.delete'),
-              ['action' => 'delete', $entity->id],
+              array_merge(['action' => 'delete'], $linkArgs),
               // XXX should be configurable which field we put in, maybe displayField?
               ['confirm' => __($product.'.op.delete.confirm', [$entity->id]),
                'class'   => 'deletebutton']
@@ -248,7 +250,7 @@ function _column_key($modelsName, $c, $tz=null) {
 
                     print $this->Form->postLink(
                       __($product.'.op.' . $a['action']),
-                      ['action' => $a['action'], $entity->id],
+                      array_merge(['action' => $a['action']], $linkArgs),
                       // XXX should be configurable which field we put in, maybe displayField?
                       ['confirm' => __($confirmKey, [$entity->id]),
                        'class'   => $a['class']]
@@ -265,7 +267,7 @@ function _column_key($modelsName, $c, $tz=null) {
                   } else {
                     print $this->Html->link(
                       __($product.'.op.' . $a['action']),
-                      ['action' => $a['action'], $entity->id],
+                      array_merge(['action' => $a['action']], $linkArgs),
                       ['class' => $a['class']]
                     );
                   }
@@ -276,7 +278,7 @@ function _column_key($modelsName, $c, $tz=null) {
         ?>
       </td>
     </tr>
-  <?php endforeach; // $$tablename ?>
+  <?php endforeach; // $$vv_tablename ?>
   </table>
 </div>
 

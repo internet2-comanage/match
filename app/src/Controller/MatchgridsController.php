@@ -97,6 +97,7 @@ class MatchgridsController extends StandardController {
       'add'       => $platformAdmin,
       'build'     => $platformAdmin || $mgAdmin,
       'delete'    => $platformAdmin,
+      'display'   => $platformAdmin || $mgAdmin,
       'edit'      => $platformAdmin,
       'index'     => $platformAdmin,
       'manage'    => $platformAdmin || $mgAdmin,

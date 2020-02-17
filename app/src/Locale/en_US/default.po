@@ -99,34 +99,37 @@ msgid "match.cmd.se.salt"
 msgstr "- Generating salt file"
 
 ### Controllers (Models)
-msgid "match.ct.api_users"
+msgid "match.ct.ApiUsers"
 msgstr "{0,plural,=1{API User} other{API Users}}"
 
-msgid "match.ct.attribute_groups"
+msgid "match.ct.AttributeGroups"
 msgstr "{0,plural,=1{Attribute Group} other{Attribute Groups}}"
 
-msgid "match.ct.attribute_mappings"
+msgid "match.ct.AttributeMappings"
 msgstr "{0,plural,=1{Attribute Mapping} other{Attribute Mappings}}"
 
-msgid "match.ct.attribute_maps"
+msgid "match.ct.AttributeMaps"
 msgstr "{0,plural,=1{Attribute Map} other{Attribute Maps}}"
 
-msgid "match.ct.attributes"
+msgid "match.ct.Attributes"
 msgstr "{0,plural,=1{Attribute} other{Attributes}}"
 
-msgid "match.ct.matchgrid_settings"
+msgid "match.ct.MatchgridSettings"
 msgstr "{0,plural,=1{Matchgrid Settings} other{Matchgrid Settings}}"
 
-msgid "match.ct.matchgrids"
+msgid "match.ct.Matchgrids"
 msgstr "{0,plural,=1{Matchgrid} other{Matchgrids}}"
 
-msgid "match.ct.permissions"
+msgid "match.ct.MatchgridRecords"
+msgstr "{0,plural,=1{Matchgrid Record} other{Matchgrid Records}}"
+
+msgid "match.ct.Permissions"
 msgstr "{0,plural,=1{Permission} other{Permissions}}"
 
-msgid "match.ct.systems_of_record"
+msgid "match.ct.SystemsOfRecord"
 msgstr "{0,plural,=1{System of Record} other{Systems of Record}}"
 
-msgid "match.ct.rules"
+msgid "match.ct.Rules"
 msgstr "{0,plural,=1{Rule} other{Rules}}"
 
 ### Enumerations
@@ -248,8 +251,20 @@ msgstr "Error obtaining pending requests: {0}"
 msgid "match.er.reconcile.done"
 msgstr "Request ID {0} already resolved"
 
+msgid "match.er.reconcile.done.api"
+msgstr "Request ID {0} already has a Reference ID assigned, contact an administrator for assistance"
+
+msgid "match.er.reconcile.invalid.api"
+msgstr "The requested Reference ID is not a valid candidate, resubmit the request or contact an administrator for assistance"
+
 msgid "match.er.reconcile.notfound"
 msgstr "Request ID {0} not found"
+
+msgid "match.er.records.exists"
+msgstr "Match Request {0} already exists for this System of Record ID"
+
+msgid "match.er.records.sorid"
+msgstr "A System of Record ID is required"
 
 msgid "match.er.rules.unsuccessful"
 msgstr "No rules successfully completed"
@@ -278,6 +293,9 @@ msgstr "Provided value exceeds maximum length of {0}"
 msgid "match.er.val.range"
 msgstr "Value must be between {0} and {1}"
 
+msgid "match.er.val.refid"
+msgstr "Requested Reference ID must already be in use, or be the keyword 'new'"
+
 ### Fields
 ### Keys of the form match.fd.MyModels.field_name[.desc] will apply only to MyModels.field_name
 ### Keys of the form match.fd.field_name[.desc] will apply if no model specific key is found
@@ -304,6 +322,9 @@ msgstr "Value used as a matching string to query key"
 
 msgid "match.fd.Attributes.name.desc"
 msgstr "Value must be a valid SQL identifier, as it will be used to construct the matchgrid column name"
+
+msgid "match.fd.MatchgridRecords.referenceid.desc"
+msgstr "Manually assigning a Reference Identifier is not recommended, except when forcing a match to an existing Matchgrid entry. For more information, see <a href=\"https://spaces.at.internet2.edu/display/COmanage/Manually+Viewing+and+Editing+Matchgrid+Records\">the documentation</a>."
 
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
@@ -350,8 +371,8 @@ msgstr "Permission"
 msgid "match.fd.query"
 msgstr "Query"
 
-msgid "match.fd.referenceids"
-msgstr "Reference IDs"
+msgid "match.fd.referenceid"
+msgstr "Reference ID"
 
 msgid "match.fd.referenceid_method"
 msgstr "Reference ID Assignment Method"
@@ -394,6 +415,9 @@ msgstr "Search Substring For"
 
 msgid "match.fd.search_types"
 msgstr "Search Types"
+
+msgid "match.fd.select"
+msgstr "(Please select a value)"
 
 msgid "match.fd.sor"
 msgstr "System of Record"
@@ -451,6 +475,9 @@ msgstr "Delete"
 
 msgid "match.op.delete.confirm"
 msgstr "Are you sure you wish to delete this record ({0})?"
+
+msgid "match.op.display"
+msgstr "Display"
 
 msgid "match.op.edit"
 msgstr "Edit"
@@ -533,6 +560,12 @@ msgstr "{0,plural,=1{# Pending Match} other{# Pending Matches}}"
 
 msgid "match.rs.refid.assigned"
 msgstr "Assigned Reference ID {0}"
+
+msgid "match.rs.refid.matched"
+msgstr "Matched to existing Reference ID {0}"
+
+msgid "match.rs.refid.pending"
+msgstr "Request could not be canonically resolved, pending record {0} created"
 
 msgid "match.rs.saved"
 msgstr "Saved"

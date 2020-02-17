@@ -455,6 +455,32 @@ class MatchService extends PostgresService {
   }
 
   /**
+   * Remove the Reference ID associated with an SOR record.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $sor   SOR Label
+   * @param  string $sorid SOR Record Identifier
+   * @return boolean       True if the Reference ID was removed
+   * @throws RuntimeException
+   */
+  
+  public function removeReferenceId(string $sor, string $sorid) {
+    $sql = "UPDATE " . $this->mgTable . "
+            SET    referenceid=null,
+                   resolution_time=null
+            WHERE  sor=?
+            AND    sorid=?";
+    
+    $stmt = $this->dbc->Prepare($sql);
+    
+    if(!$this->dbc->Execute($stmt, [$sor, $sorid])) {
+      throw new \RuntimeException($this->dbc->errorMsg());
+    }
+    
+    return true;
+  }
+  
+  /**
    * Perform a search of the matchgrid according to the current configuration.
    *
    * @since  COmanage Match v1.0.0
@@ -682,7 +708,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
                                             ]])
                                  ->firstOrFail();
     
-    $this->mgTable = "mg_" . $this->mgConfig->table_name;
+    $this->mgTable = $this->mgConfig->prefixed_table_name;
   }
   
   /**

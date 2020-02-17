@@ -81,7 +81,7 @@ class MatchgridBuilder {
     $schema = new Schema();
     
     // Create the table
-    $table = $schema->createTable("mg_" . $Matchgrid->table_name);
+    $table = $schema->createTable($Matchgrid->prefixed_table_name);
     
     // For type definitions see https://www.doctrine-project.org/api/dbal/2.9/Doctrine/DBAL/Types/Type.html
     

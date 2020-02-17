@@ -48,7 +48,7 @@ class MatchgridSettingsController extends StandardController {
     
     // Override page title
     if($this->request->getParam('action') == 'edit') {
-      $this->set('vv_title', __("match.op.edit.a", [__("match.ct.matchgrid_settings", 1)]));
+      $this->set('vv_title', __("match.op.edit.a", [__("match.ct.MatchgridSettings", 1)]));
     }
   }  
   

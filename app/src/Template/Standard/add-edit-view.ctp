@@ -27,11 +27,11 @@
 
 declare(strict_types = 1);
 
+use \Cake\Utility\Inflector;
+
 $action = $this->template;
 // $this->name = Models
 $modelsName = $this->name;
-// $tablename = models
-$tableName = \Cake\Utility\Inflector::tableize($this->name);
 ?>
 <div class="titleNavContainer">
   <div class="pageTitle">

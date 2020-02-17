@@ -41,8 +41,6 @@ class StandardController extends AppController {
   public function add() {
     // $this->name = Models (ie: from ModelsTable)
     $modelsName = $this->name;
-    // $tableName = models
-    $tableName = $this->$modelsName->getTable();
     
     if($this->request->is('post')) {
       // Try to save
@@ -73,7 +71,7 @@ class StandardController extends AppController {
     $this->populateAutoViewVars();
     
     // Default title is add new object
-    $this->set('vv_title', __('match.op.add.a', __('match.ct.'.$tableName, [1])));
+    $this->set('vv_title', __('match.op.add.a', __('match.ct.'.$modelsName, [1])));
 
     // Let the view render
     $this->render('/Standard/add-edit-view');
@@ -190,7 +188,7 @@ class StandardController extends AppController {
     if(!empty($obj->$field)) {
       $this->set('vv_title', __('match.op.edit.a', $obj->$field));
     } else {
-      $this->set('vv_title', __('match.op.edit.a', __('match.ct.'.$tableName, [1])));
+      $this->set('vv_title', __('match.op.edit.a', __('match.ct.'.$modelsName, [1])));
     }
     
     // Let the view render
@@ -236,18 +234,22 @@ class StandardController extends AppController {
     // AutoViewVarsTrait
     $this->populateAutoViewVars();
     
-    if(!empty($link['linkattr'])) {
+    // Filter on link attribute, except for MatchgridRecords where the link value
+    // (matchgrid_id) is implied by the table itself
+    if(!empty($link['linkattr']) && $modelsName != 'MatchgridRecords') {
       // If a link attribute is defined but no value is provided, then query
       // where the link attribute is NULL
       $query = $this->$modelsName->find()->where([$link['linkattr'].' IS' => $this->request->getQuery($link['linkattr'])]);
     } else {
       $query = $this->$modelsName->find();
     }
-
+    
     $this->set($tableName, $this->Paginator->paginate($query, $this->paginate));
+    $this->set('vv_tablename', $tableName);
+    $this->set('vv_modelname', $modelsName);
     
     // Default index view title is model name
-    $this->set('vv_title', __('match.ct.'.$tableName, [99]));
+    $this->set('vv_title', __('match.ct.'.$modelsName, [99]));
     
     // Let the view render
     $this->render('/Standard/index');
@@ -276,10 +278,11 @@ class StandardController extends AppController {
             $class = '\\App\\Lib\\Enum\\'.$avv['class'];
             $this->set($vvar, $class::getLocalizedConsts());
             break;
-          // "auxiliary" and "select" do basically the same thing, but the former
-          // returns the full object and the latter just returns a hash suitable
-          // for a select
+          // "auxiliary", "list, and "select" do basically the same thing, but
+          // "auxiliary" returns the full object, while the other two return a
+          // hash suitable for a select. "list" allows customized fields.
           case 'auxiliary':
+          case 'list':
           case 'select':
             // We assume $modelName has a direct relationship to $avv['model']
             $avvmodel = $avv['model'];
@@ -288,7 +291,13 @@ class StandardController extends AppController {
             if($avv['type'] == 'auxiliary') {
               $query = $this->$avvmodel->find();
             } else {
-              $query = $this->$avvmodel->find('list');
+              $fields = [];
+              
+              if($avv['type'] == 'list') {
+                $fields = $avv['fields'];
+              }
+              
+              $query = $this->$avvmodel->find('list', $fields);
             }
             
             if(!empty($avv['find'])) {
@@ -320,10 +329,15 @@ class StandardController extends AppController {
               }
             }
             
+            // CO-1681 -- port to PE?
+            if(!empty($avv['order'])) {
+              $query = $query->order($avv['order']);
+            }
+            
             $this->set($vvar, $query->toArray());
             break;
           default:
-            throw new \LogicException('Unknonwn Auto View Var Type {0}', [$avv['type']]);
+            throw new \LogicException('Unknown Auto View Var Type {0}', [$avv['type']]);
             break;
         }
       }

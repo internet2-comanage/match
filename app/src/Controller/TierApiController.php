@@ -237,6 +237,47 @@ class TierApiController extends AppController {
         // Forced Reconciliation request. Skip the search and jump to the insert.
         // (attachReferenceId will insert or update as appropriate.)
         
+        if($requestedReferenceId != "new") {
+          // Check that the requested SOR/SORID doesn't already have a Reference ID.
+          // If it does, a Matchgrid administrator should make whatever changes are
+          // requested, not the SOR over the API.
+          
+          if($currentReferenceId) {
+            Log::write('debug', $sor . "/". $sorid . " Rejecting forced reconciliation request for Reference ID " . $requestedReferenceId . " (already reconciled)");
+            throw new \InvalidArgumentException(__('match.er.reconcile.done.api', [$curid]));
+          }
+          
+          // Next check that the requested Reference ID is a valid candidate
+          // (basically by re-performing the search).
+          
+          $results = $MatchService->searchReferenceId($sor, $sorid, $AttributeManager);
+          
+          // Did any rules run successfully? If not (eg: no attributes provided in the
+          // request, no rules defined) then throw an error.
+          if(empty($results->getSuccessfulRules())) {
+            throw new \RuntimeException(__('match.er.rules.unsuccessful'));
+          }
+          
+          if($results->count() == 0) {
+            // No match
+            Log::write('debug', $sor . "/". $sorid . " Rejecting forced reconciliation request for Reference ID " . $requestedReferenceId . " (no matches)");
+            throw new \InvalidArgumentException(__('match.er.reconcile.invalid.api'));
+          } else {
+            $refIds = $results->getReferenceIds();
+            
+            if(!in_array($requestedReferenceId, $refIds)) {
+              // Requested Reference ID is not in the candidate pool
+              Log::write('debug', $sor . "/". $sorid . " Rejecting forced reconciliation request for Reference ID " . $requestedReferenceId . " (invalid candidate)");
+              throw new \InvalidArgumentException(__('match.er.reconcile.invalid.api'));
+            }
+          }
+          
+          // Note that we don't further check that Reference ID matches an
+          // existing record (as we do via the UI) because we've effectively
+          // already just performed that check (a candidate Reference ID must
+          // by definition already be in use).
+        }
+        
         Log::write('debug', $sor . "/". $sorid . " Processing forced reconciliation request for Reference ID " . $requestedReferenceId);
         
         $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $requestedReferenceId);

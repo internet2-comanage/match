@@ -25,14 +25,14 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+use \Cake\Utility\Inflector;
+
 if($this->request->getRequestTarget(false) != '/') {
   // Don't bother rendering breadcrumbs if we're already at the top page
 
   $action = $this->template;
   // $this->name = Models
   $modelsName = $this->name;
-  // $tablename = models
-  $tableName = \Cake\Utility\Inflector::tableize($this->name);
   
   $this->Breadcrumbs->setTemplates([
     'wrapper' => '{{content}}',
@@ -88,7 +88,7 @@ if($this->request->getRequestTarget(false) != '/') {
     // Default parent is index, to which we might need to append the Primary Link ID
     
     $target = [
-      'controller' => $tableName,
+      'controller' => Inflector::dasherize($modelsName),
       'action'     => 'index'
     ];
     
@@ -97,11 +97,11 @@ if($this->request->getRequestTarget(false) != '/') {
     }
     
     $this->Breadcrumbs->add(
-      __('match.ct.'.$tableName, [99]),
+      __('match.ct.'.$modelsName, [99]),
       $target
     );
   }
-
+  
   if(!empty($vv_title)) {
     $this->Breadcrumbs->add(
       $vv_title

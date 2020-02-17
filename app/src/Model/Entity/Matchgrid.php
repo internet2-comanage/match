@@ -37,4 +37,15 @@ class Matchgrid extends Entity {
     'id' => false,
     'slug' => false, 
   ];
+  
+  /**
+   * Determine the prefixed name of the matchgrid table (ie: mg_foo).
+   *
+   * @since  COmanage Match v1.0.0
+   * @return string Prefixed table name
+   */
+  
+  protected function _getPrefixedTableName() {
+    return "mg_" . $this->table_name;
+  }
 }

@@ -74,7 +74,7 @@
     <tr>
       <td class="empty"></td>
       <th class="strong-header" colspan="<?= count($vv_candidates); ?>">
-        <h2><?= __('match.fd.referenceids'); ?></h2>
+        <h2><?= __('match.fd.referenceid', [99]); ?></h2>
       </th>
     </tr>
     <tr>
@@ -86,7 +86,7 @@
       <?php endforeach; ?>
     </tr>
     <tr>
-      <th class="strong-header"><h2><?= __('match.ct.attributes', [99]); ?></h2></th>
+      <th class="strong-header"><h2><?= __('match.ct.Attributes', [99]); ?></h2></th>
       <?php foreach($vv_candidates as $c): ?>
         <th>
           <?=

@@ -48,7 +48,7 @@
           print '<li class="configMenu">';
 
           $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
-            . __('match.ct.'.$model, [99])
+            . __('match.ct.'.\Cake\Utility\Inflector::camelize($model), [99])
             . '</span>';
           
           print $this->Html->link(
@@ -77,7 +77,7 @@
           print '<li class="configMenu">';
 
           $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
-            . __('match.ct.'.$model, [99])
+            . __('match.ct.'.\Cake\Utility\Inflector::camelize($model), [99])
             . '</span>';
           
           print $this->Html->link(

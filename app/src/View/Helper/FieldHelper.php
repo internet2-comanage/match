@@ -29,7 +29,8 @@ declare(strict_types = 1);
 
 namespace App\View\Helper;
 
-use Cake\View\Helper;
+use \Cake\Utility\Inflector;
+use \Cake\View\Helper;
 
 class FieldHelper extends Helper {
   public $helpers = ['Form'];
@@ -59,9 +60,11 @@ class FieldHelper extends Helper {
     $coptions = $options;
     $coptions['label'] = false;
     
+    $label = null;
+    $desc = null;
+    
     if($labelText) {
       $label = $labelText;
-      $desc = null;
     } else {
       // We autogenerate field labels and descriptions from the field name.
       // Fields of the form foo_id map to the singular form of match.ct.foos.
@@ -69,7 +72,6 @@ class FieldHelper extends Helper {
       // if no Model specific key is found.
       
       $label = __("match.fd.".$this->modelName.".".$fieldName);
-      $desc = null;
       $f = null;
       
       if($label == "match.fd.".$this->modelName.".".$fieldName) {
@@ -79,20 +81,22 @@ class FieldHelper extends Helper {
       }
       
       if(preg_match('/^(.*?)_id$/', $fieldName, $f)) {
-        $label = __("match.ct.".\Cake\Utility\Inflector::pluralize($f[1]), [1]);
-      } else {
-        // We try to automagically determine if a description for the field exists by
-        // looking for the corresponding .desc language translation.
-        $desc = __("match.fd.".$this->modelName.".".$fieldName.".desc");
-        
-        if($desc == "match.fd.".$this->modelName.".".$fieldName.".desc") {
-          $desc = __("match.fd.".$fieldName.".desc");
-        }
-        
-        // If the description is the literal key we just generated, there is no description
-        if($desc == "match.fd.".$fieldName.".desc") {
-          $desc = null;
-        }
+        $label = __("match.ct.".Inflector::camelize(Inflector::pluralize($f[1])), [1]);
+      }
+    }
+    
+    if(!preg_match('/^(.*?)_id$/', $fieldName, $f)) {
+      // We try to automagically determine if a description for the field exists by
+      // looking for the corresponding .desc language translation.
+      $desc = __("match.fd.".$this->modelName.".".$fieldName.".desc");
+      
+      if($desc == "match.fd.".$this->modelName.".".$fieldName.".desc") {
+        $desc = __("match.fd.".$fieldName.".desc");
+      }
+      
+      // If the description is the literal key we just generated, there is no description
+      if($desc == "match.fd.".$fieldName.".desc") {
+        $desc = null;
       }
     }
     

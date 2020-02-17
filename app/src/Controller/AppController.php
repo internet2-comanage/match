@@ -252,44 +252,19 @@ class AppController extends Controller {
     // Try to find the requested matchgrid
     $mgid = null;
     
-    if($this->request->is('get')) {
-      // If this action allows unkeyed, asserted primary link IDs, check the query
-      // string (eg: 'add' or 'index' allow matchgrid_id to be passed in), and
-      // possibly dereference it if the primary key is not matchgrid_id.
-      if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))) {
-        if($link['linkattr'] == 'matchgrid_id') {
-          // Simply accept the passed matchgrid ID
-          $mgid = $this->request->getQuery('matchgrid_id');
-        } else {
-          // We already have the primary link object in a viewvar
-          
-          $plObj = $this->viewVars['vv_primary_link_obj'];
-          
-          if(!empty($plObj->matchgrid_id)) {
-            $mgid = $plObj->matchgrid_id;
-          }
-        }
-      } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
-        // Try to map the requested object ID
-        $param = (int)$this->request->getParam('pass.0');
-        
-        if(!empty($param)) {
-          $mgid = $this->$modelsName->calculateMatchgridId($param);
-        }
-      }
-    } elseif($this->request->is('post') || $this->request->is('put')) {
+    // If this action allows unkeyed, asserted primary link IDs, check the query
+    // string (eg: 'add' or 'index' allow matchgrid_id to be passed in), and
+    // possibly dereference it if the primary key is not matchgrid_id.
+    if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))) {
       if($link['linkattr'] == 'matchgrid_id') {
         // Simply accept the passed matchgrid ID
-        if(!empty($this->request->getData('matchgrid_id'))) {
-          $mgid = $this->request->getData('matchgrid_id');
-        } elseif(!empty($this->request->getData($modelName . ".matchgrid_id"))) {
-          $mgid = $this->request->getData($modelName . ".matchgrid_id");
-        } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
-          // Try to map the requested object ID (this is probably a delete, so no attribute in post body)
-          $param = (int)$this->request->getParam('pass.0');
-          
-          if(!empty($param)) {
-            $mgid = $this->$modelsName->calculateMatchgridId($param);
+        if($this->request->is('get')) {
+          $mgid = $this->request->getQuery('matchgrid_id');
+        } elseif($this->request->is('post') || $this->request->is('put')) {
+          if(!empty($this->request->getData('matchgrid_id'))) {
+            $mgid = $this->request->getData('matchgrid_id');
+          } elseif(!empty($this->request->getData($modelName . ".matchgrid_id"))) {
+            $mgid = $this->request->getData($modelName . ".matchgrid_id");
           }
         }
       } else {
@@ -300,6 +275,13 @@ class AppController extends Controller {
         if(!empty($plObj->matchgrid_id)) {
           $mgid = $plObj->matchgrid_id;
         }
+      }
+    } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+      // Try to map the requested object ID
+      $param = (int)$this->request->getParam('pass.0');
+      
+      if(!empty($param)) {
+        $mgid = $this->$modelsName->calculateMatchgridId($param);
       }
     }
     

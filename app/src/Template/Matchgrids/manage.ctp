@@ -38,7 +38,7 @@ declare(strict_types = 1);
   <ul id="matchgrid-management">
     <?php if($vv_permissions['build']): ?>
     <li>
-      <em class="material-icons" aria-hidden="true">check_circle</em>
+      <em class="material-icons" aria-hidden="true">build</em>
       <?= $this->Html->link(__('match.op.build'),
                             ['controller' => 'Matchgrids',
                              'action' => 'build',
@@ -47,6 +47,16 @@ declare(strict_types = 1);
       ?>
     </li>
     <?php endif; // $vv_permissions['build'] ?>
+    <?php if($vv_permissions['display']): ?>
+    <li>
+      <em class="material-icons" aria-hidden="true">list</em>
+      <?= $this->Html->link(__('match.op.display'),
+                            ['controller' => 'MatchgridRecords',
+                             'action' => 'index',
+                             'matchgrid_id' => $vv_cur_mg->id]);
+      ?>
+    </li>
+  <?php endif; // $vv_permissions['display'] ?>
     <?php if($vv_permissions['reconcile']): ?>
     <li>
       <em class="material-icons" aria-hidden="true">check_circle</em>
