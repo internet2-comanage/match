@@ -43,7 +43,7 @@ use \App\Lib\Enum\PermissionEnum;
 <?php else: // vv_matchgrids ?>
 <div id="fpCoList" class="co-grid co-grid-with-header container">
   <div class="co-grid-header row">
-    <div class="col"><?= __('match.ct.matchgrids', [1]) ?></div>
+    <div class="col"><?= __('match.ct.Matchgrids', [1]) ?></div>
     <div class="col"><?= __('match.fd.action') ?></div>
   </div>
   <?php foreach($vv_matchgrids as $id => $name): ?>
