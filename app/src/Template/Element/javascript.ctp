@@ -27,7 +27,7 @@
  */
 ?>
 
-<script type="text/javascript">
+<script>
   $(function() {
     // Establish left-side navigation
     $('#main-menu').metisMenu();
@@ -223,12 +223,6 @@
 
     });
 
-    // Flash Messages
-    <?php
-      print $this->Flash->render('error');
-      print $this->Flash->render('success');
-      print $this->Flash->render('information');
-    ?>
   });
 
   // Define default text for confirm dialog
@@ -237,3 +231,5 @@
   var defaultConfirmTitle = "<?php print __('op.confirm'); ?>";
 
 </script>
+
+<?= $this->Flash->render() ?>

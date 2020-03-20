@@ -129,23 +129,17 @@
 
 			switch (this.options.type) {
 				case 'alert': case 'notification':
-					$('<span class="ui-icon ui-icon-alert noty_icon notbg"></span>').prependTo(this.$message);
 					this.$bar.css({backgroundColor: '#FFF', borderColor: '#CCC', color: '#444'}); break;
 				case 'warning':
-					$('<span class="ui-icon ui-icon-alert noty_icon warbg"></span>').prependTo(this.$message);
 					this.$bar.css({backgroundColor: '#FFEAA8', borderColor: '#FFC237', color: '#826200'});
 					this.$buttons.css({borderTop: '1px solid #FFC237'}); break;
 				case 'error':
-					$('<span class="ui-icon ui-icon-circle-close noty_icon errbg"></span>').prependTo(this.$message);
 					this.$bar.css({backgroundColor: 'red', borderColor: 'darkred', color: '#FFF'});
-					this.$message.css({fontWeight: 'bold'});
 					this.$buttons.css({borderTop: '1px solid darkred'}); break;
 				case 'information':
-					$('<span class="ui-icon ui-icon-info noty_icon infbg"></span>').prependTo(this.$message);
 					this.$bar.css({backgroundColor: '#57B7E2', borderColor: '#0B90C4', color: '#FFF'});
 					this.$buttons.css({borderTop: '1px solid #0B90C4'}); break;
 				case 'success':
-					$('<span class="ui-icon ui-icon-circle-check noty_icon sucbg"></span>').prependTo(this.$message);
 					this.$bar.css({backgroundColor: 'lightgreen', borderColor: '#50C24E', color: 'darkgreen'});
 					this.$buttons.css({borderTop: '1px solid #50C24E'});
 					break;

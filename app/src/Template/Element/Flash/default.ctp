@@ -1,4 +1,6 @@
+
 <?php
+  // Reference examples from Cake 3
   $class = 'message';
   if (!empty($params['class'])) {
     $class .= ' ' . $params['class'];

@@ -297,25 +297,15 @@ body.logged-in #user-menu {
   padding: 1em 0;
 }
 /* NOTICES */
-.noty_text{
-  font-weight: bold;
+.noty_text {
+  letter-spacing: 0.3px;
+  font-size: 14px;
 }
-.noty_icon{
-  display: inline-block !important;
-  position: relative;
-  top: 3px;
-}
-.warbg{
-  background-image: url("../js/jquery/jquery-ui-1.11.4.custom/images-comanage/ui-icons_826262_256x240.png") !important;
-}
-.sucbg{
-  background-image: url("../js/jquery/jquery-ui-1.11.4.custom/images-comanage/ui-icons_006400_256x240.png") !important;
-}
-.errbg{
-  background-image: url("../js/jquery/jquery-ui-1.11.4.custom/images-comanage/ui-icons_ffffff_256x240.png") !important;
-}
-.notbg{
-  background-image: url("../js/jquery/jquery-ui-1.11.4.custom/images-comanage/ui-icons_444444_256x240.png") !important;
+.noty_text .material-icons {
+  font-size: 20px !important;
+  padding: 0;
+  margin: 0 4px 0 -10px;
+  vertical-align: text-bottom;
 }
 /* General icon and box styling */
 .co-info { /* info icon */

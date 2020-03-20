@@ -165,9 +165,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     ]) . "\n"; ?>
     
     <!-- COmanage JavaScript onload scripts -->
-    <?php print $this->element('javascript'); ?>
+    <?= $this->element('javascript'); ?>
     
-    <!-- XXX where does Flash->render go? -->
-    <?= $this->Flash->render() ?>
   </body>
 </html>
