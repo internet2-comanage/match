@@ -69,7 +69,7 @@ class AttributeMappingsController extends StandardController {
   public function isAuthorized(Array $user) {
     $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
     
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $this->mgid);
+    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $this->cur_mg->id);
     
     $p = [
       'add'       => $platformAdmin || $mgAdmin,

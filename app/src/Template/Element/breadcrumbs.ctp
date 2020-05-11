@@ -68,7 +68,7 @@ if($this->request->getRequestTarget(false) != '/') {
       // We currently assume the parent of a primary link is matchgrid, which
       // might or might not always be true in the future.
       $this->Breadcrumbs->add(
-        __('match.ct.'.\Cake\Utility\Inflector::underscore($vv_primary_link_model), [99]),
+        __('match.ct.'.$vv_primary_link_model, [99]),
         ['controller' => \Cake\Utility\Inflector::dasherize($vv_primary_link_model),
          'action'     => 'index',
          'matchgrid_id' => $vv_cur_mg->id]
