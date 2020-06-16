@@ -132,6 +132,10 @@ msgstr "{0,plural,=1{System of Record} other{Systems of Record}}"
 msgid "match.ct.Rules"
 msgstr "{0,plural,=1{Rule} other{Rules}}"
 
+### Actions
+msgid "match.ac.PendingRequests"
+msgstr "{0,plural,=1{Pending Request} other{Pending Requests}}"
+
 ### Enumerations
 msgid "match.en.ConfidenceModeEnum.C"
 msgstr "Canonical"

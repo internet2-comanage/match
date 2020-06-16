@@ -46,8 +46,18 @@ if($this->request->getRequestTarget(false) != '/') {
     ['controller'   => 'matchgrids',
      'action'       => 'select']
   );
-  
-  if(!empty($vv_cur_mg) 
+
+  if($modelsName != 'Matchgrids' && $modelsName != 'Permissions' && $modelsName != 'ApiUsers'
+    || ($modelsName == 'Matchgrids' && ($action == 'reconcile' || $action == 'pending'))) {
+    // Link to matchgrids listing where appropriate
+    $this->Breadcrumbs->add(
+      __('match.ct.Matchgrids', [99]),
+      ['controller'   => 'matchgrids',
+        'action'       => 'index' ]
+    );
+  }
+
+  if(!empty($vv_cur_mg)
      && ($modelsName != 'Matchgrids' || $action != 'manage')) {
     // Link to matchgrid if set
     $this->Breadcrumbs->add(
@@ -57,7 +67,7 @@ if($this->request->getRequestTarget(false) != '/') {
        $vv_cur_mg->id ]
     );
   }
-  
+
   if(!empty($vv_primary_link_obj)
      && !empty($vv_primary_link_model)
      && $vv_primary_link_model != 'Matchgrids') {
@@ -84,9 +94,11 @@ if($this->request->getRequestTarget(false) != '/') {
   }
   
   if($action != 'index'
-     && ($modelsName != 'Matchgrids' && $action != 'pending')) {
+     && !($modelsName == 'Matchgrids' && $action == 'pending')) {
+
     // Default parent is index, to which we might need to append the Primary Link ID
-    
+    $crumbLinkText = 'match.ct.'.$modelsName;
+
     $target = [
       'controller' => Inflector::dasherize($modelsName),
       'action'     => 'index'
@@ -95,9 +107,19 @@ if($this->request->getRequestTarget(false) != '/') {
     if(!empty($vv_primary_link) && !empty($vv_primary_link_obj->id)) {
       $target[$vv_primary_link] = $vv_primary_link_obj->id;
     }
-    
+
+    // Non-index special cases
+    if ($modelsName == 'Matchgrids' && $action == 'reconcile') {
+      $crumbLinkText = 'match.ac.PendingRequests';
+      $target = [
+        'controller' => Inflector::dasherize($modelsName),
+        'action'     => 'pending',
+        $vv_cur_mg->id // will always be set for reconcile
+      ];
+    }
+
     $this->Breadcrumbs->add(
-      __('match.ct.'.$modelsName, [99]),
+      __($crumbLinkText, [99]),
       $target
     );
   }
