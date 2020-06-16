@@ -201,8 +201,8 @@
       }
     });
 
-    // Generic table-row click handling
-    $('tr.linked-row').click(function (e) {
+    // Generic row click handling
+    $('.linked-row').click(function (e) {
        location.href = $(this).find('a.row-link').attr('href');
     });
 

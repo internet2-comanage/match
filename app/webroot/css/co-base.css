@@ -928,6 +928,9 @@ a.desc::before {
   background-color: #e5e5e5 !important;
   font-weight: bold;
 }
+.co-grid .co-row {
+  border-top: 1px solid #eee;
+}
 .co-grid .co-row:nth-child(even) {
   background-color: #f8f8f8;
 }
@@ -992,11 +995,12 @@ tr:nth-child(even) td {
 td.indented {
   border-left: 3em solid #fff;
 }
-tr.linked-row {
-  cursor: pointer;
+.linked-row {
+  cursor: pointer !important;
 }
-tr.linked-row:hover td {
-  background-color: #ffe;
+.linked-row:hover,
+.linked-row:hover td {
+  background-color: #ffd !important;
 }
 .menuitembutton {
   width: 250px;

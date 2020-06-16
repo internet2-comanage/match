@@ -53,7 +53,7 @@ use \App\Lib\Enum\PermissionEnum;
       continue;
     }
   ?>
-  <div class="row co-row">
+  <div class="row co-row linked-row spin">
     <div class="collab-name col">
       <?= filter_var($name, FILTER_SANITIZE_SPECIAL_CHARS); ?>
     </div>
@@ -68,7 +68,7 @@ use \App\Lib\Enum\PermissionEnum;
                                   ['controller' => 'Matchgrids',
                                    'action'     => 'manage',
                                    $id],
-                                  ['class' => 'configurebutton']);
+                                  ['class' => 'configurebutton row-link']);
         }
       ?>
     </div>
