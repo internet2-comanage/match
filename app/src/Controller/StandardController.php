@@ -241,7 +241,20 @@ class StandardController extends AppController {
       // where the link attribute is NULL
       $query = $this->$modelsName->find()->where([$link['linkattr'].' IS' => $this->request->getQuery($link['linkattr'])]);
     } else {
-      $query = $this->$modelsName->find();
+      try {
+        $query = $this->$modelsName->find();
+      }
+      catch(\Cake\Database\Exception $e) {
+        if($modelsName == 'MatchgridRecords' && $e->getCode() == 500) {
+          $this->Flash->error(__('match.er.mg.notfound', [$e->getMessage()]));
+          
+          return $this->redirect([
+            'controller' => 'matchgrids',
+            'action' => 'manage',
+            $this->cur_mg->id
+          ]);
+        }
+      }
     }
     
     $this->set($tableName, $this->Paginator->paginate($query, $this->paginate));

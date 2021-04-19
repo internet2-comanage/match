@@ -68,7 +68,8 @@ class RulesTable extends Table {
       'attributes' => [
         'type' => 'auxiliary',
         'model' => 'Attributes',
-        'find' => 'filterPrimaryLink'
+        'find' => 'filterPrimaryLink',
+        'order' => ['name' => 'ASC']
       ],
       'confidenceModes' => [
         'type' => 'enum',

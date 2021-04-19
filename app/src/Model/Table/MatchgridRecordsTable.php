@@ -49,7 +49,7 @@ class MatchgridRecordsTable extends Table {
     // We allow unkeyed primary link here because a record ID is not by itself
     // sufficient to identify a matchgrid, since each matchgrid gets its own
     // physical table.
-    $this->setAllowUnkeyedPrimaryLink(['edit']);
+    $this->setAllowUnkeyedPrimaryLink(['delete', 'edit']);
     
     $this->setAutoViewVars([
       'sor' => [
