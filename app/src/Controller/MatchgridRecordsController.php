@@ -248,7 +248,7 @@ class MatchgridRecordsController extends StandardController {
             
             Log::write('debug', $sor . "/". $sorid . " Updating Reference ID and attributes for Row ID " . $id);
             
-            $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $reqData['referenceId']);
+            $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $reqData['referenceid']);
           }
         } elseif(!empty($reqData['referenceid']) && empty($obj->referenceid)) {
           // Forced Reconciliation Request
