@@ -81,7 +81,10 @@
       <td class="empty"></td>
       <?php foreach($vv_candidates as $c): ?>
         <th class="reference-ids">
-          <?= (!empty($c['referenceid']) ? '<a href="#" title="' . $c['referenceid'] . '">' . substr($c['referenceid'],0,7) . '</a>...' : __('match.op.new')); ?>
+          <?= 
+            (!empty($c['referenceid']) 
+            ? '<a href="#" title="' . $c['referenceid'] . '">' . substr($c['referenceid'],0,10) . '</a>' . (strlen($c['referenceid']) > 10 ? '...' : '') 
+            : __('match.op.new')); ?>
         </th>
       <?php endforeach; ?>
     </tr>
@@ -90,7 +93,7 @@
       <?php foreach($vv_candidates as $c): ?>
         <th>
           <?=
-            $this->Form->postLink(__('match.op.reconcile.assign'),
+            $this->Form->postLink(__('match.op.reconcile.' . (!empty($c['referenceid']) ? 'assign' : 'generate')),
               ['action' => 'reconcile',
                 $vv_cur_mg->id],
               ['data' => [
@@ -98,8 +101,8 @@
                 // Default value needs to be the literal string "new" and not a localized text string
                 'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
               ],
-                'confirm' => __('match.op.assign.confirm'),
-                'class'   => 'linkbutton']);
+              'confirm' => __('match.op.assign.confirm'),
+              'class'   => 'linkbutton']);
           ?>
         </th>
       <?php endforeach; ?>
