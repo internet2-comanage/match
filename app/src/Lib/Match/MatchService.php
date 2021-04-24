@@ -63,7 +63,9 @@ class MatchService extends PostgresService {
     $referenceId = $this->generateReferenceId();
     Log::write('debug', $sor . "/" . $sorid . " Generated reference ID for request: " . $referenceId);
     
-    $this->insert($sor, $sorid, $attributes, $referenceId);
+    // We use upsert rather than insert because a forced re-match (by blanking
+    // out the referenceId via the UI) will rematch on an existing row.
+    $this->upsert($sor, $sorid, $attributes, $referenceId);
     
     return $referenceId;
   }

@@ -387,7 +387,7 @@ class MatchgridRecordsController extends StandardController {
       if(!empty($refIds[0])) {
         $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, (string)$refIds[0]);
         
-        $this->Flash->sucess(__('match.rs.refid.matched', [(string)$refIds[0]]));
+        $this->Flash->success(__('match.rs.refid.matched', [(string)$refIds[0]]));
       }
     } else {
       // Fuzzy match, we insert the record but do NOT send notification
