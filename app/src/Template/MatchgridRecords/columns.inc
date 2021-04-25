@@ -32,6 +32,9 @@ $forcePrimaryLink = true;
 // Note we don't need to do any special filtering, since MatchgridRecordsController will
 // force the model's table only to the one associated with the matchgrid
 $indexColumns = [
+  'id' => [
+    'type' => 'echo'
+  ],
   'sor' => [
     'type' => 'echo'
   ],

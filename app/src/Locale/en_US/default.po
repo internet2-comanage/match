@@ -345,6 +345,9 @@ msgstr "Confidence Mode"
 msgid "match.fd.description"
 msgstr "Description"
 
+msgid "match.fd.id"
+msgstr "ID"
+
 msgid "match.fd.invalidates"
 msgstr "Invalidates"
 
@@ -537,11 +540,14 @@ msgstr "Reconcile Unresolved Requests"
 msgid "match.op.reconcile.a"
 msgstr "Reconcile Unresolved Requests ({0})"
 
-msgid "match.op.reconcile.request"
-msgstr "Reconcile Unresolved Request {0}/{1}"
-
 msgid "match.op.reconcile.assign"
 msgstr "Assign This Reference ID"
+
+msgid "match.op.reconcile.generate"
+msgstr "Generate New Reference ID"
+
+msgid "match.op.reconcile.request"
+msgstr "Reconcile Unresolved Request {0}/{1}"
 
 msgid "match.op.save"
 msgstr "Save"
