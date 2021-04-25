@@ -276,6 +276,9 @@ msgstr "Match Request {0} already exists for this System of Record ID"
 msgid "match.er.records.sorid"
 msgstr "A System of Record ID is required"
 
+msgid "match.er.records.sorid.diff"
+msgstr "Changing the System of Record ID is not supported"
+
 msgid "match.er.rules.unsuccessful"
 msgstr "No rules successfully completed"
 

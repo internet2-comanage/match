@@ -202,6 +202,16 @@ class MatchgridRecordsController extends StandardController {
           throw new \InvalidArgumentException(__('match.er.records.sorid'));
         }
         
+        if($sorid != $obj->sorid) {
+          // As a sanity check, we don't permit the SORID to be changed, since
+          // MatchService does not behave consistently at the moment. (Upsert
+          // can't tell the row changed since we don't pass it the row ID, so it
+          // may create a duplicate row.) This should ultimately get fixed as
+          // part of CO-2138.
+          
+          throw new \InvalidArgumentException(__('match.er.records.sorid.diff'));
+        }
+        
         unset($reqData['sor']);
         unset($reqData['sorid']);
         unset($reqData['matchgrid_id']);
@@ -212,9 +222,8 @@ class MatchgridRecordsController extends StandardController {
         $MatchService->setConfig($this->cur_mg->id);
         
         // Unlike add (which verifies no entries for sor+sorid), we don't sanity
-        // check on edit. Basically, we assume the Matchgrid Admin knows what they're
-        // doing, and if they have a use case for changing the SOR of a matchgrid
-        // entry, then let them do it.
+        // check on edit. Basically, we assume the Matchgrid Admin knows what
+        // they're doing.
         
         // Instantiate the AttributeManager
         $AttributeManager = new AttributeManager();
