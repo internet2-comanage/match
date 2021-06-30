@@ -114,6 +114,56 @@ class ResultManager {
   }
   
   /**
+   * Filter Metadata attributes in preparation for the generation of a Match Result.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  array  $parsed      Record attributes
+   * @param  string $referenceId Reference ID, if known
+   * @return array               Attributes parsed into 'meta' and 'sorAttributes'
+   */
+  
+  protected function filterMetadata($parsed, $referenceId=null) {
+    $ret = array();
+    
+    if($referenceId) {
+      $ret['meta']['referenceId'] = $referenceId;
+    }
+    
+    foreach(array_keys($parsed) as $attr) {
+      switch($attr) {
+        case 'matchRequest':
+          // Force to a string as per the spec (internally we use an int)
+          $ret['meta'][$attr] = (string)$parsed[$attr];
+          break;
+        case 'request_time':
+        case 'resolution_time':
+          // Timestamps, format and inflect name
+          $ret['meta'][\Cake\Utility\Inflector::variable($attr)] = strftime("%FT%TZ",
+                                                                            strtotime($parsed[$attr]));
+          break;
+        case 'sor':
+          $ret['meta']['sorLabel'] = $parsed[$attr];
+          break;
+        default:
+          // Any other attribute is not metadata, so just copy to sorAttributes
+          $ret['sorAttributes'][$attr] = $parsed[$attr];
+          break;
+      }
+    }
+    
+    // If an SOR ID is present in an Identifier, copy it to the metadata
+    // (but leave the original where it was).
+    
+    $sorId = \Cake\Utility\Hash::extract($parsed, "identifiers.{n}[type=sor].identifier");
+    
+    if(!empty($sorId)) {
+      $ret['meta']['sorId'] = $sorId[0];
+    }
+    
+    return $ret;
+  }
+  
+  /**
    * Get the Confidence Mode for this set of results.
    * 
    * @since  COmanage Match v1.0.0
@@ -159,7 +209,10 @@ class ResultManager {
     
     foreach($this->results as $referenceId => $sorRow) {
       // Note $candidate is not used by mode=pending
-      $candidate = ['referenceId' => $referenceId];
+      $candidate = [
+        'referenceId' => $referenceId,
+        'sorRecords' => []
+      ];
       
       foreach($sorRow as $rowId => $attrs) {
         $parsed = ['matchRequest' => $rowId];
@@ -205,50 +258,17 @@ class ResultManager {
         
         if($mode == 'current') {
           // There should only be one entry, so return it directly
-          $candidate['sorAttributes'] = $parsed;
-          
-          // Bump up request and resolution times
-          $candidate['requestTime'] = strftime("%FT%TZ",
-                                               strtotime($candidate['sorAttributes']['request_time']));
-          
-          unset($candidate['sorAttributes']['request_time']);
-          
-          if(!empty($candidate['sorAttributes']['resolution_time'])) {
-            $candidate['resolutionTime'] = strftime("%FT%TZ",
-                                                    strtotime($candidate['sorAttributes']['resolution_time']));
-          }
-          unset($candidate['sorAttributes']['resolution_time']);
-          
-          return $candidate;
+          return $this->filterMetadata($parsed, $referenceId);
         } elseif($mode == 'pending') {
-          $ret[$rowId] = ['attributes' => $parsed];
-          
-          // Bump up request and resolution times
-          $ret[$rowId]['requestTime'] = strftime("%FT%TZ", strtotime($parsed['request_time']));
-          
-          unset($ret[$rowId]['attributes']['request_time']);
-          
-          if(!empty($parsed['resolution_time'])) {
-            $ret[$rowId]['resolutionTime'] = strftime("%FT%TZ", strtotime($parsed['resolution_time']));
-          }
-          unset($ret[$rowId]['attributes']['resolution_time']);
-          
-          if(!empty($referenceId)) {
-            $ret[$rowId]['referenceId'] = $referenceId;
-          }
+          $ret[$rowId] = $this->filterMetadata($parsed, $referenceId);
         } else {
-          // Bump up request time, there shouldn't be a resolution_time for
-          // pending requests
-          $candidate['requestTime'] = strftime("%FT%TZ",
-                                               strtotime($parsed['request_time']));
-          
-          unset($parsed['request_time']);
-          unset($parsed['resolution_time']);
-          
-          $candidate['attributes'][] = $parsed;
-          
-          $ret[] = $candidate;
+          // Search Reference ID
+          $candidate['sorRecords'][] = $this->filterMetadata($parsed, $referenceId);
         }
+      }
+      
+      if($mode != 'pending') {
+        $ret[] = $candidate;
       }
     }
     

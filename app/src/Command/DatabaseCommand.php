@@ -20,7 +20,7 @@
  * limitations under the License.
  * 
  * @link          http://www.internet2.edu/comanage COmanage Project
- * @package       match
+ * @package       common
  * @since         COmanage Common v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
@@ -54,7 +54,7 @@ class DatabaseCommand extends Command {
    * @return ConsoleOptionParser         ConsoleOptionParser
    */
   
-  protected function buildOptionParser(ConsoleOptionParser $parser) {
+  protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser {
     $parser->addOption('not', [
       'short' => 'n',
       'boolean' => true,
@@ -67,7 +67,7 @@ class DatabaseCommand extends Command {
   /**
    * Execute the Database Command.
    *
-   * @since  COmanage Match v1.0.0, COmanage Registry v5.0.0
+   * @since  COmanage Match v1.0.0, COmanage Registry v6.0.0
    * @param  Arguments $args Command Arguments
    * @param  ConsoleIo $io   Console IO
    * @throws RuntimeException
@@ -92,6 +92,8 @@ class DatabaseCommand extends Command {
     if(!is_readable($schemaFile)) {
       throw new \RuntimeException(__($COmponent.'.er.file', [$schemaFile]));
     }
+    
+    $io->out(__($COmponent.'.cmd.db.schema', [$schemaFile]));
     
     $json = file_get_contents($schemaFile);
     
@@ -231,8 +233,8 @@ class DatabaseCommand extends Command {
 
     try {
       // We manually call compare so we can get the SchemaDiff object. We need
-      // this for toSaveSql(), which won't drop undocumented tables (like the
-      // matchgrids, which are dynamically created and so won't be in the
+      // this for toSaveSql(), which we use to avoid dropping undocumented tables
+      // (like the matchgrids, which are dynamically created and so won't be in the
       // schema file).
 //      $diffSql = $curSchema->getMigrateToSql($schema, $conn->getDatabasePlatform());
       $comparator = new Comparator();
@@ -245,12 +247,13 @@ class DatabaseCommand extends Command {
       // needs to be fixed.
       
       foreach($diffSql as $sql) {
+        // XXX At some point do this only if $verbose
         $io->out($sql);
         
         if($cfg['driver'] == 'Cake\Database\Driver\Postgres'
            && preg_match("/^DROP SEQUENCE [a-z]*_id_seq/", $sql)) {
           // Remove the DROP SEQUENCE statements in $fromSql because they're Postgres automagic
-          // being misinterpretted. (Note toSaveSql might mask this now.)
+          // being misinterpreted. (Note toSaveSql might mask this now.)
           // XXX Maybe debug and file a PR to not emit DROP SEQUENCE on PG for autoincrementesque fields?
           $io->out("Skipping sequence drop");
         } else {
@@ -262,7 +265,9 @@ class DatabaseCommand extends Command {
       }
       
       if(!$doSQL) {
-        $io->out('** SQL NOT EXECUTED **');
+        $io->out(__($COmponent.'.cmd.db.noop'));
+      } else {
+        $io->out(__($COmponent.'.cmd.db.ok'));
       }
     }
     catch(\Exception $e) {

@@ -136,7 +136,9 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  id=?";
     
-    $row = $this->dbc->GetRow($sql, [$id]);
+    $stmt = $this->dbc->Prepare($sql);
+    
+    $row = $this->dbc->GetRow($stmt, [$id]);
     
     if($row === false) {
       throw new \RuntimeException($this->dbc->errorMsg());
@@ -301,7 +303,9 @@ class MatchService extends PostgresService {
             WHERE  sor=?
             AND    sorid=?";
     
-    $attrs = $this->dbc->GetRow($sql, [$sor, $sorid]);
+    $stmt = $this->dbc->Prepare($sql);
+    
+    $attrs = $this->dbc->GetRow($stmt, [$sor, $sorid]);
     
     if($attrs === false) {
       throw new \RuntimeException($this->dbc->errorMsg());
@@ -326,7 +330,9 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  sor=?";
     
-    $sorids = $this->dbc->GetCol($sql, [$sor]);
+    $stmt = $this->dbc->Prepare($sql);
+    
+    $sorids = $this->dbc->GetCol($stmt, [$sor]);
     
     if($sorids === false) {
       throw new \RuntimeException($this->dbc->errorMsg());
@@ -446,8 +452,10 @@ class MatchService extends PostgresService {
             AND    sorid=?
             RETURNING id"; // Postgres SQL Extension
     
+    $stmt = $this->dbc->Prepare($sql);
+    
     // This should only ever match zero or one rows
-    $ret = $this->dbc->GetOne($sql, [$sor, $sorid]);
+    $ret = $this->dbc->GetOne($stmt, [$sor, $sorid]);
     
     if($ret === false) {
       throw new \RuntimeException($this->dbc->errorMsg());

@@ -81,6 +81,7 @@ class TierApiController extends AppController {
       // This is actually a Search Only request via GET, but routes.php doesn't
       // quite want to send the request to search(). Regardless, we don't
       // (currently) support search over GET, so throw an error.
+      // And as of API v1.0.0, search over GET has been removed.
       
       throw new \Cake\Http\Exception\MethodNotAllowedException("GET not supported for Search Only, use POST instead");
     }
@@ -455,7 +456,7 @@ class TierApiController extends AppController {
   }
   
   /**
-   * Handle an API Match Request request, ie: GET /v1/matchRequest/id
+   * Handle an API Match Request request, ie: GET /v1/matchRequests/id
    *
    * @since  COmanage Match v1.0.0
    * @param  MatchService $MatchService Match Service
@@ -474,7 +475,7 @@ class TierApiController extends AppController {
     // Parse the original request
     $origReq = $results->getResultsForJson('current');
 
-    if(!empty($origReq['referenceId'])) {
+    if(!empty($origReq['meta']['referenceId'])) {
       // This is a resolved request, so handle it a bit differently
       $this->statusCode = 200;
       $this->result = $origReq;
@@ -487,16 +488,11 @@ class TierApiController extends AppController {
     // the moment we don't try to catch that.
     $this->statusCode = 300;
     
-    // Extract the SOR and SORID
-    $sor = $origReq['sorAttributes']['sor'];
-    $sorid = null;
+    $this->result['matchRequest'] = $this->request->getParam('id');
     
-    foreach($origReq['sorAttributes']['identifiers'] as $id) {
-      if($id['type'] == 'sor') {
-        $sorid = $id['identifier'];
-        break;
-      }
-    }
+    // Extract the SOR and SORID
+    $sor = $origReq['meta']['sorLabel'];
+    $sorid = $origReq['meta']['sorId'];
     
     // Use AttributeManager to parse the current record back into database format for searching
     $AttributeManager = new \App\Lib\Match\AttributeManager();
