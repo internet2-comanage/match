@@ -32,6 +32,9 @@ namespace App\Controller;
 use InvalidArgumentException;
 
 class StandardController extends AppController {
+  // Pagination defaults should be set in each controller
+  public $pagination = [];
+  
   /**
    * Handle an add action for a Standard object.
    *
@@ -223,8 +226,10 @@ class StandardController extends AppController {
   public function index() {
     // $this->name = Models
     $modelsName = $this->name;
+    // $table = the actual table object
+    $table = $this->$modelsName;
     // $tableName = models
-    $tableName = $this->$modelsName->getTable();
+    $tableName = $table->getTable();
 
     $query = null;
     
@@ -239,10 +244,10 @@ class StandardController extends AppController {
     if(!empty($link['linkattr']) && $modelsName != 'MatchgridRecords') {
       // If a link attribute is defined but no value is provided, then query
       // where the link attribute is NULL
-      $query = $this->$modelsName->find()->where([$link['linkattr'].' IS' => $this->request->getQuery($link['linkattr'])]);
+      $query = $table->find()->where([$link['linkattr'].' IS' => $this->request->getQuery($link['linkattr'])]);
     } else {
       try {
-        $query = $this->$modelsName->find();
+        $query = $table->find();
       }
       catch(\Cake\Database\Exception $e) {
         if($modelsName == 'MatchgridRecords' && $e->getCode() == 500) {
@@ -257,7 +262,17 @@ class StandardController extends AppController {
       }
     }
     
-    $this->set($tableName, $this->Paginator->paginate($query, $this->paginate));
+    // QueryModificationTrait
+    if(method_exists($table, "getIndexContains")
+       && $table->getIndexContains()) {
+      $query->contain($table->getIndexContains());
+    }
+
+    // The Cake documents describe $this->paginate (which worked in Cake 2),
+    // but it doesn't seem to work in Cake 3/4. So we just use $this->pagination
+    // ourselves here.
+    
+    $this->set($tableName, $this->Paginator->paginate($query, $this->pagination));
     $this->set('vv_tablename', $tableName);
     $this->set('vv_modelname', $modelsName);
     
@@ -333,9 +348,16 @@ class StandardController extends AppController {
 // XXX also need to check getData()?
                   
                   if($v) {
-                    $query = $query->find($avv['find'], [$linkFilter => $v]);
+                    $query = $query->where([$linkFilter => $v]);
                   }
                 }
+              } elseif($avv['find'] == 'filterMatchgrid') {
+                // In many/most cases, filterPrimaryLink is also filterMatchgrid,
+                // but for indirect models this will force the filter to be on
+                // the matchgrid instead of the primary link
+                
+                // For now we only support direct relations to matchgrid
+                $query->where(['matchgrid_id' => $this->cur_mg->id]);
               } else {
                 // Use the specified finder, if configured
                 $query = $query->find($avv['find']);

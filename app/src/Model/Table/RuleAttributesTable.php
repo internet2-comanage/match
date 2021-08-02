@@ -35,6 +35,11 @@ use Cake\Validation\Validator;
 use \App\Lib\Enum\SearchTypeEnum;
 
 class RuleAttributesTable extends Table {
+  use \App\Lib\Traits\AutoViewVarsTrait;
+  use \App\Lib\Traits\MatchgridLinkTrait;
+  use \App\Lib\Traits\PrimaryLinkTrait;
+  use \App\Lib\Traits\QueryModificationTrait;
+  
   /**
    * Perform Cake Model initialization.
    *
@@ -47,7 +52,36 @@ class RuleAttributesTable extends Table {
     
     // Define associations
     $this->belongsTo('Attributes');
+    
+    $this->belongsTo('CrosscheckAttributes', ['className' => 'Attributes'])
+         ->setForeignKey('crosscheck_attribute_id')
+         ->setProperty('crosscheck_attribute');
+    
     $this->belongsTo('Rules');
+    
+    $this->setDisplayField('id');
+
+    $this->setPrimaryLink('rule_id');
+    $this->setRequiresMatchgrid(true);
+    
+    $this->setIndexContains(['Attributes']);
+
+    $this->setAutoViewVars([
+      'attributes' => [
+        'type' => 'select',
+        'model' => 'Attributes',
+        'find'  => 'filterMatchgrid'
+      ],
+      'crosscheckAttributes' => [
+        'type' => 'select',
+        'model' => 'Attributes',
+        'find'  => 'filterMatchgrid'
+      ],
+      'searchTypes' => [
+        'type' => 'enum',
+        'class' => 'SearchTypeEnum'
+      ]
+    ]);
   }
 
   /**
@@ -74,6 +108,13 @@ class RuleAttributesTable extends Table {
     $validator->notEmpty('attribute_id');
     
     $validator->add(
+      'crosscheck_attribute_id',
+      'content',
+      [ 'rule' => 'isInteger' ]
+    );
+    $validator->allowEmpty('crosscheck_attribute_id');
+    
+    $validator->add(
       'search_type',
       'content',
       [ 'rule' => [ 'inList', [
@@ -85,6 +126,13 @@ class RuleAttributesTable extends Table {
       ] ] ]
     );
     $validator->notEmpty('search_type');
+    
+    $validator->add(
+      'required',
+      'toggle',
+      [ 'rule' => [ 'boolean' ] ]
+    );
+    $validator->notEmpty('required');
     
     return $validator; 
   }

@@ -72,7 +72,7 @@ if(!empty($vv_primary_link)) {
   }
 }
 
-print $this->Field->startControlSet($this->name, $action, ($action == 'add' || $action == 'edit'));
+print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'));
 
 include(APP . "Template/" . $modelsName . "/fields.inc");
 

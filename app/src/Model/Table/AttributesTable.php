@@ -52,9 +52,11 @@ class AttributesTable extends Table {
     $this->belongsTo('AttributeGroups');
     $this->belongsTo('AttributeMaps');
     $this->belongsTo('Matchgrids');
-    //$this->belongsToMany('Rules', ['through' => 'RuleAttributes']);
     $this->hasMany('RuleAttributes')
          ->setDependent(true);
+    $this->hasMany('CrosscheckAttributes', ['className' => 'RuleAttributes'])
+     ->setForeignKey('crosscheck_attribute_id')
+     ->setProperty('crosscheck_attribute');
     
     $this->setDisplayField('name');
     
@@ -156,13 +158,6 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'boolean' ] ]
     );
     $validator->notEmpty('null_equivalents');
-
-    $validator->add(
-      'required',
-      'toggle',
-      [ 'rule' => [ 'boolean' ] ]
-    );
-    $validator->notEmpty('required');
     
     $validator->add(
       'search_distance',

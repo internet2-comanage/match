@@ -517,11 +517,17 @@ class MatchService extends PostgresService {
     Log::write('debug', $sor . "/" . $sorid . " Searching with confidence mode " . $mode);
     
     foreach($this->mgConfig->$ruleObjs as $rule) {
-      $sql = "SELECT *
-              FROM   " . $this->mgTable . "
-              WHERE  referenceid IS NOT NULL";  // Don't match pending requests
+      // We generate SQL fragments for each rule attribute, then we OR together
+      // any SQL fragments for the same attribute (eg: if Crosscheck is in use,
+      // we want any one of them to succeed) and then AND together the SQL
+      // fragment across attributes (any attributes specified must match).
       
-      $vals = [];
+      // Each of 'sql' and 'vals' will hold an array of arrays, keyed on the
+      // attribute id
+      $attrSql = [
+        'sql' => [],
+        'vals' => []
+      ];
       
       foreach($rule->rule_attributes as $ruleattr) {
         if($ruleattr->search_type == SearchTypeEnum::Skip) {
@@ -532,29 +538,35 @@ class MatchService extends PostgresService {
         $val = $attributes->getValueByAttribute($ruleattr->attribute);
         
         if(!$val) {
-          if($ruleattr->attribute->required) {
-            Log::write('debug', $sor . "/" . $sorid . " No value found for required attribute " . $ruleattr->attribute->name . " skipping rule " . $rule->name);
+          if($ruleattr->required) {
+            Log::write('debug', $sor . "/" . $sorid . " No value found for required attribute " . $ruleattr->attribute->name . ", skipping rule " . $rule->name);
             continue 2;
           }
           
-          Log::write('debug', $sor . "/" . $sorid . " No value found for attribute " . $ruleattr->attribute->name . " skipping");
+          Log::write('debug', $sor . "/" . $sorid . " No value found for optional attribute " . $ruleattr->attribute->name . ", ignoring it");
           continue;
         }
         
-        $andclause = "";
+        // From here, we use the Crosscheck Attribute if it is specified instead
+        // of the original Attribute. In other words, Crosscheck allows a single
+        // attribute from the API message to map to multiple database columns.
+        
+        $attribute = $ruleattr->crosscheck_attribute ?: $ruleattr->attribute;
+        
+        $attrclause = "";
         $colclause = "";
         
         // The column name
-        $colclause = $ruleattr->attribute->name;
+        $colclause = $attribute->name;
         
         // If the attribute is case insensitive, we insert LOWER clauses
-        if(!$ruleattr->attribute->case_sensitive) {
+        if(!$attribute->case_sensitive) {
           $colclause = "LOWER(" . $colclause . ")";
           $val = strtolower($val);
         }
         
         // If the attribute is alphanumeric only, we strip out non-alphanumeric characters
-        if($ruleattr->attribute->alphanumeric) {
+        if($attribute->alphanumeric) {
           $colclause = "REGEXP_REPLACE(" . $colclause . ", '[^A-Za-z0-9]', '', 'g')";
           $val = preg_replace('/[^A-Za-z0-9]/', '', $val);
         }
@@ -565,56 +577,80 @@ class MatchService extends PostgresService {
   //     how we handle all this
         switch($ruleattr->search_type) {
           case SearchTypeEnum::Distance:
-            $maxdistance = (int)($ruleattr->attribute->search_distance)+1;
-            $andclause = "LEVENSHTEIN_LESS_EQUAL("
-                       . $colclause 
-                       . ",?,"
-                       . $ruleattr->attribute->search_distance
-                       . ") < "
-                       . $maxdistance;
+            $maxdistance = (int)($attribute->search_distance)+1;
+            $attrclause = "LEVENSHTEIN_LESS_EQUAL("
+                        . $colclause 
+                        . ",?,"
+                        . $attribute->search_distance
+                        . ") < "
+                        . $maxdistance;
             break;
           case SearchTypeEnum::Exact:
-            $andclause = $colclause . "=?";
+            $attrclause = $colclause . "=?";
             break;
           case SearchTypeEnum::Mapping:
-            $qclause = (!$ruleattr->attribute->case_sensitive ? "LOWER(query)" : "query");
-            $andclause = "(" . $colclause . "
+            $qclause = (!$attribute->case_sensitive ? "LOWER(query)" : "query");
+            $attrclause = "(" . $colclause . "
                           IN (SELECT value
                               FROM attribute_mappings
-                              WHERE attribute_map_id=" . $ruleattr->attribute->attribute_map_id ."
+                              WHERE attribute_map_id=" . $attribute->attribute_map_id ."
                               AND " . $qclause . "=?)
                           OR " . $colclause . "=?)";
             // We need two copies of $val in the param list
-            $vals[] = (!$ruleattr->attribute->case_sensitive ? strtolower($val) : $val);
+            $attrSql['vals'][$ruleattr->attribute->id][] = (!$attribute->case_sensitive ? strtolower($val) : $val);
             break;
           case SearchTypeEnum::Substring:
-            $andclause = "SUBSTRING("
-                       . $colclause
-                       . " FROM "
-                       . $ruleattr->attribute->search_substr_from
-                       . " FOR "
-                       . $ruleattr->attribute->search_substr_for
-                       . ") = SUBSTRING(? FROM "
-                       . $ruleattr->attribute->search_substr_from
-                       . " FOR "
-                       . $ruleattr->attribute->search_substr_for
-                       . ")";
+            $attrclause = "SUBSTRING("
+                        . $colclause
+                        . " FROM "
+                        . $attribute->search_substr_from
+                        . " FOR "
+                        . $attribute->search_substr_for
+                        . ") = SUBSTRING(? FROM "
+                        . $attribute->search_substr_from
+                        . " FOR "
+                        . $attribute->search_substr_for
+                        . ")";
             break;
           default:
             throw new LogicException(__('match.er.search_type', [$ruleattr->search_type]));
             break;
         }
         
-        $sql .= " AND " . $andclause;
-        $vals[] = $val;
+        // Note here we revert to using the original Attribute ID, since if
+        // multiple configurations are specified for it we want to OR them together
+        $attrSql['sql'][$ruleattr->attribute->id][] = $attrclause;
+        $attrSql['vals'][$ruleattr->attribute->id][] = $val;
       }
       
-      if(count($vals) == 0) {
+      if(empty($attrSql['vals'])) {
         // We need at least one attribute to search on. If we didn't process
         // any in the request, complain.
         
         Log::write('debug', $sor . "/" . $sorid . " No searchable attributes found in request, skipping rule " . $rule->name);
         continue;
+      }
+      
+      // Start building the actual SQL
+      
+      $sql = "SELECT *
+              FROM   " . $this->mgTable . "
+              WHERE  referenceid IS NOT NULL";  // Don't match pending requests
+      
+      $vals = [];
+      
+      foreach(array_keys($attrSql['sql']) as $attrId) {
+        if(count($attrSql['sql'][$attrId]) > 1) {
+          // We OR together all of the clauses
+          
+          $sql .= " AND (" . implode(" OR ", $attrSql['sql'][$attrId]) . ")"; 
+        } else {
+          // We simply append the clause
+          
+          $sql .= " AND " . $attrSql['sql'][$attrId][0];
+        }
+        
+        $vals = array_merge($vals, $attrSql['vals'][$attrId]);
       }
       
 LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
@@ -720,7 +756,10 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
                                             'CanonicalRules' => [
                                               // We already pull attributes above, but this makes it
                                               // easier to access them in search()
-                                              'RuleAttributes' => ['Attributes' => 'AttributeGroups'],
+                                              'RuleAttributes' => [
+                                                'Attributes' => 'AttributeGroups',
+                                                'CrosscheckAttributes' => 'AttributeGroups'
+                                              ],
                                               'sort' => ['CanonicalRules.ordr' => 'ASC']
                                             ],
                                             'PotentialRules' => [

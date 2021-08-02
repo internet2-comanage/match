@@ -19,7 +19,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
@@ -29,6 +29,7 @@ declare(strict_types = 1);
 
 namespace App\View\Helper;
 
+use \Cake\Utility\Hash;
 use \Cake\Utility\Inflector;
 use \Cake\View\Helper;
 
@@ -41,22 +42,27 @@ class FieldHelper extends Helper {
   // Our current modelname
   protected $modelName = null;
   
+  // The model object, as provided by StandardController
+  protected $viewObj = null;
+  
   /**
    * Emit a form control.
    *
    * @since  COmanage Match v1.0.0
-   * @param  string  $fieldName Form field
-   * @param  array   $options   FormHelper control options
-   * @param  boolean $required  True if this attribute is required
-   * @param  string  $labelText Label text (fieldName language key used by default)
-   * @param  string  $default   Default value for field
+   * @param  string  $fieldName     Form field
+   * @param  array   $options       FormHelper control options
+   * @param  boolean $required      True if this attribute is required
+   * @param  string  $labelText     Label text (fieldName language key used by default)
+   * @param  string  $default       Default value for field
+   * @param  array   $childControls HTML for child controls to render within this control
    * @return string  HTML for control
    */
   
   public function control(string $fieldName,
                           array  $options=[],
                           bool   $required=true,
-                          string $labelText=null) {
+                          string $labelText=null,
+                          array  $childControls=[]) {
     $coptions = $options;
     $coptions['label'] = false;
     
@@ -100,6 +106,20 @@ class FieldHelper extends Helper {
       }
     }
     
+    $children = '';
+    
+    if(!empty($childControls)) {
+      // Embed the child control HTML into the appropriate div
+      
+      $children = '<ul class="field-children">';
+      
+      foreach($childControls as $chtml) {
+        $children .= $chtml;
+      }
+      
+      $children .= "</ul>";
+    }
+    
     return '<li>
       <div class="field-name">
         <div class="field-title">
@@ -112,6 +132,7 @@ class FieldHelper extends Helper {
       </div>
       <div class="field-info">
         ' . $this->Form->control($fieldName, $coptions) . '
+        ' . $children . '
       </div>
     </li>
     ';
@@ -153,13 +174,15 @@ class FieldHelper extends Helper {
    * Start a set of form controls.
    *
    * @since  COmanage Match v1.0.0
-   * @param  String $modelName Model name for form
-   * @param  String $action    Current action
-   * @param  String $editable  True if controls are read/write, false for read only
-   * @return String
+   * @param  object $viewObj   View object as provided by StandardController
+   * @param  string $modelName Model name for form
+   * @param  string $action    Current action
+   * @param  string $editable  True if controls are read/write, false for read only
+   * @return string
    */
   
-  public function startControlSet($modelName, $action, $editable=true) {
+  public function startControlSet($viewObj, $modelName, $action, $editable=true) {
+    $this->viewObj = $viewObj;
     $this->editable = $editable;
     $this->modelName = $modelName;
     

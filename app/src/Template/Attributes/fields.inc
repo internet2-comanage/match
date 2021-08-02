@@ -38,7 +38,6 @@ if($action == 'add' || $action == 'edit') {
 // CO-1762
 //  print $this->Field->control('invalidates', [], false);
   print $this->Field->control('null_equivalents', [], false);
-  print $this->Field->control('required', [], false);
   
   print $this->Field->control('search_distance', [], false);
   print $this->Field->control('search_exact', [], false);

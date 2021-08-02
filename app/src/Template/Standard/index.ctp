@@ -42,8 +42,8 @@ $modelsName = $this->name;
 // $tablefk = model_id
 $tableFK = Inflector::singularize($vv_tablename) . "_id";
 
-// Our default link action is edit, unless the model config overrides it
-$primaryAction = 'edit';
+// Our default link actions, in order of preference, unless the column config overrides it
+$linkActions = ['edit', 'view'];
 
 // Read the index configuration ($indexColumns) for this model
 include(APP . "Template/" . $modelsName . "/columns.inc");
@@ -141,7 +141,11 @@ function _column_key($modelsName, $c, $tz=null) {
         $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
         
         if(isset($cfg['sortable']) && $cfg['sortable']) {
-          print $this->Paginator->sort($col, $label);
+          if(is_string($cfg['sortable'])) {
+            print $this->Paginator->sort($cfg['sortable'], $label);
+          } else {
+            print $this->Paginator->sort($col, $label);
+          }
         } else {
           print $label;
         }
@@ -201,13 +205,39 @@ function _column_key($modelsName, $c, $tz=null) {
               }
               break;
             case 'link':
-              print $this->Html->link($entity->$col, array_merge(['action' => $primaryAction], $linkArgs));
-              break;
             case 'echo':
             default:
-              // Just echo the value
-              print $entity->$col;
+              // By default our label is the column value, but it might be overridden
+              $label = $entity->$col;
+              
+              if(!empty($cfg['model']) && !empty($cfg['field'])) {
+                $m = $cfg['model'];
+                $f = $cfg['field'];
+
+                if(!empty($entity->$m->$f)) {
+                  $label = $entity->$m->$f;
+                }
+              }
+
+              $linked = false;
+
+              if($cfg['type'] == 'link') {
+                foreach($linkActions as $a) {
+                  // Does this user have permission for this action?
+                  if($vv_permissions[$a]) {
+                    print $this->Html->link($label, ['action' => $a, $entity->id]);
+                    $linked = true;
+                    break 2;
+                  }
+                }
+              }
+
+              if(!$linked) {
+                // Just echo the value
+                print $label;
+              }
               break;
+  // XXX dates can be rendered as eg $entity->created->format(DATE_RFC850);
           }
         ?>
       </td>

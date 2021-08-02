@@ -135,6 +135,9 @@ msgstr "{0,plural,=1{System of Record} other{Systems of Record}}"
 msgid "match.ct.Rules"
 msgstr "{0,plural,=1{Rule} other{Rules}}"
 
+msgid "match.ct.RuleAttributes"
+msgstr "{0,plural,=1{Rule Attribute} other{Rule Attributes}}"
+
 ### Actions
 msgid "match.ac.PendingRequests"
 msgstr "{0,plural,=1{Pending Request} other{Pending Requests}}"
@@ -339,6 +342,9 @@ msgstr "Value must be a valid SQL identifier, as it will be used to construct th
 msgid "match.fd.MatchgridRecords.referenceid.desc"
 msgstr "Manually assigning a Reference Identifier is not recommended, except when forcing a match to an existing Matchgrid entry. For more information, see <a href=\"https://spaces.at.internet2.edu/display/COmanage/Manually+Viewing+and+Editing+Matchgrid+Records\">the documentation</a>."
 
+msgid "match.fd.RuleAttributes.crosscheck_attribute_id"
+msgstr "Crosscheck Attribute"
+
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
 
@@ -429,8 +435,8 @@ msgstr "Search Substring From"
 msgid "match.fd.search_substr_for"
 msgstr "Search Substring For"
 
-msgid "match.fd.search_types"
-msgstr "Search Types"
+msgid "match.fd.search_type"
+msgstr "Search Type"
 
 msgid "match.fd.select"
 msgstr "(Please select a value)"

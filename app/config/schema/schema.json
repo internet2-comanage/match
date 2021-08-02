@@ -142,7 +142,6 @@
         "case_sensitive": { "type": "boolean" },
         "invalidates": { "type": "boolean" },
         "null_equivalents": { "type": "boolean" },
-        "required": { "type": "boolean" },
         "search_distance": { "type": "integer" },
         "search_exact": { "type": "boolean" },
         "search_substr_from": { "type": "integer" },
@@ -183,7 +182,9 @@
         "id": {},
         "rule_id": { "type": "integer", "foreignkey": { "table": "rules", "column": "id" } },
         "attribute_id": { "type": "integer", "foreignkey": { "table": "attributes", "column": "id" } },
-        "search_type": { "type": "string", "size": 2 }
+        "crosscheck_attribute_id": { "type": "integer", "foreignkey": { "table": "attributes", "column": "id" } },
+        "search_type": { "type": "string", "size": 2 },
+        "required": { "type": "boolean" }
       },
       "indexes": {
         "rule_attributes_i1": {
@@ -192,6 +193,10 @@
         "rule_attributes_i2": {
           "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
           "columns": [ "attribute_id" ]
+        },
+        "rule_attributes_i3": {
+          "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
+          "columns": [ "crosscheck_attribute_id" ]
         }
       },
       "changelog": false

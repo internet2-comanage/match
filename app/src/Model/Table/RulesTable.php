@@ -74,10 +74,6 @@ class RulesTable extends Table {
       'confidenceModes' => [
         'type' => 'enum',
         'class' => 'ConfidenceModeEnum'
-      ],
-      'searchTypes' => [
-        'type' => 'enum',
-        'class' => 'SearchTypeEnum'
       ]
     ]);
   }
