@@ -543,8 +543,10 @@ class MatchService extends PostgresService {
             continue 2;
           }
           
-          Log::write('debug', $sor . "/" . $sorid . " No value found for optional attribute " . $ruleattr->attribute->name . ", ignoring it");
-          continue;
+          if(!$ruleattr->match_empty) {
+            Log::write('debug', $sor . "/" . $sorid . " No value found for optional attribute " . $ruleattr->attribute->name . ", ignoring it");
+            continue;
+          }
         }
         
         // From here, we use the Crosscheck Attribute if it is specified instead
@@ -559,68 +561,78 @@ class MatchService extends PostgresService {
         // The column name
         $colclause = $attribute->name;
         
-        // If the attribute is case insensitive, we insert LOWER clauses
-        if(!$attribute->case_sensitive) {
-          $colclause = "LOWER(" . $colclause . ")";
-          $val = strtolower($val);
-        }
-        
-        // If the attribute is alphanumeric only, we strip out non-alphanumeric characters
-        if($attribute->alphanumeric) {
-          $colclause = "REGEXP_REPLACE(" . $colclause . ", '[^A-Za-z0-9]', '', 'g')";
-          $val = preg_replace('/[^A-Za-z0-9]/', '', $val);
-        }
-        
-  // XXX we only want search_type=E for canonical rules (should we enforce this here, or just at config time?)
-  // XXX complain if there are no Exact rules? Maybe in the UI during configuration?
-  // XXX document in wiki https://spaces.at.internet2.edu/display/COmanage/Match+Attributes
-  //     how we handle all this
-        switch($ruleattr->search_type) {
-          case SearchTypeEnum::Distance:
-            $maxdistance = (int)($attribute->search_distance)+1;
-            $attrclause = "LEVENSHTEIN_LESS_EQUAL("
-                        . $colclause 
-                        . ",?,"
-                        . $attribute->search_distance
-                        . ") < "
-                        . $maxdistance;
-            break;
-          case SearchTypeEnum::Exact:
-            $attrclause = $colclause . "=?";
-            break;
-          case SearchTypeEnum::Mapping:
-            $qclause = (!$attribute->case_sensitive ? "LOWER(query)" : "query");
-            $attrclause = "(" . $colclause . "
-                          IN (SELECT value
-                              FROM attribute_mappings
-                              WHERE attribute_map_id=" . $attribute->attribute_map_id ."
-                              AND " . $qclause . "=?)
-                          OR " . $colclause . "=?)";
-            // We need two copies of $val in the param list
-            $attrSql['vals'][$ruleattr->attribute->id][] = (!$attribute->case_sensitive ? strtolower($val) : $val);
-            break;
-          case SearchTypeEnum::Substring:
-            $attrclause = "SUBSTRING("
-                        . $colclause
-                        . " FROM "
-                        . $attribute->search_substr_from
-                        . " FOR "
-                        . $attribute->search_substr_for
-                        . ") = SUBSTRING(? FROM "
-                        . $attribute->search_substr_from
-                        . " FOR "
-                        . $attribute->search_substr_for
-                        . ")";
-            break;
-          default:
-            throw new LogicException(__('match.er.search_type', [$ruleattr->search_type]));
-            break;
+        if(!$val) {
+          // We skip all the column construction stuff before since we're
+          // comparing a NULL or empty value, so configurations like search
+          // distance or mapping don't apply or make sense.
+          
+          $attrclause = $colclause . " IS NULL";
+        } else {
+          // If the attribute is case insensitive, we insert LOWER clauses
+          if(!$attribute->case_sensitive) {
+            $colclause = "LOWER(" . $colclause . ")";
+            $val = strtolower($val);
+          }
+          
+          // If the attribute is alphanumeric only, we strip out non-alphanumeric characters
+          if($attribute->alphanumeric) {
+            $colclause = "REGEXP_REPLACE(" . $colclause . ", '[^A-Za-z0-9]', '', 'g')";
+            $val = preg_replace('/[^A-Za-z0-9]/', '', $val);
+          }
+          
+    // XXX we only want search_type=E for canonical rules (should we enforce this here, or just at config time?)
+    // XXX complain if there are no Exact rules? Maybe in the UI during configuration?
+    // XXX document in wiki https://spaces.at.internet2.edu/display/COmanage/Match+Attributes
+    //     how we handle all this
+          switch($ruleattr->search_type) {
+            case SearchTypeEnum::Distance:
+              $maxdistance = (int)($attribute->search_distance)+1;
+              $attrclause = "LEVENSHTEIN_LESS_EQUAL("
+                          . $colclause 
+                          . ",?,"
+                          . $attribute->search_distance
+                          . ") < "
+                          . $maxdistance;
+              break;
+            case SearchTypeEnum::Exact:
+              $attrclause = $colclause . "=?";
+              break;
+            case SearchTypeEnum::Mapping:
+              $qclause = (!$attribute->case_sensitive ? "LOWER(query)" : "query");
+              $attrclause = "(" . $colclause . "
+                            IN (SELECT value
+                                FROM attribute_mappings
+                                WHERE attribute_map_id=" . $attribute->attribute_map_id ."
+                                AND " . $qclause . "=?)
+                            OR " . $colclause . "=?)";
+              // We need two copies of $val in the param list
+              $attrSql['vals'][$ruleattr->attribute->id][] = (!$attribute->case_sensitive ? strtolower($val) : $val);
+              break;
+            case SearchTypeEnum::Substring:
+              $attrclause = "SUBSTRING("
+                          . $colclause
+                          . " FROM "
+                          . $attribute->search_substr_from
+                          . " FOR "
+                          . $attribute->search_substr_for
+                          . ") = SUBSTRING(? FROM "
+                          . $attribute->search_substr_from
+                          . " FOR "
+                          . $attribute->search_substr_for
+                          . ")";
+              break;
+            default:
+              throw new LogicException(__('match.er.search_type', [$ruleattr->search_type]));
+              break;
+          }
         }
         
         // Note here we revert to using the original Attribute ID, since if
         // multiple configurations are specified for it we want to OR them together
         $attrSql['sql'][$ruleattr->attribute->id][] = $attrclause;
-        $attrSql['vals'][$ruleattr->attribute->id][] = $val;
+        if($val) {
+          $attrSql['vals'][$ruleattr->attribute->id][] = $val;
+        }
       }
       
       if(empty($attrSql['vals'])) {
@@ -650,7 +662,9 @@ class MatchService extends PostgresService {
           $sql .= " AND " . $attrSql['sql'][$attrId][0];
         }
         
-        $vals = array_merge($vals, $attrSql['vals'][$attrId]);
+        if(!empty($attrSql['vals'][$attrId])) {
+          $vals = array_merge($vals, $attrSql['vals'][$attrId]);
+        }
       }
       
 LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);

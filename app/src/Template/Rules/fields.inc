@@ -30,5 +30,5 @@ if($action == 'add' || $action == 'edit') {
   print $this->Field->control('name');
   print $this->Field->control('description', [], false);
   print $this->Field->control('confidence_mode', ['empty' => true]);
-  print $this->Field->control('ordr');
+  print $this->Field->control('ordr', [], false);
 }

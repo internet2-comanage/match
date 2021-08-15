@@ -132,7 +132,14 @@ class RuleAttributesTable extends Table {
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('required');
+    $validator->allowEmpty('required');
+    
+    $validator->add(
+      'match_empty',
+      'toggle',
+      [ 'rule' => [ 'boolean' ] ]
+    );
+    $validator->allowEmpty('match_empty');
     
     return $validator; 
   }

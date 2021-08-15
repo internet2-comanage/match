@@ -423,6 +423,9 @@ msgstr "Required"
 msgid "match.fd.resolution_mode"
 msgstr "Resolution Mode"
 
+msgid "match.fd.RuleAttributes.match_empty"
+msgstr "Match Empty Values"
+
 msgid "match.fd.search_distance"
 msgstr "Search Distance"
 

@@ -184,7 +184,8 @@
         "attribute_id": { "type": "integer", "foreignkey": { "table": "attributes", "column": "id" } },
         "crosscheck_attribute_id": { "type": "integer", "foreignkey": { "table": "attributes", "column": "id" } },
         "search_type": { "type": "string", "size": 2 },
-        "required": { "type": "boolean" }
+        "required": { "type": "boolean" },
+        "match_empty": { "type": "boolean" }
       },
       "indexes": {
         "rule_attributes_i1": {
