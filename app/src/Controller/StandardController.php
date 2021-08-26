@@ -124,6 +124,86 @@ class StandardController extends AppController {
   }
   
   /**
+   * Handle a duplicate action for a Standard object.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  Integer $id Object ID
+   */
+  
+  public function duplicate($id) {
+    // $this->name = Models (ie: from ModelsTable)
+    $modelsName = $this->name;
+    $associatedModels = [];
+    
+    $query = $this->$modelsName->findById($id);
+    
+    // AssociationTrait
+    if(method_exists($this->$modelsName, "getDuplicateContains")) {
+      $query = $query->contain($this->$modelsName->getDuplicateContains());
+      $associatedModels = $this->$modelsName->getDuplicateContains();
+    }
+    
+    // Make sure the requested object exists
+    try {
+      $obj = $query->firstOrFail();
+      
+      // Create a new entity. We disable validation in case the validation rules
+      // changed after the original object was created.
+      $newObj = $this->$modelsName->newEntity($obj->toArray(), ['validate' => false]);
+      
+      // The object ID is cleared by newEntity, but not the timestamps
+      unset($newObj->created);
+      unset($newObj->modified);
+      
+      foreach($associatedModels as $am) {
+        $at = \Cake\Utility\Inflector::tableize($am);
+        
+        if(!empty($newObj->$at)) {
+          foreach($newObj->$at as $ao) {
+            unset($ao->created);
+            unset($ao->modified);
+          }
+        }
+      }
+      
+      // Edit the name of the parent object (but we don't rename related models)
+      if(!empty($newObj->name)) {
+        $newObj->name = __('match.fd.copy_of', [$newObj->name]);
+      }
+      
+      if($this->$modelsName->save($newObj)) {
+        // Use the display field to generate the flash message
+        
+        $field = $this->$modelsName->getDisplayField();
+        
+        if(!empty($newObj->$field)) {
+          $this->Flash->success(__('match.rs.duplicated.a', [$newObj->$field]));
+        } else {
+          $this->Flash->success(__('match.rs.duplicated'));
+        }
+        
+        // Redirect to edit view
+        $redirect = [
+          'action' => 'edit',
+          $newObj->id
+        ];
+        
+        return $this->redirect($redirect);
+      } else {
+        // It's hard to get a specific failure reason to render...
+        $this->Flash->error(__('match.er.duplicate'));
+      }
+    }
+    catch(\Exception $e) {
+      // findById throws Cake\Datasource\Exception\RecordNotFoundException
+      
+      $this->Flash->error($e->getMessage());
+    }
+    
+    return $this->generateRedirect();
+  }
+  
+  /**
    * Handle an edit action for a Standard object.
    *
    * @since  COmanage Match v1.0.0

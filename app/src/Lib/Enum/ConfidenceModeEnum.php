@@ -19,7 +19,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
@@ -32,4 +32,5 @@ namespace App\Lib\Enum;
 class ConfidenceModeEnum extends StandardEnum {
   const Canonical = 'C';
   const Potential = 'P';
+  const Suspended = 'S';
 }

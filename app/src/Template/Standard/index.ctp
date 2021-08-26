@@ -252,6 +252,14 @@ function _column_key($modelsName, $c, $tz=null) {
             );
           }
 
+          if(isset($vv_permissions['duplicate']) && $vv_permissions['duplicate']) {
+            print $this->Html->link(
+              __($product.'.op.duplicate'),
+              array_merge(['action' => 'duplicate'], $linkArgs),
+              ['class' => 'copybutton']
+            );
+          }
+
           if($vv_permissions['delete']) {
             // XXX this is throwing CSRF error even though delete button on edit-record page is working?
             //     probably because this is using Form helper, but we're outside of a form?

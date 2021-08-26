@@ -43,7 +43,7 @@ trait PrimaryLinkTrait {
   private $unkeyedActions = ['add', 'index'];
   
   // Actions where the primary link can be obtained by looking up the record ID
-  private $lookupActions = ['delete', 'edit', 'view'];
+  private $lookupActions = ['delete', 'duplicate', 'edit', 'view'];
   
   /**
    * Whether the primary link is permitted to be empty.

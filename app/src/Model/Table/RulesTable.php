@@ -57,20 +57,13 @@ class RulesTable extends Table {
     
     $this->setDisplayField('name');
     
-    $this->setEditContains(['RuleAttributes']);
-    // During a save, also save RuleAttributes
-    $this->setPatchAssociated(['RuleAttributes']);
+    // AssociationTrait
+    $this->setDuplicateContains(['RuleAttributes']);
     
     $this->setPrimaryLink('matchgrid_id');
     $this->setRequiresMatchgrid(true);
     
     $this->setAutoViewVars([
-      'attributes' => [
-        'type' => 'auxiliary',
-        'model' => 'Attributes',
-        'find' => 'filterPrimaryLink',
-        'order' => ['name' => 'ASC']
-      ],
       'confidenceModes' => [
         'type' => 'enum',
         'class' => 'ConfidenceModeEnum'
@@ -113,7 +106,8 @@ class RulesTable extends Table {
       'content',
       [ 'rule' => [ 'inList', [
         ConfidenceModeEnum::Canonical,
-        ConfidenceModeEnum::Potential
+        ConfidenceModeEnum::Potential,
+        ConfidenceModeEnum::Suspended
       ] ] ]
     );
     $validator->notEmpty('confidence_mode');

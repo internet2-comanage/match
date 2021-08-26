@@ -30,14 +30,28 @@ declare(strict_types = 1);
 namespace App\Lib\Traits;
 
 trait AssociationTrait {
+  // Array of associated models to copy during a duplicate
+  private $duplicateContains = false;
+  
   // Array of associated models to pull during an edit
-  private $editContains = null;
+  private $editContains = false;
   
   // Array of associated models to save during a patch
-  private $patchAssociated = null;
+  private $patchAssociated = false;
   
   // Array of associated models to pull during a view
-  private $viewContains = null;
+  private $viewContains = false;
+  
+  /**
+   * Obtain the set of associated models to copy during a duplicate.
+   *
+   * @since  COmanage Match v1.0.0
+   * @return array Array of associated models
+   */
+  
+  public function getDuplicateContains() {
+    return $this->duplicateContains;
+  }
   
   /**
    * Obtain the set of associated models to pull during an edit.
@@ -70,6 +84,17 @@ trait AssociationTrait {
   
   public function getViewContains() {
     return $this->viewContains;
+  }
+  
+  /**
+   * Set the associated models to copy during a duplicate.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  array $c Array of associated models
+   */
+  
+  public function setDuplicateContains(array $c) {
+    $this->duplicateContains = $c;
   }
   
   /**

@@ -56,6 +56,7 @@ class RulesController extends StandardController {
     $p = [
       'add'       => $platformAdmin || $mgAdmin,
       'delete'    => $platformAdmin || $mgAdmin,
+      'duplicate' => $platformAdmin || $mgAdmin,
       'edit'      => $platformAdmin || $mgAdmin,
       'index'     => $platformAdmin || $mgAdmin,
       'view'      => false

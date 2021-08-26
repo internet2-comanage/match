@@ -153,6 +153,13 @@
       text: true
     });
     
+    $(".copybutton").button({
+      icons: {
+        primary: 'ui-icon-copy'
+      },
+      text: true
+    });
+    
     $(".deletebutton").button({
       icons: {
         primary: 'ui-icon-circle-close'
