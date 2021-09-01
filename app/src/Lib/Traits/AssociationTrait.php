@@ -37,7 +37,7 @@ trait AssociationTrait {
   private $editContains = false;
   
   // Array of associated models to save during a patch
-  private $patchAssociated = false;
+  private $patchAssociated = [];
   
   // Array of associated models to pull during a view
   private $viewContains = false;
