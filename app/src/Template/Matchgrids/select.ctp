@@ -41,6 +41,7 @@ use \App\Lib\Enum\PermissionEnum;
   <?= __('match.in.matchgrids.none'); ?>
 </div>
 <?php else: // vv_matchgrids ?>
+<p><?= __('match.in.matchgrid.select') ?></p>  
 <div id="fpCoList" class="co-grid co-grid-with-header container">
   <div class="co-grid-header row">
     <div class="col"><?= __('match.ct.Matchgrids', [1]) ?></div>

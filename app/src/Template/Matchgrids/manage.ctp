@@ -33,39 +33,87 @@ declare(strict_types = 1);
   </div>
 </div>
 
-<!-- Matchgrid Management Menu -->
 <section class="inner-content">
-  <ul id="matchgrid-management">
-    <?php if($vv_permissions['build']): ?>
-    <li>
-      <em class="material-icons" aria-hidden="true">build</em>
-      <?= $this->Html->link(__('match.op.build'),
-                            ['controller' => 'Matchgrids',
-                             'action' => 'build',
-                             $vv_cur_mg->id],
-                            ['confirm' => __('match.op.build.confirm')]);
+  <!-- Matchgrid Management -->
+  <div id="matchgrid-management" class="call-to-action-blocks">
+    <div class="call-to-action">
+      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">list</em>' . __('match.op.display'),
+        ['controller' => 'MatchgridRecords',
+          'action' => 'index',
+          'matchgrid_id' => $vv_cur_mg->id],
+        ['escape' => false, 'class' => 'btn btn-default']);
       ?>
-    </li>
-    <?php endif; // $vv_permissions['build'] ?>
-    <?php if($vv_permissions['display']): ?>
-    <li>
-      <em class="material-icons" aria-hidden="true">list</em>
-      <?= $this->Html->link(__('match.op.display'),
-                            ['controller' => 'MatchgridRecords',
-                             'action' => 'index',
-                             'matchgrid_id' => $vv_cur_mg->id]);
+      <div class="call-to-action-text"><?= __('match.in.matchgrid.display'); ?></div>
+    </div>
+    <div class="call-to-action">
+      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">check_circle</em>' . __('match.op.reconcile'),
+        ['controller' => 'Matchgrids',
+          'action' => 'pending',
+          $vv_cur_mg->id],
+        ['escape' => false, 'class' => 'btn btn-default']);
       ?>
-    </li>
-  <?php endif; // $vv_permissions['display'] ?>
-    <?php if($vv_permissions['reconcile']): ?>
-    <li>
-      <em class="material-icons" aria-hidden="true">check_circle</em>
-      <?= $this->Html->link(__('match.op.reconcile'),
-                            ['controller' => 'Matchgrids',
-                             'action' => 'pending',
-                             $vv_cur_mg->id]);
-      ?>
-    </li>
-    <?php endif; // $vv_permissions['reconcile'] ?>
-  </ul>
+      <div class="call-to-action-text"><?= __('match.in.matchgrid.reconcile'); ?></div>
+    </div>  
+  </div>
+
+  <!-- Matchgrid Configuration -->
+  <?php if($vv_menu_permissions['gridroles']): ?>
+    <h2><?= __('match.in.matchgrid.config'); ?></h2>
+    <ul id="matchgrid-config-menu">
+    <?php
+      if(!empty($vv_cur_mg)) {
+        // Matchgrid specific models
+  
+        $models = [
+          'matchgrid_settings' => 'settings',
+          'api_users'          => 'vpn_key',
+          'attributes'         => 'edit',
+          'attribute_groups'   => 'storage',
+          'attribute_maps'     => 'swap_horiz',
+          'rules'              => 'assignment',
+          'systems_of_record'  => 'gavel',
+        ];
+  
+        foreach($models as $model => $icon) {
+          if($vv_menu_permissions[$model]) {
+            print '<li>';
+  
+            $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menu-title">'
+              . __('match.ct.'.\Cake\Utility\Inflector::camelize($model), [99])
+              . '</span>';
+  
+            print $this->Html->link(
+              $linkContent,
+              ['plugin'       => null,
+                'controller'   => $model,
+                'action'       => 'index',
+                'matchgrid_id' => $vv_cur_mg->id],
+              ['escape' => false]
+            );
+  
+            print '</li>';
+          }
+        }
+  
+        if($vv_permissions['build']) {
+          print '<li>';
+  
+          $linkContent = '<em class="material-icons" aria-hidden="true">build</em><span class="menu-title">'
+            . __('match.op.build')
+            . '</span>';
+          
+          print $this->Html->link(
+            $linkContent,
+            ['controller' => 'Matchgrids',
+              'action' => 'build',
+              $vv_cur_mg->id],
+            ['escape' => false,'confirm' => __('match.op.build.confirm')]
+          );
+          print '</li>';
+        }  
+      }
+    ?>
+    </ul>
+  <?php endif;?>
+
 </section>

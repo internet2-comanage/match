@@ -29,9 +29,6 @@
 
 <script>
   $(function() {
-    // Establish left-side navigation
-    $('#main-menu').metisMenu();
-
     // Focus any designated form element
     $('.focusFirst').focus();
 

@@ -191,6 +191,7 @@ class AuthorizationComponent extends Component {
       'matchgrid_settings' => $platformAdmin || $mgAdmin,
       'rules'              => $platformAdmin || $mgAdmin,
       'systems_of_record'  => $platformAdmin || $mgAdmin,
+      'reconcile'          => $platformAdmin || $mgAdmin || $recMgr,
       // Permissions specific to a matchgrid
       'gridroles'          => $perms['matchgrids'],
       // Overall permission to manage the matchgrids
