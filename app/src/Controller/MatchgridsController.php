@@ -243,13 +243,13 @@ class MatchgridsController extends StandardController {
         
         $results = $MatchService->searchReferenceId($sor, $sorid, $AttributeManager);
         
-        // Count could be 0 if we failed to match any rules at all (canonical or potential)
-        if($results->count() > 0) {
-          $candidates = $results->getRawResults();
-        }
-        
         // Insert the original request as "new"
         $candidates[] = $origReq[$rowId];
+        
+        // Count could be 0 if we failed to match any rules at all (canonical or potential)
+        if($results->count() > 0) {
+          $candidates = array_merge($candidates,$results->getRawResults());
+        }
         
         $this->set('vv_candidates', $candidates);
         // Also set the original request separately to make it easier for the view
