@@ -32,13 +32,7 @@ namespace App\Controller;
 class PermissionsController extends StandardController {
   public $pagination = [
     'order' => [
-      'Matchgrids.table_name' => 'asc',
       'Permissions.name' => 'asc'
-    ],
-// 'sortWhitelist' is renamed 'sortableFields' in Cake 4.1
-//    'sortableFields' => [
-    'sortWhitelist' => [
-      'Matchgrids.table_name'
     ]
   ];
   
