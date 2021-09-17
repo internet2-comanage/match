@@ -58,8 +58,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <?= $this->Html->css([
       'bootstrap/bootstrap-4.4.1.min',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min',
-      'jquery/metisMenu/metisMenu-3.0.4.min.css',
-      'fonts/Font-Awesome-4.6.3/css/font-awesome.min', // XXX Font-Awesome only used for login/logout icon; replace???
+      'co-color',
       'co-base',
       'co-responsive'
     ]) . "\n"; ?>
@@ -72,8 +71,8 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 
   <?php
     // cleanse the controller and action strings and insert them into the body classes
-    $controller_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('controller'));
-    $action_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('action'));
+    $controller_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', strtolower($this->request->getParam('controller')));
+    $action_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', strtolower($this->request->getParam('action')));
     $bodyClasses = $controller_stripped . ' ' .$action_stripped;
 
     // add further body classes as needed
@@ -90,18 +89,29 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     
     <!-- Primary layout -->
     <div id="comanage-wrapper">
-      <div id="top-menu">
-        <?php if(!empty($vv_user)): ?>
+      <div id="top-bar">
+        <?php if(!empty($vv_user) && !empty($vv_cur_mg)): ?>
           <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
-        <nav id="user-menu">
-          <?php print $this->element('menuUser'); ?>
+        <nav id="top-menu">
+          <?php print $this->element('menuTop'); ?>
         </nav>
       </div>
 
       <header id="banner">
         <div id="siteTitle">
-          <?= $this->Html->link(__('match.meta.match'),'/'); ?>
+          <?php if(!empty($vv_cur_mg)): ?>
+            <?= $this->Html->link(
+              __('match.ti.matchgrid',[$vv_cur_mg['table_name']]),
+              ['controller' => 'Matchgrids',
+                'action' => 'manage',
+                $vv_cur_mg->id],
+              ['escape' => false]);
+              // XXX Insert quick matchgrid selector here.
+            ?>
+          <?php else: ?>
+            <?= $this->Html->link(__('match.meta.match'), '/'); ?>
+          <?php endif; ?>
         </div>
 
         <div id="logo">
@@ -117,7 +127,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       </header>
 
       <div id="main-wrapper">
-        <?php if(!empty($vv_user)): ?>
+        <?php if(!empty($vv_user && !empty($vv_cur_mg))): ?>
           <div id="navigation-drawer">
             <nav id="navigation" aria-label="main menu">
               <?= $this->element('menuMain'); ?>
@@ -128,10 +138,12 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
         <main id="main">
           <div id="content">
             <div id="content-inner">
-              <!-- insert breadcrumbs -->
-              <div id="breadcrumbs">
-                <?= $this->element('breadcrumbs'); ?>
-              </div>
+              <?php if(!($controller_stripped == 'matchgrids' && $action_stripped == 'select')): ?>
+                <!-- insert breadcrumbs on all but the front (select matchgrid) page -->
+                <div id="breadcrumbs">
+                  <?= $this->element('breadcrumbs'); ?>
+                </div>
+              <?php endif; ?>
 
               <!-- insert the anchor that is the target of accessible "skip to content" link -->
               <a id="content-start"></a>
@@ -140,22 +152,21 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
               <?= $this->fetch('content'); ?>
             </div>
           </div>
-
-          <footer id="co-footer">
-            <!-- XXX we appear to need the footer (or the error) to get everything else to render? -->
-            <?= $this->element('footer'); ?>
-          </footer>
         </main>
       </div>
 
+      <footer id="co-footer">
+        <!-- XXX we appear to need the footer (or the error) to get everything else to render? -->
+        <?= $this->element('footer'); ?>
+      </footer>
+      
     </div>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'jquery/jquery-3.5.1.min.js',
-      'bootstrap/bootstrap-4.4.1.min',
+      'jquery/jquery-3.6.0.min.js',
+      'bootstrap/bootstrap-4.6.0.bundle.min.js',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js',
-      'jquery/metisMenu/metisMenu-3.0.4.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/spin/spin.min.js',
       'jquery/noty/jquery.noty.js',

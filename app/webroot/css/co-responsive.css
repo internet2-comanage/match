@@ -50,13 +50,11 @@
     display: block;
     color: white;
   }
-  #user-menu {
+  #top-menu {
     right: 15px;
   }
-  #user-common-name {
+  #top-menu .top-menu-link-text {
     display: inline;
-    position: relative;
-    top: -1px;
   }
   #user-panel {
     width: 400px;
@@ -80,7 +78,7 @@
   #logo {
     width: auto;
     right: 2em;
-    margin-top: 4px;
+    margin-top: 8px;
   }
   ul.form-list .field-name {
     display: inline-block;
@@ -131,10 +129,11 @@
   }
   #main-wrapper {
     display: flex;
-    height: calc(100vh - 90px);
+    height: calc(100vh - 112px);
   }
   #main {
     flex-basis: 100%;
+    padding-bottom: 66px; /* offset for footer logo height */
   }
   #navigation-drawer {
     position: static;
@@ -151,7 +150,7 @@
   #main.drawer-half-closed {
     transition: margin 0.1s ease;
   }
-  #navigation-drawer.half-closed .menuTitle,
+  #navigation-drawer.half-closed .menu-title,
   #navigation-drawer.half-closed .arrow {
     display: none;
   }
@@ -160,13 +159,10 @@
     position: relative;
     z-index: 8;
   }
-  #user-menu {
+  #top-menu {
     z-index: 30;
   }
-  #user-menu a.topMenu {
-    color: white;
-  }
-  body.title-hidden #user-menu a.topMenu {
+  body.title-hidden #top-menu a.topMenu {
     color: #222;
   }
   /* GENERAL */
@@ -186,15 +182,50 @@
     -moz-column-gap: 20px; /* Firefox */
     column-gap: 20px;
   }
-
+  /* Call to Action Blocks */
+  .call-to-action-blocks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2em;
+  }
+  .call-to-action {
+    margin-bottom: 0;
+  }
+  /* MATCHGRID MANAGEMENT */
+  #matchgrid-management {
+    max-width: 700px;
+  }
+  #matchgrid-config-menu {
+    display: grid;
+    column-gap: 1em;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    margin-bottom: 4em;
+    max-width: 700px;
+  }
   /* RECONCILE TABLE */
   #reconcile-table {
     font-size: 1em;
   }
   /* FOOTER */
+  #co-footer {
+    position: static;
+    float: right;
+    padding: 0;
+    margin-top: -72px;
+    transform: unset;
+  }
   .poweredByComanage {
-    text-align: right;
-    margin-bottom: 1em;
+    display: inline-block;
+    padding: 1em 2em 2em 0;
+  }
+  body.logged-out #co-footer {
+    position: fixed;
+    float: none;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    left: unset;
+    transform: unset;
   }
 }
 

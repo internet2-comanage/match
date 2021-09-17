@@ -47,16 +47,6 @@ if($this->request->getRequestTarget(false) != '/') {
      'action'       => 'select']
   );
 
-  if($modelsName != 'Matchgrids' && $modelsName != 'Permissions' && $modelsName != 'ApiUsers'
-    || ($modelsName == 'Matchgrids' && ($action == 'reconcile' || $action == 'pending'))) {
-    // Link to matchgrids listing where appropriate
-    $this->Breadcrumbs->add(
-      __('match.ct.Matchgrids', [99]),
-      ['controller'   => 'matchgrids',
-        'action'       => 'index' ]
-    );
-  }
-
   if(!empty($vv_cur_mg)
      && ($modelsName != 'Matchgrids' || $action != 'manage')) {
     // Link to matchgrid if set
@@ -93,7 +83,7 @@ if($this->request->getRequestTarget(false) != '/') {
     );
   }
   
-  if($action != 'index'
+  if($action != 'index' && $action != 'manage'
      && !($modelsName == 'Matchgrids' && $action == 'pending')) {
 
     // Default parent is index, to which we might need to append the Primary Link ID

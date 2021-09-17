@@ -478,15 +478,20 @@ msgid "match.home.welcome"
 msgstr "Welcome to {0}."
 
 ### Informational Messages
+msgid "match.in.matchgrid.display"
+msgstr "Display all records associated with this Matchgrid."
+
+msgid "match.in.matchgrid.reconcile"
+msgstr "Resolve matching records when COmanage determines the same person may be coming from multiple systems of record."
+
+msgid "match.in.matchgrid.select"
+msgstr "Select the Matchgrid you'd like to manage. A Matchgrid is used to match identity records across multiple authoritative systems of record."
+
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
 
 msgid "match.in.pagination.format"
 msgstr "Page {{page}} of {{pages}}, Viewing {{start}}-{{end}} of {{count}}"
-
-### Menu Items
-msgid "match.me.platform"
-msgstr "Platform"
 
 ### Operations (Commands)
 msgid "match.op.add.a"
@@ -504,6 +509,9 @@ msgstr "Build"
 msgid "match.op.build.confirm"
 msgstr "Are you sure you wish to (re)build this matchgrid?"
 
+msgid "match.op.configure.a"
+msgstr "Configure {0}"
+
 msgid "match.op.delete"
 msgstr "Delete"
 
@@ -512,6 +520,9 @@ msgstr "Are you sure you wish to delete this record ({0})?"
 
 msgid "match.op.display"
 msgstr "Display"
+
+msgid "match.op.display.records"
+msgstr "Display Records"
 
 msgid "match.op.duplicate"
 msgstr "Duplicate"
@@ -555,11 +566,17 @@ msgstr "Display"
 msgid "match.op.page.goto"
 msgstr "Go To Page"
 
+msgid "match.op.platform"
+msgstr "Platform"
+
 msgid "match.op.previous"
 msgstr "Previous"
 
 msgid "match.op.reconcile"
-msgstr "Reconcile Unresolved Requests"
+msgstr "Reconcile"
+
+msgid "match.op.reconcile.requests"
+msgstr "Reconcile Requests"
 
 msgid "match.op.reconcile.a"
 msgstr "Reconcile Unresolved Requests ({0})"
@@ -615,3 +632,10 @@ msgstr "Request could not be canonically resolved, pending record {0} created"
 
 msgid "match.rs.saved"
 msgstr "Saved"
+
+### Titles
+msgid "match.ti.matchgrid.config"
+msgstr "Matchgrid Configuration"
+
+msgid "match.ti.matchgrid"
+msgstr "Matchgrid: {0}"

@@ -27,70 +27,43 @@
 
 // XXX we're using the same cookie as registry to determine collapsing of the menu, 
 //     we should probably have our own cookie (note other cookies already use "match" prefix)
+  
+// The following menu will only render if we have a user and matchgrid (see default.ctp)  
 ?>
-<ul id="main-menu" class="metismenu">
-  <?php
-    if(!empty($vv_cur_mg)) {
-      // Matchgrid specific models
-      
-      $models = [
-        'matchgrid_settings' => 'settings',
-        'api_users'          => 'vpn_key',
-        'attributes'         => 'edit',
-        'attribute_groups'   => 'storage',
-        'attribute_maps'     => 'swap_horiz',
-        'rules'              => 'assignment',
-        'systems_of_record'  => 'gavel',
-      ];
-      
-      foreach($models as $model => $icon) {
-        if($vv_menu_permissions[$model]) {
-          print '<li class="configMenu">';
-
-          $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
-            . __('match.ct.'.\Cake\Utility\Inflector::camelize($model), [99])
-            . '</span>';
-          
-          print $this->Html->link(
-            $linkContent,
-            ['plugin'       => null,
-             'controller'   => $model,
-             'action'       => 'index',
-             'matchgrid_id' => $vv_cur_mg->id],
-            ['escape' => false]
-          );
-          
-          print "</li>";
-        }
-      }
-    } else {
-      // Only render platform level configuration when not in the context of a matchgrid
-      
-      $models = [
-        'matchgrids'        => 'grid_on',
-        'permissions'       => 'lock',
-        'api_users'         => 'vpn_key'
-      ];
-      
-      foreach($models as $model => $icon) {
-        if($vv_menu_permissions[$model]) {
-          print '<li class="configMenu">';
-
-          $linkContent = '<em class="material-icons" aria-hidden="true">' . $icon . '</em><span class="menuTitle">'
-            . __('match.ct.'.\Cake\Utility\Inflector::camelize($model), [99])
-            . '</span>';
-          
-          print $this->Html->link(
-            $linkContent,
-            ['plugin'     => null,
-             'controller' => $model,
-             'action'     => 'index'],
-            ['escape' => false]
-          );
-          
-          print "</li>";
-        }
-      }
-    }
-  ?>
+<ul id="main-menu">
+  <?php // Always render the Manage link - limit what users can see from the page view ?>
+  <li class="configMenu">
+    <?= $this->Html->link(
+      '<em class="material-icons" aria-hidden="true">home</em>
+       <span class="menu-title">' . __('match.op.manage') . '</span>',
+      ['controller' => 'Matchgrids',
+        'action' => 'manage',
+        $vv_cur_mg->id],
+      ['escape' => false]);
+    ?>
+  </li>
+  <?php if($vv_menu_permissions['gridroles']): ?>
+    <li class="configMenu">
+      <?= $this->Html->link(
+        '<em class="material-icons" aria-hidden="true">list</em>
+         <span class="menu-title">' . __('match.op.display') . '</span>',
+         ['controller' => 'MatchgridRecords',
+          'action' => 'index',
+          'matchgrid_id' => $vv_cur_mg->id],
+         ['escape' => false]);
+      ?>
+    </li>
+  <?php endif; // $vv_menu_permissions['gridroles'] ?>
+  <?php if($vv_menu_permissions['reconcile']): ?>
+    <li class="configMenu">
+      <?= $this->Html->link(
+        '<em class="material-icons" aria-hidden="true">check_circle</em>
+         <span class="menu-title">' .  __('match.op.reconcile') . '</span>',
+        ['controller' => 'Matchgrids',
+          'action' => 'pending',
+          $vv_cur_mg->id],
+        ['escape' => false]);
+      ?>
+    </li>
+  <?php endif; // $vv_menu_permissions['reconcile'] ?>
 </ul>
