@@ -378,6 +378,9 @@ msgstr "Matchgrid ID"
 msgid "match.fd.name"
 msgstr "Name"
 
+msgid "match.fd.new_record"
+msgstr "New Record"
+
 msgid "match.fd.notification_email"
 msgstr "Notification Email"
 
@@ -461,6 +464,9 @@ msgstr "System of Record ID"
 
 msgid "match.fd.status"
 msgstr "Status"
+
+msgid "match.fd.suggestion.a"
+msgstr "Suggestion {0}"
 
 msgid "match.fd.table_name"
 msgstr "Table Name"
@@ -576,7 +582,7 @@ msgid "match.op.reconcile"
 msgstr "Reconcile"
 
 msgid "match.op.reconcile.requests"
-msgstr "Reconcile Requests"
+msgstr "Reconcile Unresolved Requests"
 
 msgid "match.op.reconcile.a"
 msgstr "Reconcile Unresolved Requests ({0})"

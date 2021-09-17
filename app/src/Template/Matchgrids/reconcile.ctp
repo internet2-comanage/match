@@ -64,58 +64,79 @@
 
 <div class="titleNavContainer">
   <div class="pageTitle">
-    <h1><?= __('match.op.reconcile'); ?></h1>
+    <h1><?= __('match.op.reconcile.requests'); ?></h1>
   </div>
 </div>
 
-
-<table id="reconcile-table" class="side-by-side">
-  <tbody>
-    <tr>
-      <td class="empty"></td>
-      <th class="strong-header" colspan="<?= count($vv_candidates); ?>">
-        <h2><?= __('match.fd.referenceid', [99]); ?></h2>
-      </th>
-    </tr>
-    <tr>
-      <td class="empty"></td>
-      <?php foreach($vv_candidates as $c): ?>
-        <th class="reference-ids">
-          <?= 
-            (!empty($c['referenceid']) 
-            ? '<a href="#" title="' . $c['referenceid'] . '">' . substr($c['referenceid'],0,10) . '</a>' . (strlen($c['referenceid']) > 10 ? '...' : '') 
-            : __('match.op.new')); ?>
-        </th>
-      <?php endforeach; ?>
-    </tr>
-    <tr>
-      <th class="strong-header"><h2><?= __('match.ct.Attributes', [99]); ?></h2></th>
-      <?php foreach($vv_candidates as $c): ?>
-        <th>
-          <?=
-            $this->Form->postLink(__('match.op.reconcile.' . (!empty($c['referenceid']) ? 'assign' : 'generate')),
-              ['action' => 'reconcile',
-                $vv_cur_mg->id],
-              ['data' => [
-                'rowid' => $vv_request['id'],
-                // Default value needs to be the literal string "new" and not a localized text string
-                'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
-              ],
-              'confirm' => __('match.op.assign.confirm'),
-              'class'   => 'linkbutton']);
-          ?>
-        </th>
-      <?php endforeach; ?>
-    </tr>
-
-    <?php for($i = 0; $i < count($canAttr); $i++): ?>
-      <?php $matchClass = $canAttr[$i][2] ? ' class="match"' : ''; ?>
-      <tr<?= $matchClass ?>>
-        <td class="attr-title"><?= $canAttr[$i][0] ?></td>
-        <?php foreach($canAttr[$i][1] as $key => $val): ?>
-          <td><?= $val; ?></td>
+<div id="reconcile-table-container" class="table-container">
+  <table id="reconcile-table" class="side-by-side">
+    <thead>
+      <tr>
+        <td class="empty"></td>
+        <?php $i = 0; // note that we'll skip the first, "new" record. ?>
+        <?php foreach($vv_candidates as $c): ?>
+          <th class="col-names" scope="col">
+            <?= !empty($c['referenceid']) ? __('match.fd.suggestion.a',[$i]) : __('match.fd.new_record'); ?>
+            <?php $i++; ?>
+          </th>
         <?php endforeach; ?>
       </tr>
-    <?php endfor; ?>
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      <!-- Reference IDs -->
+      <tr>
+        <th class="attr-title" scope="row">
+          <?= __('match.fd.referenceid', [99]); ?>
+        </th>
+        <?php foreach($vv_candidates as $c): ?>
+          <td class="reference-ids">
+            <?= !empty($c['referenceid']) ? $c['referenceid'] : __('match.op.new'); ?>
+          </td>
+        <?php endforeach; ?>
+      </tr>
+      <!-- Actions -->
+      <tr>
+        <th class="attr-title" scope="row">
+          <?= __('match.fd.action'); ?>
+        </th>
+        <?php foreach($vv_candidates as $c): ?>
+          <td class="reconcile-actions">
+            <?=
+              $this->Form->postLink(__('match.op.reconcile.' . (!empty($c['referenceid']) ? 'assign' : 'generate')),
+                ['action' => 'reconcile',
+                  $vv_cur_mg->id],
+                ['data' => [
+                  'rowid' => $vv_request['id'],
+                  // Default value needs to be the literal string "new" and not a localized text string
+                  'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
+                ],
+                  'confirm' => __('match.op.assign.confirm'),
+                  'class'   => 'btn btn-primary']);
+            ?>
+          </td>
+        <?php endforeach; ?>
+      </tr>
+      <!-- All other attributes -->
+      <?php for($i = 0; $i < count($canAttr); $i++): ?>
+        <?php $matchClass = $canAttr[$i][2] ? ' class="match"' : ''; ?>
+        <tr<?= $matchClass ?>>
+          <th class="attr-title" scope="row"><?= $canAttr[$i][0] ?></th>
+          <?php foreach($canAttr[$i][1] as $key => $val): ?>
+            <td>
+              <?php if($canAttr[$i][0] == 'id'): ?>
+                <?= $this->Html->link(
+                  $val, 
+                  ['controller' => 'matchgrid-records', 
+                   'action' => 'edit', 
+                   $val, 
+                   '?' => ['matchgrid_id' => $vv_cur_mg->id]]); ?>
+              <?php else: ?>
+                <?= $val; ?>
+              <?php endif; ?>
+            </td>
+          <?php endforeach; ?>
+        </tr>
+      <?php endfor; ?>
+    </tbody>
+  </table>
+</div>
