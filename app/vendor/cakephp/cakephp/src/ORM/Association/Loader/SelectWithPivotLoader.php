@@ -23,7 +23,6 @@ use RuntimeException;
  */
 class SelectWithPivotLoader extends SelectLoader
 {
-
     /**
      * The name of the junction association
      *
@@ -54,7 +53,6 @@ class SelectWithPivotLoader extends SelectLoader
 
     /**
      * {@inheritDoc}
-     *
      */
     public function __construct(array $options)
     {
@@ -126,6 +124,14 @@ class SelectWithPivotLoader extends SelectLoader
         $query->getTypeMap()->addDefaults($types);
 
         return $query;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected function _assertFieldsPresent($fetchQuery, $key)
+    {
+        // _buildQuery() manually adds in required fields from junction table
     }
 
     /**

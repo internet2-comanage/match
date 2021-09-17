@@ -29,7 +29,7 @@ use ReflectionProperty;
  *
  * Debugger overrides PHP's default error handling to provide stack traces and enhanced logging
  *
- * @link https://book.cakephp.org/3.0/en/development/debugging.html#namespace-Cake\Error
+ * @link https://book.cakephp.org/3/en/development/debugging.html#namespace-Cake\Error
  */
 class Debugger
 {
@@ -41,7 +41,7 @@ class Debugger
      * @var array
      */
     protected $_defaultConfig = [
-        'outputMask' => []
+        'outputMask' => [],
     ];
 
     /**
@@ -67,7 +67,7 @@ class Debugger
     protected $_templates = [
         'log' => [
             'trace' => '{:reference} - {:path}, line {:line}',
-            'error' => '{:error} ({:code}): {:description} in [{:file}, line {:line}]'
+            'error' => '{:error} ({:code}): {:description} in [{:file}, line {:line}]',
         ],
         'js' => [
             'error' => '',
@@ -86,13 +86,13 @@ class Debugger
         'txt' => [
             'error' => "{:error}: {:code} :: {:description} on line {:line} of {:path}\n{:info}",
             'code' => '',
-            'info' => ''
+            'info' => '',
         ],
         'base' => [
             'traceLine' => '{:reference} - {:path}, line {:line}',
             'trace' => "Trace:\n{:trace}\n",
             'context' => "Context:\n{:context}\n",
-        ]
+        ],
     ];
 
     /**
@@ -104,7 +104,6 @@ class Debugger
 
     /**
      * Constructor.
-     *
      */
     public function __construct()
     {
@@ -231,7 +230,7 @@ class Debugger
      * @param int $depth The depth to output to. Defaults to 3.
      * @return void
      * @see \Cake\Error\Debugger::exportVar()
-     * @link https://book.cakephp.org/3.0/en/development/debugging.html#outputting-values
+     * @link https://book.cakephp.org/3/en/development/debugging.html#outputting-values
      */
     public static function dump($var, $depth = 3)
     {
@@ -270,7 +269,7 @@ class Debugger
      *
      * @param array $options Format for outputting stack trace.
      * @return string|array Formatted stack trace.
-     * @link https://book.cakephp.org/3.0/en/development/debugging.html#generating-stack-traces
+     * @link https://book.cakephp.org/3/en/development/debugging.html#generating-stack-traces
      */
     public static function trace(array $options = [])
     {
@@ -292,7 +291,7 @@ class Debugger
      * @param array|\Exception $backtrace Trace as array or an exception object.
      * @param array $options Format for outputting stack trace.
      * @return string|array Formatted stack trace.
-     * @link https://book.cakephp.org/3.0/en/development/debugging.html#generating-stack-traces
+     * @link https://book.cakephp.org/3/en/development/debugging.html#generating-stack-traces
      */
     public static function formatTrace($backtrace, $options = [])
     {
@@ -306,7 +305,7 @@ class Debugger
             'args' => false,
             'start' => 0,
             'scope' => null,
-            'exclude' => ['call_user_func_array', 'trigger_error']
+            'exclude' => ['call_user_func_array', 'trigger_error'],
         ];
         $options = Hash::merge($defaults, $options);
 
@@ -317,7 +316,7 @@ class Debugger
             'line' => '??',
             'file' => '[internal]',
             'class' => null,
-            'function' => '[main]'
+            'function' => '[main]',
         ];
 
         for ($i = $options['start']; $i < $count && $i < $options['depth']; $i++) {
@@ -409,7 +408,7 @@ class Debugger
      * @param int $context Number of lines of context to extract above and below $line.
      * @return array Set of lines highlighted
      * @see https://secure.php.net/highlight_string
-     * @link https://book.cakephp.org/3.0/en/development/debugging.html#getting-an-excerpt-from-a-file
+     * @link https://book.cakephp.org/3/en/development/debugging.html#getting-an-excerpt-from-a-file
      */
     public static function excerpt($file, $line, $context = 2)
     {
