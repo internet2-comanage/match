@@ -184,7 +184,7 @@ class MatchgridSettingsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'referenceid_method',
@@ -194,21 +194,21 @@ class MatchgridSettingsTable extends Table {
         ReferenceIdEnum::UUID
       ] ] ]
     );
-    $validator->notEmpty('referenceid_method');
+    $validator->notEmptyString('referenceid_method');
     
     $validator->add(
       'referenceid_start',
       'content',
       [ 'rule' => [ 'range', 1, null ] ]
     );
-    $validator->allowEmpty('referenceid_start');
+    $validator->allowEmptyFor('referenceid_start', Validator::EMPTY_NULL);
     
     $validator->add(
       'referenceid_prefix',
       'content',
       [ 'rule' => [ 'maxLength', 32 ] ]
     );
-    $validator->allowEmpty('referenceid_prefix');
+    $validator->allowEmptyString('referenceid_prefix');
     
     $validator->add(
       'notification_email',
@@ -220,7 +220,7 @@ class MatchgridSettingsTable extends Table {
       'content',
       [ 'rule' => 'email' ]
     );
-    $validator->allowEmpty('notification_email');
+    $validator->allowEmptyString('notification_email');
     
     return $validator; 
   }

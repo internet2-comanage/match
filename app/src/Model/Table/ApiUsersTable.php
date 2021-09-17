@@ -188,14 +188,14 @@ class ApiUsersTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('matchgrid_id');
+    $validator->allowEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'system_of_record_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('system_of_record_id');
+    $validator->allowEmptyFor('system_of_record_id', Validator::EMPTY_NULL);
     
     return $validator; 
   }

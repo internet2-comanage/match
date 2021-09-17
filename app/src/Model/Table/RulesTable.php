@@ -85,21 +85,21 @@ class RulesTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 32 ] ]
     );
-    $validator->notEmpty('name');
+    $validator->notEmptyString('name');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'description',
       'length',
       [ 'rule' => [ 'maxLength', 128 ] ]
     );
-    $validator->allowEmpty('description');
+    $validator->allowEmptyString('description');
     
     $validator->add(
       'confidence_mode',
@@ -110,7 +110,7 @@ class RulesTable extends Table {
         ConfidenceModeEnum::Suspended
       ] ] ]
     );
-    $validator->notEmpty('confidence_mode');
+    $validator->notEmptyString('confidence_mode');
     
     $validator->add(
       'ordr',

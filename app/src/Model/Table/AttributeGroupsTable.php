@@ -69,14 +69,14 @@ class AttributeGroupsTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 32 ] ]
     );
-    $validator->notEmpty('name');
+    $validator->notEmptyString('name');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     return $validator; 
   }

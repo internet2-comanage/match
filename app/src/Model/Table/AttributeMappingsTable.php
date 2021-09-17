@@ -136,7 +136,7 @@ class AttributeMappingsTable extends Table {
       [ 'rule' => [ 'maxLength', 80 ],
         'message' => __('match.er.val.length', [80]) ]
     );
-    $validator->notEmpty('name');
+    $validator->notEmptyString('name');
     
     $validator->add(
       'value',
@@ -144,14 +144,14 @@ class AttributeMappingsTable extends Table {
       [ 'rule' => [ 'maxLength', 80 ],
         'message' => __('match.er.val.length', [80]) ]
     );
-    $validator->notEmpty('description');
+    $validator->notEmptyrString('description');
     
     $validator->add(
       'attribute_map_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('attribute_map_id');
+    $validator->notEmptyFor('attribute_map_id', Validator::EMPTY_NULL);
     
     return $validator; 
   }

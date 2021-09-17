@@ -71,7 +71,7 @@ class MetaTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 16 ] ]
     );
-    $validator->notEmpty('upgrade_version');
+    $validator->notEmptyString('upgrade_version');
     
     return $validator; 
   }
