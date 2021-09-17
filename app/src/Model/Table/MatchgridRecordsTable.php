@@ -30,11 +30,13 @@ declare(strict_types = 1);
 namespace App\Model\Table;
 
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 
 class MatchgridRecordsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
   use \App\Lib\Traits\MatchgridLinkTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
+  use \App\Lib\Traits\SearchFilterTrait;
   
   /**
    * Perform Cake Model initialization.
@@ -61,6 +63,23 @@ class MatchgridRecordsTable extends Table {
         'fields' => ['keyField' => 'label', 'valueField' => 'label']
       ]
     ]);
+    
+    // Use the matchgrid ID to figure out the attribute configuration for
+    // search filter purposes
+    
+    $Matchgrid = TableRegistry::get('Matchgrids');
+    
+    $mgconfig = $Matchgrid->getMatchgridConfig($config['matchgrid_id']);
+    
+    foreach($mgconfig->attributes as $attr) {
+      // XXX for now we permit substring on all fields since we don't have a better way to distinguish
+      $this->setSearchFilter($attr->name, $attr->case_sensitive, true);
+    }
+    
+    // Also permit search on SOR, SORID, and Reference ID
+    $this->setSearchFilter('sor', true, false);
+    $this->setSearchFilter('sorid', true, false);
+    $this->setSearchFilter('referenceid', true, false);
   }
 
   /**

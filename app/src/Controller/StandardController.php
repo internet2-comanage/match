@@ -347,7 +347,20 @@ class StandardController extends AppController {
        && $table->getIndexContains()) {
       $query->contain($table->getIndexContains());
     }
-
+    
+    // SearchFilterTrait
+    if(method_exists($table, "getSearchableAttributes")) {
+      $searchableAttributes = $table->getSearchableAttributes();
+      
+      if(!empty($searchableAttributes)) {
+        foreach($searchableAttributes as $attribute) {
+          if(!empty($this->request->getQuery($attribute))) {
+            $query = $table->whereFilter($query, $attribute, $this->request->getQuery($attribute));
+          }
+        }
+      }
+    }
+    
     // The Cake documents describe $this->paginate (which worked in Cake 2),
     // but it doesn't seem to work in Cake 3/4. So we just use $this->pagination
     // ourselves here.

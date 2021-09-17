@@ -71,8 +71,11 @@ class MatchgridRecordsController extends StandardController {
       throw new \RuntimeException(__('match.er.mgid'));
     }
     
-    // Set the table name for MatchgridRecordsTable
-    TableRegistry::getTableLocator()->setConfig('MatchgridRecords', ['table' => $obj->prefixed_table_name]);
+    // Set the table name and Matchgrid ID for MatchgridRecordsTable
+    TableRegistry::getTableLocator()->setConfig('MatchgridRecords', [
+      'table' => $obj->prefixed_table_name,
+      'matchgrid_id' => $this->request->getQuery('matchgrid_id')
+    ]);
   }
   
   /**

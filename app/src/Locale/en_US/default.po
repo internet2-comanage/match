@@ -366,6 +366,9 @@ msgstr "Description"
 msgid "match.fd.id"
 msgstr "ID"
 
+msgid "match.fd.index_display"
+msgstr "Display Field in Matchgrid Index"
+
 msgid "match.fd.invalidates"
 msgstr "Invalidates"
 

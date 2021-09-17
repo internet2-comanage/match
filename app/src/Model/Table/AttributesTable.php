@@ -125,6 +125,13 @@ class AttributesTable extends Table {
     $validator->notEmpty('api_name');
     
     $validator->add(
+      'index_display',
+      'toggle',
+      [ 'rule' => [ 'boolean' ] ]
+    );
+    $validator->notEmpty('index_display');
+    
+    $validator->add(
       'attribute_group_id',
       'content',
       [ 'rule' => 'isInteger' ]

@@ -45,3 +45,13 @@ $indexColumns = [
     'type' => 'echo'
   ]
 ];
+
+// Add any configured attributes to the display set
+foreach($attributes as $attr) {
+  if($attr->index_display === true) {
+    $indexColumns[$attr->name] = [
+      'label' => $attr->name,
+      'type' => 'echo'
+    ];
+  }
+}

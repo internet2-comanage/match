@@ -33,6 +33,8 @@ if($action == 'add' || $action == 'edit') {
   
   print $this->Field->control('api_name');
   
+  print $this->Field->control('index_display', [], false);
+  
   print $this->Field->control('alphanumeric', [], false);
   print $this->Field->control('case_sensitive', [], false);
 // CO-1762
