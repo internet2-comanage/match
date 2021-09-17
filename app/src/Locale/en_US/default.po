@@ -491,7 +491,7 @@ msgid "match.in.matchgrid.reconcile"
 msgstr "Resolve matching records when COmanage determines the same person may be coming from multiple systems of record."
 
 msgid "match.in.matchgrid.select"
-msgstr "Select the Matchgrid you'd like to manage. A Matchgrid is used to match identity records across multiple authoritative systems of record."
+msgstr "Select the Matchgrid you'd like to manage."
 
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
