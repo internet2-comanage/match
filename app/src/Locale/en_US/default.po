@@ -381,6 +381,9 @@ msgstr "Matchgrid ID"
 msgid "match.fd.name"
 msgstr "Name"
 
+msgid "match.fd.new_record"
+msgstr "New Record"
+
 msgid "match.fd.notification_email"
 msgstr "Notification Email"
 
@@ -465,6 +468,9 @@ msgstr "System of Record ID"
 msgid "match.fd.status"
 msgstr "Status"
 
+msgid "match.fd.suggestion.a"
+msgstr "Suggestion {0}"
+
 msgid "match.fd.table_name"
 msgstr "Table Name"
 
@@ -488,7 +494,7 @@ msgid "match.in.matchgrid.reconcile"
 msgstr "Resolve matching records when COmanage determines the same person may be coming from multiple systems of record."
 
 msgid "match.in.matchgrid.select"
-msgstr "Select the Matchgrid you'd like to manage. A Matchgrid is used to match identity records across multiple authoritative systems of record."
+msgstr "Select the Matchgrid you'd like to manage."
 
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
@@ -579,7 +585,7 @@ msgid "match.op.reconcile"
 msgstr "Reconcile"
 
 msgid "match.op.reconcile.requests"
-msgstr "Reconcile Requests"
+msgstr "Reconcile Unresolved Requests"
 
 msgid "match.op.reconcile.a"
 msgstr "Reconcile Unresolved Requests ({0})"

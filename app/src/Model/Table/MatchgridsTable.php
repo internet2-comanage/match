@@ -140,7 +140,7 @@ class MatchgridsTable extends Table {
    */
   
   public function findActiveMatchgrids(Query $query, array $options) {
-    return $query->where(['status' => StatusEnum::Active])->select(['id', 'table_name']);
+    return $query->where(['status' => StatusEnum::Active])->select(['id', 'table_name', 'description']);
   }
   
   /**

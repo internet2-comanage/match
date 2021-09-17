@@ -192,15 +192,11 @@
     margin-bottom: 0;
   }
   /* MATCHGRID MANAGEMENT */
-  #matchgrid-management {
-    max-width: 700px;
-  }
   #matchgrid-config-menu {
     display: grid;
     column-gap: 1em;
     grid-template-columns: 1fr 1fr 1fr 1fr;
     margin-bottom: 4em;
-    max-width: 700px;
   }
   /* RECONCILE TABLE */
   #reconcile-table {

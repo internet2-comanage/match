@@ -515,41 +515,55 @@ body.logged-in #top-menu {
 }
 #reconcile-table td,
 #reconcile-table th {
-  border: 1px solid #eee;
+  border: 1px solid #ddd;
 }
 #reconcile-table th {
-  background-color: white;
-  text-align: center;
+  font-weight: normal;
 }
-#reconcile-table th.reference-ids a {
-  color: black;
-  text-decoration: none;
-  cursor: context-menu;
+#reconcile-table th.col-names {
+  text-align: center;
+  background-color: white;
+  border: none;
+  font-weight: bold;
 }
 #reconcile-table td.empty {
   background-color: white !important;
   border: none;
   font-size: 0.5em;
 }
-#reconcile-table th.strong-header {
-  padding-top: 0;
-  padding-bottom: 0;
-  background-color: #eee;
+#reconcile-table tbody td.reference-ids {
+  text-align: center;
+  word-break: break-all;
+  background-color: #f5f5f5 !important;
 }
-#reconcile-table h2 {
+#reconcile-table td.reconcile-actions {
+  text-align: center;
+}
+#reconcile-table .btn {
   font-size: 1em;
-  margin: 0;
-  padding: 0;
 }
-#reconcile-table td.attr-title {
-  font-weight: bold;
+#reconcile-table th.attr-title {
+  border: none;
+  background-color: white;
   text-align: right;
 }
+/* set the borders on the "new" reference id */
+#reconcile-table tbody td:nth-child(2) {
+  border-left: 2px solid #ccc;
+  border-right: 2px solid #ccc;
+}
+#reconcile-table tbody tr:first-child td:nth-child(2) {
+  border-top: 2px solid #ccc;
+}
+#reconcile-table tbody tr:last-child td:nth-child(2) {
+  border-bottom: 2px solid #ccc;
+}
+/* no zebra for this table */
 #reconcile-table tr:nth-child(2n+1) td {
-  background-color: white; /* no zebra for this table */
+  background-color: white; 
 }
 #reconcile-table tr.match td {
-  background-color: #efe;
+  background-color: #dfd;
 }
 /* MATCHGRID MANAGEMENT */
 #matchgrid-management {
@@ -933,7 +947,7 @@ a.desc::before {
   padding: 1em;
 }
 .co-grid .co-grid-header {
-  background-color: #e5e5e5 !important;
+  background-color: #e8e8e8 !important;
   font-weight: bold;
 }
 .co-grid .co-row {

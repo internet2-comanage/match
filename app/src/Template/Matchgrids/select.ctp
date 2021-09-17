@@ -42,34 +42,49 @@ use \App\Lib\Enum\PermissionEnum;
 </div>
 <?php else: // vv_matchgrids ?>
 <p><?= __('match.in.matchgrid.select') ?></p>  
-<div id="fpCoList" class="co-grid co-grid-with-header container">
+<div id="fp-list" class="co-grid co-grid-with-header container">
   <div class="co-grid-header row">
     <div class="col"><?= __('match.ct.Matchgrids', [1]) ?></div>
-    <div class="col"><?= __('match.fd.action') ?></div>
+    <div class="col"><?= __('match.fd.description') ?></div>
+    <div class="col col-md-2"><?= __('match.fd.action') ?></div>
   </div>
-  <?php foreach($vv_matchgrids as $id => $name): ?>
+  <?php foreach($vv_matchgrids as $mg): ?>
   <?php
     if(empty($vv_menu_permissions['gridroles'][$id])
        && !$vv_menu_permissions['matchgrids']) {
       continue;
     }
+    // Can manage this matchgrid?
+    $canManageGrid = isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
+      && $vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin]
+      // Proxy for platform admin
+      || $vv_menu_permissions['matchgrids'];
   ?>
   <div class="row co-row linked-row spin">
-    <div class="collab-name col">
-      <?= filter_var($name, FILTER_SANITIZE_SPECIAL_CHARS); ?>
-    </div>
-    <div class="collab-desc col">
+    <div class="col">
       <?php
-        // Can manage this matchgrid?
-        if((isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
-            && $vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
-           // Proxy for platform admin
-           || $vv_menu_permissions['matchgrids']) {
+        if($canManageGrid) {
+          print $this->Html->link($mg['table_name'],
+            ['controller' => 'Matchgrids',
+              'action'     => 'manage',
+              $mg['id']],
+              ['class' => 'row-link']);
+        } else {
+          print filter_var($mg['table_name'], FILTER_SANITIZE_SPECIAL_CHARS);
+        }
+      ?>
+    </div>
+    <div class="col">
+      <?= filter_var($mg['description'], FILTER_SANITIZE_SPECIAL_CHARS); ?>
+    </div>  
+    <div class="col col-md-2"> 
+      <?php
+        if($canManageGrid) {
           print $this->Html->link(__('match.op.manage'),
                                   ['controller' => 'Matchgrids',
                                    'action'     => 'manage',
-                                   $id],
-                                  ['class' => 'configurebutton row-link']);
+                                   $mg['id']],
+                                  ['class' => 'btn btn-primary btn-sm']);
         }
       ?>
     </div>
