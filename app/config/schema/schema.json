@@ -71,7 +71,7 @@
         "matchgrid_id": { "notnull": false },
         "username": {
           "XXX": "we don't currently define username anywhere, ie there is no users table",
-          "type": "string", "size": 128
+          "type": "string", "size": 320
         },
         "permission": { "type": "string", "size": 2 }
       },
