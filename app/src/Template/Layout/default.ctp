@@ -138,7 +138,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
         <main id="main">
           <div id="content">
             <div id="content-inner">
-              <?php if($controller_stripped != 'matchgrids' && $action_stripped != 'select'): ?>
+              <?php if(!($controller_stripped == 'matchgrids' && $action_stripped == 'select')): ?>
                 <!-- insert breadcrumbs on all but the front (select matchgrid) page -->
                 <div id="breadcrumbs">
                   <?= $this->element('breadcrumbs'); ?>
