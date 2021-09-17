@@ -31,8 +31,8 @@
     <?php if($vv_menu_permissions['gridroles']): ?>
       <li id="top-menu-platform">
         <a class="dropdown-toggle" href="#" role="button" id="platform-dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-          <span class="top-menu-link-text" id="user-common-name">
-            Platform
+          <span class="top-menu-link-text">
+            <?= __('match.op.platform'); ?>
           </span>
           <em class="material-icons">settings</em>
         </a>

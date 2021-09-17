@@ -71,8 +71,8 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 
   <?php
     // cleanse the controller and action strings and insert them into the body classes
-    $controller_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('controller'));
-    $action_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', $this->request->getParam('action'));
+    $controller_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', strtolower($this->request->getParam('controller')));
+    $action_stripped = preg_replace('/[^a-zA-Z0-9\-_]/', '', strtolower($this->request->getParam('action')));
     $bodyClasses = $controller_stripped . ' ' .$action_stripped;
 
     // add further body classes as needed
@@ -90,7 +90,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <!-- Primary layout -->
     <div id="comanage-wrapper">
       <div id="top-bar">
-        <?php if(!empty($vv_user)): ?>
+        <?php if(!empty($vv_user) && !empty($vv_cur_mg)): ?>
           <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
         <nav id="top-menu">
@@ -102,7 +102,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
         <div id="siteTitle">
           <?php if(!empty($vv_cur_mg)): ?>
             <?= $this->Html->link(
-              __('match.in.matchgrid') . ": " . $vv_cur_mg['table_name'],
+              __('match.ti.matchgrid',[$vv_cur_mg['table_name']]),
               ['controller' => 'Matchgrids',
                 'action' => 'manage',
                 $vv_cur_mg->id],
@@ -138,10 +138,12 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
         <main id="main">
           <div id="content">
             <div id="content-inner">
-              <!-- insert breadcrumbs -->
-              <div id="breadcrumbs">
-                <?= $this->element('breadcrumbs'); ?>
-              </div>
+              <?php if($controller_stripped != 'matchgrids' && $action_stripped != 'select'): ?>
+                <!-- insert breadcrumbs on all but the front (select matchgrid) page -->
+                <div id="breadcrumbs">
+                  <?= $this->element('breadcrumbs'); ?>
+                </div>
+              <?php endif; ?>
 
               <!-- insert the anchor that is the target of accessible "skip to content" link -->
               <a id="content-start"></a>

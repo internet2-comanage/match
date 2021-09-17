@@ -35,7 +35,7 @@
   <li class="configMenu">
     <?= $this->Html->link(
       '<em class="material-icons" aria-hidden="true">home</em>
-       <span class="menu-title">' . __('match.me.manage') . '</span>',
+       <span class="menu-title">' . __('match.op.manage') . '</span>',
       ['controller' => 'Matchgrids',
         'action' => 'manage',
         $vv_cur_mg->id],
@@ -46,7 +46,7 @@
     <li class="configMenu">
       <?= $this->Html->link(
         '<em class="material-icons" aria-hidden="true">list</em>
-         <span class="menu-title">' . __('match.me.display') . '</span>',
+         <span class="menu-title">' . __('match.op.display') . '</span>',
          ['controller' => 'MatchgridRecords',
           'action' => 'index',
           'matchgrid_id' => $vv_cur_mg->id],
@@ -58,7 +58,7 @@
     <li class="configMenu">
       <?= $this->Html->link(
         '<em class="material-icons" aria-hidden="true">check_circle</em>
-         <span class="menu-title">' .  __('match.me.reconcile') . '</span>',
+         <span class="menu-title">' .  __('match.op.reconcile') . '</span>',
         ['controller' => 'Matchgrids',
           'action' => 'pending',
           $vv_cur_mg->id],

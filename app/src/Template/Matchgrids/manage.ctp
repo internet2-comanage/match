@@ -37,7 +37,7 @@ declare(strict_types = 1);
   <!-- Matchgrid Management -->
   <div id="matchgrid-management" class="call-to-action-blocks">
     <div class="call-to-action">
-      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">list</em>' . __('match.op.display'),
+      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">list</em>' . __('match.op.display.records'),
         ['controller' => 'MatchgridRecords',
           'action' => 'index',
           'matchgrid_id' => $vv_cur_mg->id],
@@ -46,7 +46,7 @@ declare(strict_types = 1);
       <div class="call-to-action-text"><?= __('match.in.matchgrid.display'); ?></div>
     </div>
     <div class="call-to-action">
-      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">check_circle</em>' . __('match.op.reconcile'),
+      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">check_circle</em>' . __('match.op.reconcile.requests'),
         ['controller' => 'Matchgrids',
           'action' => 'pending',
           $vv_cur_mg->id],
@@ -58,7 +58,7 @@ declare(strict_types = 1);
 
   <!-- Matchgrid Configuration -->
   <?php if($vv_menu_permissions['gridroles']): ?>
-    <h2><?= __('match.in.matchgrid.config'); ?></h2>
+    <h2><?= __('match.ti.matchgrid.config'); ?></h2>
     <ul id="matchgrid-config-menu">
     <?php
       if(!empty($vv_cur_mg)) {
