@@ -81,7 +81,7 @@ msgid "match.cmd.opt.admin-username"
 msgstr "Username of initial platform administrator"
 
 msgid "match.cmd.opt.force"
-msgstr "Force a rerun of setup (only if you know what you are doing)""
+msgstr "Force a rerun of setup (only if you know what you are doing)"
 
 msgid "match.cmd.opt.not"
 msgstr "Calculate changes but do not apply"
