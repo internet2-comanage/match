@@ -50,13 +50,13 @@ use \App\Lib\Enum\PermissionEnum;
   </div>
   <?php foreach($vv_matchgrids as $mg): ?>
   <?php
-    if(empty($vv_menu_permissions['gridroles'][$id])
+    if(empty($vv_menu_permissions['gridroles'][$mg['id']])
        && !$vv_menu_permissions['matchgrids']) {
       continue;
     }
     // Can manage this matchgrid?
-    $canManageGrid = isset($vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin])
-      && $vv_menu_permissions['gridroles'][$id][PermissionEnum::MatchgridAdmin]
+    $canManageGrid = isset($vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin])
+      && $vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin]
       // Proxy for platform admin
       || $vv_menu_permissions['matchgrids'];
   ?>
