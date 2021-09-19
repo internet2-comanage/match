@@ -81,14 +81,14 @@ class SystemsOfRecordTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 80 ] ]
     );
-    $validator->notEmpty('label');
+    $validator->notEmptyString('label');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'resolution_mode',
@@ -98,7 +98,7 @@ class SystemsOfRecordTable extends Table {
         ResolutionModeEnum::Interactive
       ] ] ]
     );
-    $validator->notEmpty('resolution_mode');
+    $validator->notEmptyString('resolution_mode');
     
     $validator->add(
       'notification_email',
@@ -110,7 +110,7 @@ class SystemsOfRecordTable extends Table {
       'content',
       [ 'rule' => 'email' ]
     );
-    $validator->allowEmpty('notification_email');
+    $validator->allowEmptyString('notification_email');
     
     return $validator; 
   }

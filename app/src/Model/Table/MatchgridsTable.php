@@ -179,14 +179,14 @@ class MatchgridsTable extends Table {
       [ 'rule'     => [ 'validateSqlIdentifier' ],
         'provider' => 'table' ]
     );
-    $validator->notEmpty('table_name');
+    $validator->notEmptyString('table_name');
     
     $validator->add(
       'description',
       'length',
       [ 'rule' => [ 'maxLength', 128 ] ]
     );
-    $validator->allowEmpty('description');
+    $validator->allowEmptyString('description');
     
     $validator->add(
       'status',
@@ -196,7 +196,7 @@ class MatchgridsTable extends Table {
         StatusEnum::Suspended
       ] ] ]
     );
-    $validator->notEmpty('status');
+    $validator->notEmptyString('status');
     
     return $validator; 
   }

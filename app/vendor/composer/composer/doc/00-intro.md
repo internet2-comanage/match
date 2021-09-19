@@ -9,7 +9,7 @@ for you.
 Composer is **not** a package manager in the same sense as Yum or Apt are. Yes,
 it deals with "packages" or libraries, but it manages them on a per-project
 basis, installing them in a directory (e.g. `vendor`) inside your project. By
-default it does not install anything globally. Thus, it is a dependency
+default, it does not install anything globally. Thus, it is a dependency
 manager. It does however support a "global" project for convenience via the
 [global](03-cli.md#global) command.
 
@@ -19,13 +19,14 @@ This idea is not new and Composer is strongly inspired by node's
 Suppose:
 
 1. You have a project that depends on a number of libraries.
-1. Some of those libraries depend on other libraries.
+2. Some of those libraries depend on other libraries.
 
 Composer:
 
 1. Enables you to declare the libraries you depend on.
-1. Finds out which versions of which packages can and need to be installed, and
+2. Finds out which versions of which packages can and need to be installed, and
    installs them (meaning it downloads them into your project).
+3. You can update all your dependencies in one command.
 
 See the [Basic usage](01-basic-usage.md) chapter for more details on declaring
 dependencies.
@@ -36,18 +37,18 @@ Composer requires PHP 5.3.2+ to run. A few sensitive php settings and compile
 flags are also required, but when using the installer you will be warned about
 any incompatibilities.
 
-To install packages from sources instead of simple zip archives, you will need
+To install packages from sources instead of plain zip archives, you will need
 git, svn, fossil or hg depending on how the package is version-controlled.
 
 Composer is multi-platform and we strive to make it run equally well on Windows,
-Linux and OSX.
+Linux and macOS.
 
-## Installation - Linux / Unix / OSX
+## Installation - Linux / Unix / macOS
 
 ### Downloading the Composer Executable
 
 Composer offers a convenient installer that you can execute directly from the
-commandline. Feel free to [download this file](https://getcomposer.org/installer)
+command line. Feel free to [download this file](https://getcomposer.org/installer)
 or review it on [GitHub](https://github.com/composer/getcomposer.org/blob/master/web/installer)
 if you wish to know more about the inner workings of the installer. The source
 is plain PHP.
@@ -57,7 +58,7 @@ project, or globally as a system wide executable.
 
 #### Locally
 
-To install Composer locally, run the installer in your project directory. See 
+To install Composer locally, run the installer in your project directory. See
 [the Download page](https://getcomposer.org/download/) for instructions.
 
 The installer will check a few PHP settings and then download `composer.phar`
@@ -82,7 +83,7 @@ Now run `php bin/composer` in order to run Composer.
 #### Globally
 
 You can place the Composer PHAR anywhere you wish. If you put it in a directory
-that is part of your `PATH`, you can access it globally. On unixy systems you
+that is part of your `PATH`, you can access it globally. On Unix systems you
 can even make it executable and invoke it without directly using the `php`
 interpreter.
 
@@ -100,13 +101,14 @@ Linux distributions.
 > **Note:** If the above fails due to permissions, you may need to run it again
 > with sudo.
 
-> **Note:** On some versions of OSX the `/usr` directory does not exist by
+> **Note:** On some versions of macOS the `/usr` directory does not exist by
 > default. If you receive the error "/usr/local/bin/composer: No such file or
 > directory" then you must create the directory manually before proceeding:
 > `mkdir -p /usr/local/bin`.
 
 > **Note:** For information on changing your PATH, please read the
-> [Wikipedia article](https://en.wikipedia.org/wiki/PATH_(variable)) and/or use Google.
+> [Wikipedia article](https://en.wikipedia.org/wiki/PATH_(variable)) and/or use
+> your search engine of choice.
 
 Now run `composer` in order to run Composer instead of `php composer.phar`.
 
@@ -132,25 +134,33 @@ to download `composer.phar`.
 
 Create a new `composer.bat` file alongside `composer.phar`:
 
+Using cmd.exe:
+
 ```sh
-C:\bin>echo @php "%~dp0composer.phar" %*>composer.bat
+C:\bin> echo @php "%~dp0composer.phar" %*>composer.bat
+```
+
+Using PowerShell:
+
+```sh
+PS C:\bin> Set-Content composer.bat '@php "%~dp0composer.phar" %*'
 ```
 
 Add the directory to your PATH environment variable if it isn't already.
 For information on changing your PATH variable, please see
 [this article](https://www.computerhope.com/issues/ch000549.htm) and/or
-use Google.
+use your search engine of choice.
 
 Close your current terminal. Test usage with a new terminal:
 
 ```sh
 C:\Users\username>composer -V
-Composer version 1.0.0 2016-01-10 20:34:53
+Composer version 2.0.12 2021-04-01 10:14:59
 ```
 
 ## Using Composer
 
 Now that you've installed Composer, you are ready to use it! Head on over to the
-next chapter for a short and simple demonstration.
+next chapter for a short demonstration.
 
 [Basic usage](01-basic-usage.md) &rarr;

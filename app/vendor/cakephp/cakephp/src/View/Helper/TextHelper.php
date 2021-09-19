@@ -26,12 +26,11 @@ use Cake\View\View;
  * Text manipulations: Highlight, excerpt, truncate, strip of links, convert email addresses to mailto: links...
  *
  * @property \Cake\View\Helper\HtmlHelper $Html
- * @link https://book.cakephp.org/3.0/en/views/helpers/text.html
+ * @link https://book.cakephp.org/3/en/views/helpers/text.html
  * @see \Cake\Utility\Text
  */
 class TextHelper extends Helper
 {
-
     /**
      * helpers
      *
@@ -45,7 +44,7 @@ class TextHelper extends Helper
      * @var array
      */
     protected $_defaultConfig = [
-        'engine' => 'Cake\Utility\Text'
+        'engine' => 'Cake\Utility\Text',
     ];
 
     /**
@@ -111,7 +110,7 @@ class TextHelper extends Helper
      * @param string $text Text
      * @param array $options Array of HTML options, and options listed above.
      * @return string The text with links
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#linking-urls
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#linking-urls
      */
     public function autoLinkUrls($text, array $options = [])
     {
@@ -171,7 +170,7 @@ class TextHelper extends Helper
         $key = hash_hmac('sha1', $match, Security::getSalt());
         $this->_placeholders[$key] = [
             'content' => $match,
-            'envelope' => $envelope
+            'envelope' => $envelope,
         ];
 
         return $key;
@@ -229,7 +228,7 @@ class TextHelper extends Helper
      * @param string $text Text
      * @param array $options Array of HTML options, and options listed above.
      * @return string The text with links
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#linking-email-addresses
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#linking-email-addresses
      */
     public function autoLinkEmails($text, array $options = [])
     {
@@ -259,7 +258,7 @@ class TextHelper extends Helper
      * @param string $text Text
      * @param array $options Array of HTML options, and options listed above.
      * @return string The text with links
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#linking-both-urls-and-email-addresses
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#linking-both-urls-and-email-addresses
      */
     public function autoLink($text, array $options = [])
     {
@@ -277,7 +276,7 @@ class TextHelper extends Helper
      * @param array $options An array of HTML attributes and options.
      * @return string The highlighted text
      * @see \Cake\Utility\Text::highlight()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#highlighting-substrings
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#highlighting-substrings
      */
     public function highlight($text, $phrase, array $options = [])
     {
@@ -291,7 +290,7 @@ class TextHelper extends Helper
      *
      * @param string $text Text
      * @return string The text with proper <p> and <br /> tags
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#converting-text-into-paragraphs
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#converting-text-into-paragraphs
      */
     public function autoParagraph($text)
     {
@@ -315,7 +314,7 @@ class TextHelper extends Helper
      * @param string $text Text
      * @return string The text without links
      * @see \Cake\Utility\Text::stripLinks()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#removing-links
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#removing-links
      */
     public function stripLinks($text)
     {
@@ -339,7 +338,7 @@ class TextHelper extends Helper
      * @param array $options An array of HTML attributes and options.
      * @return string Trimmed string.
      * @see \Cake\Utility\Text::truncate()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#truncating-text
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#truncating-text
      */
     public function truncate($text, $length = 100, array $options = [])
     {
@@ -362,7 +361,7 @@ class TextHelper extends Helper
      * @param array $options An array of HTML attributes and options.
      * @return string Trimmed string.
      * @see \Cake\Utility\Text::tail()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#truncating-the-tail-of-a-string
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#truncating-the-tail-of-a-string
      */
     public function tail($text, $length = 100, array $options = [])
     {
@@ -379,7 +378,7 @@ class TextHelper extends Helper
      * @param string $ending Ending that will be appended
      * @return string Modified string
      * @see \Cake\Utility\Text::excerpt()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#extracting-an-excerpt
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#extracting-an-excerpt
      */
     public function excerpt($text, $phrase, $radius = 100, $ending = '...')
     {
@@ -394,11 +393,37 @@ class TextHelper extends Helper
      * @param string $separator The separator used to join all the other items together. Defaults to ', '.
      * @return string The glued together string.
      * @see \Cake\Utility\Text::toList()
-     * @link https://book.cakephp.org/3.0/en/views/helpers/text.html#converting-an-array-to-sentence-form
+     * @link https://book.cakephp.org/3/en/views/helpers/text.html#converting-an-array-to-sentence-form
      */
     public function toList($list, $and = null, $separator = ', ')
     {
         return $this->_engine->toList($list, $and, $separator);
+    }
+
+    /**
+     * Returns a string with all spaces converted to dashes (by default),
+     * characters transliterated to ASCII characters, and non word characters removed.
+     *
+     * ### Options:
+     *
+     * - `replacement`: Replacement string. Default '-'.
+     * - `transliteratorId`: A valid transliterator id string.
+     *   If `null` (default) the transliterator (identifier) set via
+     *   `Text::setTransliteratorId()` or `Text::setTransliterator()` will be used.
+     *   If `false` no transliteration will be done, only non words will be removed.
+     * - `preserve`: Specific non-word character to preserve. Default `null`.
+     *   For e.g. this option can be set to '.' to generate clean file names.
+     *
+     * @param string $string the string you want to slug
+     * @param array|string $options If string it will be use as replacement character
+     *   or an array of options.
+     * @return string
+     * @see \Cake\Utility\Text::setTransliterator()
+     * @see \Cake\Utility\Text::setTransliteratorId()
+     */
+    public function slug($string, $options = [])
+    {
+        return $this->_engine->slug($string, $options);
     }
 
     /**

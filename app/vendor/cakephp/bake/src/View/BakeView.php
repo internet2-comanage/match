@@ -51,7 +51,7 @@ class BakeView extends TwigView
     protected $_defaultConfig = [
         'phpTagReplacements' => [
             '<?' => "<CakePHPBakeOpenTag",
-            '?>' => "CakePHPBakeCloseTag>"
+            '?>' => "CakePHPBakeCloseTag>",
         ],
         'replacements' => [
             '/\n[ \t]+<%-( |$)/' => "\n<% ",
@@ -59,8 +59,8 @@ class BakeView extends TwigView
             '/<%=(.*)\%>\n(.)/' => "<%=$1%>\n\n$2",
             '<%=' => '<?=',
             '<%' => '<?php',
-            '%>' => '?>'
-        ]
+            '%>' => '?>',
+        ],
     ];
 
     /**
@@ -142,10 +142,10 @@ class BakeView extends TwigView
 
         $this->_currentType = static::TYPE_TEMPLATE;
         $this->dispatchEvent('View.beforeRender', [$viewFileName]);
-        $this->dispatchEvent('View.beforeRender.' . $templateEventName, [$viewFileName]);
+        $this->dispatchEvent('View.beforeRender' . $templateEventName, [$viewFileName]);
         $this->Blocks->set('content', $this->_render($viewFileName));
         $this->dispatchEvent('View.afterRender', [$viewFileName]);
-        $this->dispatchEvent('View.afterRender.' . $templateEventName, [$viewFileName]);
+        $this->dispatchEvent('View.afterRender' . $templateEventName, [$viewFileName]);
 
         if ($layout === null) {
             $layout = $this->layout;

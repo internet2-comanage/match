@@ -99,14 +99,14 @@ class AttributesTable extends Table {
       [ 'rule'     => [ 'validateSqlIdentifier' ],
         'provider' => 'table' ]
     );
-    $validator->notEmpty('name');
+    $validator->notEmptyString('name');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'description',
@@ -114,7 +114,7 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'maxLength', 128 ],
         'message' => __('match.er.val.length', [128]) ]
     );
-    $validator->allowEmpty('description');
+    $validator->allowEmptyString('description');
     
     $validator->add(
       'api_name',
@@ -122,49 +122,49 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'maxLength', 128 ],
         'message' => __('match.er.val.length', [128]) ]
     );
-    $validator->notEmpty('api_name');
+    $validator->notEmptyString('api_name');
     
     $validator->add(
       'index_display',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('index_display');
+    $validator->notEmptyFor('index_display', Validator::EMPTY_NULL);
     
     $validator->add(
       'attribute_group_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('attribute_group_id');
+    $validator->allowEmptyFor('attribute_group_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'alphanumeric',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('alphanumeric');
+    $validator->notEmptyFor('alphanumeric', Validator::EMPTY_NULL);
 
     $validator->add(
       'case_sensitive',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('case_sensitive');
+    $validator->notEmptyFor('case_sensitive', Validator::EMPTY_NULL);
 
     $validator->add(
       'invalidates',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('invalidates');
+    $validator->notEmptyFor('invalidates', Validator::EMPTY_NULL);
 
     $validator->add(
       'null_equivalents',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('null_equivalents');
+    $validator->notEmptyFor('null_equivalents', Validator::EMPTY_NULL);
     
     $validator->add(
       'search_distance',
@@ -172,14 +172,14 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'range', 1, 9 ],
         'message' => __('match.er.val.range', [1, 9]) ]
     );
-    $validator->allowEmpty('search_distance');
+    $validator->allowEmptyString('search_distance');
 
     $validator->add(
       'search_exact',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmpty('search_exact');
+    $validator->notEmptyFor('search_exact', Validator::EMPTY_NULL);
 
     $validator->add(
       'search_substr_from',
@@ -187,7 +187,7 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'range', 0, 128 ],
         'message' => __('match.er.val.range', [0, 128]) ]
     );
-    $validator->allowEmpty('search_substr_from');
+    $validator->allowEmptyString('search_substr_from');
 
     $validator->add(
       'search_substr_for',
@@ -195,14 +195,14 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'range', 1, 128 ],
         'message' => __('match.er.val.range', [1, 128]) ]
     );
-    $validator->allowEmpty('search_substr_for');
+    $validator->allowEmptyString('search_substr_for');
     
     $validator->add(
       'attribute_map_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('attribute_map_id');
+    $validator->allowEmptyFor('attribute_map_id', Validator::EMPTY_NULL);
     
     return $validator; 
   }

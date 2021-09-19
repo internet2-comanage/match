@@ -135,11 +135,14 @@ class CommandScanner
                 continue;
             }
 
+            if (is_subclass_of($class, Command::class)) {
+                $name = $class::defaultName();
+            }
             $shells[] = [
                 'file' => $path . $file,
                 'fullName' => $prefix . $name,
                 'name' => $name,
-                'class' => $class
+                'class' => $class,
             ];
         }
 
