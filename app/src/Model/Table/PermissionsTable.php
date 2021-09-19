@@ -97,14 +97,14 @@ class PermissionsTable extends Table {
       'length',
       [ 'rule' => [ 'maxLength', 128 ] ]
     );
-    $validator->notEmpty('username');
+    $validator->notEmptyString('username');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('matchgrid_id');
+    $validator->allowEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'permission',
@@ -131,7 +131,7 @@ class PermissionsTable extends Table {
       'require' => 'matchgrid_id',
       'label' => __('match.ct.matchgrids', [1])
     ]);
-    $validator->notEmpty('permission');
+    $validator->notEmptyString('permission');
     
     return $validator; 
   }

@@ -76,7 +76,7 @@ class AttributeMapsTable extends Table {
       [ 'rule' => [ 'maxLength', 64 ],
         'message' => __('match.er.val.length', [64]) ]
     );
-    $validator->notEmpty('name');
+    $validator->notEmptyString('name');
     
     $validator->add(
       'description',
@@ -84,14 +84,14 @@ class AttributeMapsTable extends Table {
       [ 'rule' => [ 'maxLength', 128 ],
         'message' => __('match.er.val.length', [128]) ]
     );
-    $validator->allowEmpty('description');
+    $validator->allowEmptyString('description');
     
     $validator->add(
       'matchgrid_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('matchgrid_id');
+    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
     
     return $validator; 
   }

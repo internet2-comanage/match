@@ -98,21 +98,21 @@ class RuleAttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('rule_id');
+    $validator->notEmptyFor('rule_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'attribute_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmpty('attribute_id');
+    $validator->notEmptyFor('attribute_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'crosscheck_attribute_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('crosscheck_attribute_id');
+    $validator->allowEmptyFor('crosscheck_attribute_id', Validator::EMPTY_NULL);
     
     $validator->add(
       'search_type',
@@ -125,22 +125,22 @@ class RuleAttributesTable extends Table {
         SearchTypeEnum::Substring
       ] ] ]
     );
-    $validator->notEmpty('search_type');
+    $validator->notEmptyString('search_type');
     
     $validator->add(
       'required',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->allowEmpty('required');
+    $validator->allowEmptyFor('required', Validator::EMPTY_NULL);
     
     $validator->add(
       'match_empty',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->allowEmpty('match_empty');
-    
+    $validator->allowEmptyFor('match_empty', Validator::EMPTY_NULL);
+
     return $validator; 
   }
 }
