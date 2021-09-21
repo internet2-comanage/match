@@ -136,7 +136,7 @@ class AttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('attribute_group_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('attribute_group_id');
     
     $validator->add(
       'alphanumeric',
@@ -202,7 +202,7 @@ class AttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('attribute_map_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('attribute_map_id');
     
     return $validator; 
   }

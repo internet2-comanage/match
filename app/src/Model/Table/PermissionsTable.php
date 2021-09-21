@@ -104,7 +104,7 @@ class PermissionsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('matchgrid_id');
     
     $validator->add(
       'permission',

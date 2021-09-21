@@ -112,7 +112,7 @@ class RuleAttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('crosscheck_attribute_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('crosscheck_attribute_id');
     
     $validator->add(
       'search_type',
@@ -132,14 +132,14 @@ class RuleAttributesTable extends Table {
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->allowEmptyFor('required', Validator::EMPTY_NULL);
+    $validator->allowEmpty('required');
     
     $validator->add(
       'match_empty',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->allowEmptyFor('match_empty', Validator::EMPTY_NULL);
+    $validator->allowEmpty('match_empty');
 
     return $validator; 
   }
