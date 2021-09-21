@@ -98,14 +98,14 @@ class RuleAttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmptyFor('rule_id', Validator::EMPTY_NULL);
+    $validator->notBlank('rule_id');
     
     $validator->add(
       'attribute_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmptyFor('attribute_id', Validator::EMPTY_NULL);
+    $validator->notBlank('attribute_id');
     
     $validator->add(
       'crosscheck_attribute_id',
