@@ -42,6 +42,10 @@ $modelsName = $this->name;
 // $tablefk = model_id
 $tableFK = Inflector::singularize($vv_tablename) . "_id";
 
+// Do we have records for this index? This will be set to true during render if we do.
+// Otherwise, we'll print out a "no records" message.
+$recordsExist = false;  
+
 // Our default link actions, in order of preference, unless the column config overrides it
 $linkActions = ['edit', 'view'];
 
@@ -132,7 +136,13 @@ function _column_key($modelsName, $c, $tz=null) {
     </div>
   <?php endforeach; // $banners ?>
 <?php endif; // $banners ?>
-
+  
+<!-- Search block -->
+<?php if(!empty($enableSearch)): ?>  
+  <?= $this->element('search', ['vv_search_fields' => $indexColumns]); ?>
+<?php endif; // $enableSearch ?>
+  
+<!-- Index table -->  
 <div class="table-container">
   <table id="<?= $vv_tablename . '-table'; ?>">
     <tr>
@@ -316,7 +326,11 @@ function _column_key($modelsName, $c, $tz=null) {
         ?>
       </td>
     </tr>
+    <?php $recordsExist = true; ?>
   <?php endforeach; // $$vv_tablename ?>
+  <?php if(!$recordsExist): ?>
+    <tr><td colspan="<?= count($indexColumns); ?>"><?= __('match.in.records.none') ?></td></tr>
+  <?php endif; ?>
   </table>
 </div>
 
