@@ -184,7 +184,7 @@ class MatchgridSettingsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
+    $validator->notBlank('matchgrid_id');
     
     $validator->add(
       'referenceid_method',
@@ -201,7 +201,7 @@ class MatchgridSettingsTable extends Table {
       'content',
       [ 'rule' => [ 'range', 1, null ] ]
     );
-    $validator->allowEmptyFor('referenceid_start', Validator::EMPTY_NULL);
+    $validator->allowEmpty('referenceid_start');
     
     $validator->add(
       'referenceid_prefix',

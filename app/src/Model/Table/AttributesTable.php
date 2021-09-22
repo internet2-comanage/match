@@ -106,7 +106,7 @@ class AttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
+    $validator->notBlank('matchgrid_id');
     
     $validator->add(
       'description',
@@ -129,42 +129,42 @@ class AttributesTable extends Table {
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('index_display', Validator::EMPTY_NULL);
+    $validator->notBlank('index_display');
     
     $validator->add(
       'attribute_group_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('attribute_group_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('attribute_group_id');
     
     $validator->add(
       'alphanumeric',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('alphanumeric', Validator::EMPTY_NULL);
+    $validator->notBlank('alphanumeric');
 
     $validator->add(
       'case_sensitive',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('case_sensitive', Validator::EMPTY_NULL);
+    $validator->notBlank('case_sensitive');
 
     $validator->add(
       'invalidates',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('invalidates', Validator::EMPTY_NULL);
+    $validator->notBlank('invalidates');
 
     $validator->add(
       'null_equivalents',
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('null_equivalents', Validator::EMPTY_NULL);
+    $validator->notBlank('null_equivalents');
     
     $validator->add(
       'search_distance',
@@ -179,7 +179,7 @@ class AttributesTable extends Table {
       'toggle',
       [ 'rule' => [ 'boolean' ] ]
     );
-    $validator->notEmptyFor('search_exact', Validator::EMPTY_NULL);
+    $validator->notBlank('search_exact');
 
     $validator->add(
       'search_substr_from',
@@ -202,7 +202,7 @@ class AttributesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyFor('attribute_map_id', Validator::EMPTY_NULL);
+    $validator->allowEmpty('attribute_map_id');
     
     return $validator; 
   }

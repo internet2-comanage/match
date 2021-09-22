@@ -76,7 +76,7 @@ class AttributeGroupsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->notEmptyFor('matchgrid_id', Validator::EMPTY_NULL);
+    $validator->notBlank('matchgrid_id');
     
     return $validator; 
   }
