@@ -28,7 +28,7 @@
 ?>
 <?php if(!empty($vv_user)): ?>
   <ul>
-    <?php if($vv_menu_permissions['gridroles']): ?>
+    <?php if($vv_menu_permissions['matchgrids']): ?>
       <li id="top-menu-platform">
         <a class="dropdown-toggle" href="#" role="button" id="platform-dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
           <span class="top-menu-link-text">
