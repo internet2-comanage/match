@@ -226,3 +226,13 @@ function limitPage(pageLimit,recordCount,currentPage) {
   window.location = currentUrl;
 }
 
+// Clear the top search form for index views
+// formObj         - form object (DOM form obj, required)
+function clearTopSearch(formObj) {
+  for (var i=0; i<formObj.elements.length; i++) {
+    if(formObj.elements[i].type != 'hidden') {
+      formObj.elements[i].disabled = true;  
+    }
+  }
+  formObj.submit();
+}

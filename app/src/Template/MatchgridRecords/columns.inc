@@ -28,21 +28,38 @@
 // We need to add matchgrid ID to all links (since ID is unique only within a matchgrid)
 // eg: matchgrid-records/edit/48?matchgrid_id=3
 $forcePrimaryLink = true;
+  
+// Turn on the search/filter box for this index view  
+// If $enableSearch is true, search input labels will be 'label' unless overridden by 'searchLabel'.
+// If $enableSearch is true, a specific field can be excluded from the search by adding 'searchSkip' => true.
+$enableSearch = true;
 
 // Note we don't need to do any special filtering, since MatchgridRecordsController will
 // force the model's table only to the one associated with the matchgrid
 $indexColumns = [
   'id' => [
-    'type' => 'echo'
+    'label'      => __('match.fd.id'),
+    'type'       => 'echo',
+    'searchSkip'  => true
   ],
   'sor' => [
-    'type' => 'echo'
+    'label'         => __('match.fd.sor.abbr'),
+    'type'          => 'echo',
+    'searchType'    => 'select',
+    'searchLabel'   => __('match.fd.sor'),
+    'searchEmpty'   => __('match.fd.all'),
+    'searchOptions' => $sor
   ],
   'sorid' => [
-    'type' => 'echo'
+    'label'      => __('match.fd.sorid.abbr'),
+    'type'       => 'echo',
+    'searchType' => 'text',
+    'searchLabel'   => __('match.fd.sorid')
   ],
   'referenceid' => [
-    'type' => 'echo'
+    'label'       => __('match.fd.referenceid'),
+    'type'        => 'echo',
+    'searchType'  => 'text'
   ]
 ];
 
@@ -51,7 +68,8 @@ foreach($attributes as $attr) {
   if($attr->index_display === true) {
     $indexColumns[$attr->name] = [
       'label' => $attr->name,
-      'type' => 'echo'
+      'type' => 'echo',
+      'searchType'  => 'text'
     ];
   }
 }

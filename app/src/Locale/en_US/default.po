@@ -324,6 +324,9 @@ msgstr "Requested Reference ID must already be in use, or be the keyword 'new'"
 msgid "match.fd.action"
 msgstr "Action"
 
+msgid "match.fd.all"
+msgstr "All"
+
 msgid "match.fd.alphanumeric"
 msgstr "Alphanumeric"
 
@@ -462,8 +465,14 @@ msgstr "(Please select a value)"
 msgid "match.fd.sor"
 msgstr "System of Record"
 
+msgid "match.fd.sor.abbr"
+msgstr "SOR"
+
 msgid "match.fd.sorid"
 msgstr "System of Record ID"
+
+msgid "match.fd.sorid.abbr"
+msgstr "SOR ID"
 
 msgid "match.fd.status"
 msgstr "Status"
@@ -502,6 +511,9 @@ msgstr "There are no matchgrids currently defined."
 msgid "match.in.pagination.format"
 msgstr "Page {{page}} of {{pages}}, Viewing {{start}}-{{end}} of {{count}}"
 
+msgid "match.in.records.none"
+msgstr "No records to display"
+
 ### Operations (Commands)
 msgid "match.op.add.a"
 msgstr "Add New {0}"
@@ -517,6 +529,12 @@ msgstr "Build"
 
 msgid "match.op.build.confirm"
 msgstr "Are you sure you wish to (re)build this matchgrid?"
+
+msgid "match.op.clear"
+msgstr "Clear"
+
+msgid "match.op.clear.filters"
+msgstr "{0,plural,=1{Clear Filter} other{Clear Filters}}"
 
 msgid "match.op.configure.a"
 msgstr "Configure {0}"
@@ -544,6 +562,9 @@ msgstr "Edit {0}"
 
 msgid "match.op.first"
 msgstr "First"
+
+msgid "match.op.filter"
+msgstr "Filter"
 
 msgid "match.op.go"
 msgstr "Go"
