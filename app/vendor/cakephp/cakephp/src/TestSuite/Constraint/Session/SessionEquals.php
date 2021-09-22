@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -13,6 +15,8 @@
  */
 namespace Cake\TestSuite\Constraint\Session;
 
+use Cake\Http\Session;
+use Cake\Utility\Hash;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Constraint\Constraint;
 
@@ -41,13 +45,11 @@ class SessionEquals extends Constraint
     /**
      * Constructor
      *
-     * @param \Cake\Http\Session $session Session
+     * @param \Cake\Http\Session|null $session Session
      * @param string $path Session Path
      */
-    public function __construct($session, $path)
+    public function __construct(?Session $session, string $path)
     {
-        parent::__construct();
-
         if (!$session) {
             throw new AssertionFailedError('There is no stored session data. Perhaps you need to run a request?');
         }
@@ -62,9 +64,12 @@ class SessionEquals extends Constraint
      * @param mixed $other Value to compare with
      * @return bool
      */
-    public function matches($other)
+    public function matches($other): bool
     {
-        return $this->session->read($this->path) === $other;
+        // Server::run calls Session::close at the end of the request.
+        // Which means, that we cannot use Session object here to access the session data.
+        // Call to Session::read will start new session (and will erase the data).
+        return Hash::get($_SESSION, $this->path) === $other;
     }
 
     /**
@@ -72,7 +77,7 @@ class SessionEquals extends Constraint
      *
      * @return string
      */
-    public function toString()
+    public function toString(): string
     {
         return sprintf('is in session path \'%s\'', $this->path);
     }

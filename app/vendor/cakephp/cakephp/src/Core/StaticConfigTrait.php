@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -24,8 +26,6 @@ use LogicException;
  * configuration data registered and manipulated.
  *
  * Implementing objects are expected to declare a static `$_dsnClassMap` property.
- *
- * @property \Cake\Core\ObjectRegistry $_registry
  */
 trait StaticConfigTrait
 {
@@ -73,7 +73,7 @@ trait StaticConfigTrait
      * @throws \LogicException When trying to store an invalid structured config array.
      * @return void
      */
-    public static function setConfig($key, $config = null)
+    public static function setConfig($key, $config = null): void
     {
         if ($config === null) {
             if (!is_array($key)) {
@@ -87,6 +87,7 @@ trait StaticConfigTrait
         }
 
         if (isset(static::$_config[$key])) {
+            /** @psalm-suppress PossiblyInvalidArgument */
             throw new BadMethodCallException(sprintf('Cannot reconfigure existing key "%s"', $key));
         }
 
@@ -104,6 +105,7 @@ trait StaticConfigTrait
             $config['className'] = $config['engine'];
             unset($config['engine']);
         }
+        /** @psalm-suppress InvalidPropertyAssignmentValue */
         static::$_config[$key] = $config;
     }
 
@@ -113,69 +115,9 @@ trait StaticConfigTrait
      * @param string $key The name of the configuration.
      * @return mixed|null Configuration data at the named key or null if the key does not exist.
      */
-    public static function getConfig($key)
+    public static function getConfig(string $key)
     {
-        return isset(static::$_config[$key]) ? static::$_config[$key] : null;
-    }
-
-    /**
-     * This method can be used to define configuration adapters for an application
-     * or read existing configuration.
-     *
-     * To change an adapter's configuration at runtime, first drop the adapter and then
-     * reconfigure it.
-     *
-     * Adapters will not be constructed until the first operation is done.
-     *
-     * ### Usage
-     *
-     * Assuming that the class' name is `Cache` the following scenarios
-     * are supported:
-     *
-     * Reading config data back:
-     *
-     * ```
-     * Cache::config('default');
-     * ```
-     *
-     * Setting a cache engine up.
-     *
-     * ```
-     * Cache::config('default', $settings);
-     * ```
-     *
-     * Injecting a constructed adapter in:
-     *
-     * ```
-     * Cache::config('default', $instance);
-     * ```
-     *
-     * Configure multiple adapters at once:
-     *
-     * ```
-     * Cache::config($arrayOfConfig);
-     * ```
-     *
-     * @deprecated 3.4.0 Use setConfig()/getConfig() instead.
-     * @param string|array $key The name of the configuration, or an array of multiple configs.
-     * @param array|null $config An array of name => configuration data for adapter.
-     * @return array|null Null when adding configuration or an array of configuration data when reading.
-     * @throws \BadMethodCallException When trying to modify an existing config.
-     */
-    public static function config($key, $config = null)
-    {
-        deprecationWarning(
-            get_called_class() . '::config() is deprecated. ' .
-            'Use setConfig()/getConfig() instead.'
-        );
-
-        if ($config !== null || is_array($key)) {
-            static::setConfig($key, $config);
-
-            return null;
-        }
-
-        return static::getConfig($key);
+        return static::$_config[$key] ?? null;
     }
 
     /**
@@ -183,15 +125,12 @@ trait StaticConfigTrait
      *
      * The config value for this key must exist, it can never be null.
      *
-     * @param string|null $key The name of the configuration.
+     * @param string $key The name of the configuration.
      * @return mixed Configuration data at the named key.
      * @throws \InvalidArgumentException If value does not exist.
      */
-    public static function getConfigOrFail($key)
+    public static function getConfigOrFail(string $key)
     {
-        if (!isset($key)) {
-            throw new InvalidArgumentException('$key must not be null.');
-        }
         if (!isset(static::$_config[$key])) {
             throw new InvalidArgumentException(sprintf('Expected configuration `%s` not found.', $key));
         }
@@ -211,7 +150,7 @@ trait StaticConfigTrait
      * @param string $config An existing configuration you wish to remove.
      * @return bool Success of the removal, returns false when the config does not exist.
      */
-    public static function drop($config)
+    public static function drop(string $config): bool
     {
         if (!isset(static::$_config[$config])) {
             return false;
@@ -229,9 +168,13 @@ trait StaticConfigTrait
      *
      * @return string[] Array of configurations.
      */
-    public static function configured()
+    public static function configured(): array
     {
-        return array_keys(static::$_config);
+        $configurations = array_keys(static::$_config);
+
+        return array_map(function ($key) {
+            return (string)$key;
+        }, $configurations);
     }
 
     /**
@@ -266,14 +209,10 @@ trait StaticConfigTrait
      * @return array The configuration array to be stored after parsing the DSN
      * @throws \InvalidArgumentException If not passed a string, or passed an invalid string
      */
-    public static function parseDsn($dsn)
+    public static function parseDsn(string $dsn): array
     {
         if (empty($dsn)) {
             return [];
-        }
-
-        if (!is_string($dsn)) {
-            throw new InvalidArgumentException('Only strings can be passed to parseDsn');
         }
 
         $pattern = <<<'REGEXP'
@@ -352,6 +291,7 @@ REGEXP;
 
             $parsed['className'] = $parsed['scheme'];
             if (isset($classMap[$parsed['scheme']])) {
+                /** @psalm-suppress PossiblyNullArrayOffset */
                 $parsed['className'] = $classMap[$parsed['scheme']];
             }
         }
@@ -364,8 +304,9 @@ REGEXP;
      *
      * @param string[] $map Additions/edits to the class map to apply.
      * @return void
+     * @psalm-param array<string, class-string> $map
      */
-    public static function setDsnClassMap(array $map)
+    public static function setDsnClassMap(array $map): void
     {
         static::$_dsnClassMap = $map + static::$_dsnClassMap;
     }
@@ -374,30 +315,10 @@ REGEXP;
      * Returns the DSN class map for this class.
      *
      * @return string[]
+     * @psalm-return array<string, class-string>
      */
-    public static function getDsnClassMap()
+    public static function getDsnClassMap(): array
     {
         return static::$_dsnClassMap;
-    }
-
-    /**
-     * Returns or updates the DSN class map for this class.
-     *
-     * @deprecated 3.4.0 Use setDsnClassMap()/getDsnClassMap() instead.
-     * @param string[]|null $map Additions/edits to the class map to apply.
-     * @return string[]
-     */
-    public static function dsnClassMap(array $map = null)
-    {
-        deprecationWarning(
-            get_called_class() . '::setDsnClassMap() is deprecated. ' .
-            'Use setDsnClassMap()/getDsnClassMap() instead.'
-        );
-
-        if ($map !== null) {
-            static::setDsnClassMap($map);
-        }
-
-        return static::getDsnClassMap();
     }
 }

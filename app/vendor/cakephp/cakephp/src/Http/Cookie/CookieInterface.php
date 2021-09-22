@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -15,9 +17,6 @@ namespace Cake\Http\Cookie;
 
 /**
  * Cookie Interface
- *
- * @method string|null getSameSite()
- * @method static withSameSite($sameSite = null)
  */
 interface CookieInterface
 {
@@ -26,35 +25,35 @@ interface CookieInterface
      *
      * @var string
      */
-    const EXPIRES_FORMAT = 'D, d-M-Y H:i:s T';
+    public const EXPIRES_FORMAT = 'D, d-M-Y H:i:s T';
 
     /**
      * SameSite attribute value: Lax
      *
      * @var string
      */
-    const SAMESITE_LAX = 'Lax';
+    public const SAMESITE_LAX = 'Lax';
 
     /**
      * SameSite attribute value: Strict
      *
      * @var string
      */
-    const SAMESITE_STRICT = 'Strict';
+    public const SAMESITE_STRICT = 'Strict';
 
     /**
      * SameSite attribute value: None
      *
      * @var string
      */
-    const SAMESITE_NONE = 'None';
+    public const SAMESITE_NONE = 'None';
 
     /**
      * Valid values for "SameSite" attribute.
      *
      * @var string[]
      */
-    const SAMESITE_VALUES = [
+    public const SAMESITE_VALUES = [
         self::SAMESITE_LAX,
         self::SAMESITE_STRICT,
         self::SAMESITE_NONE,
@@ -66,14 +65,14 @@ interface CookieInterface
      * @param string $name Name of the cookie
      * @return static
      */
-    public function withName($name);
+    public function withName(string $name);
 
     /**
      * Gets the cookie name
      *
      * @return string
      */
-    public function getName();
+    public function getName(): string;
 
     /**
      * Gets the cookie value
@@ -83,13 +82,13 @@ interface CookieInterface
     public function getValue();
 
     /**
-     * Gets the cookie value as a string.
+     * Gets the cookie value as scalar.
      *
      * This will collapse any complex data in the cookie with json_encode()
      *
-     * @return string
+     * @return mixed
      */
-    public function getStringValue();
+    public function getScalarValue();
 
     /**
      * Create a cookie with an updated value.
@@ -106,14 +105,14 @@ interface CookieInterface
      *
      * @return string
      */
-    public function getId();
+    public function getId(): string;
 
     /**
      * Get the path attribute.
      *
      * @return string
      */
-    public function getPath();
+    public function getPath(): string;
 
     /**
      * Create a new cookie with an updated path
@@ -121,14 +120,14 @@ interface CookieInterface
      * @param string $path Sets the path
      * @return static
      */
-    public function withPath($path);
+    public function withPath(string $path);
 
     /**
      * Get the domain attribute.
      *
      * @return string
      */
-    public function getDomain();
+    public function getDomain(): string;
 
     /**
      * Create a cookie with an updated domain
@@ -136,7 +135,7 @@ interface CookieInterface
      * @param string $domain Domain to set
      * @return static
      */
-    public function withDomain($domain);
+    public function withDomain(string $domain);
 
     /**
      * Get the current expiry time
@@ -148,19 +147,16 @@ interface CookieInterface
     /**
      * Get the timestamp from the expiration time
      *
-     * Timestamps are strings as large timestamps can overflow MAX_INT
-     * in 32bit systems.
-     *
-     * @return string|null The expiry time as a string timestamp.
+     * @return int|null The expiry time as an integer.
      */
-    public function getExpiresTimestamp();
+    public function getExpiresTimestamp(): ?int;
 
     /**
      * Builds the expiration value part of the header string
      *
      * @return string
      */
-    public function getFormattedExpires();
+    public function getFormattedExpires(): string;
 
     /**
      * Create a cookie with an updated expiration date
@@ -194,14 +190,14 @@ interface CookieInterface
      * @param \DateTime|\DateTimeImmutable $time The time to test against. Defaults to 'now' in UTC.
      * @return bool
      */
-    public function isExpired($time = null);
+    public function isExpired($time = null): bool;
 
     /**
      * Check if the cookie is HTTP only
      *
      * @return bool
      */
-    public function isHttpOnly();
+    public function isHttpOnly(): bool;
 
     /**
      * Create a cookie with HTTP Only updated
@@ -209,14 +205,14 @@ interface CookieInterface
      * @param bool $httpOnly HTTP Only
      * @return static
      */
-    public function withHttpOnly($httpOnly);
+    public function withHttpOnly(bool $httpOnly);
 
     /**
      * Check if the cookie is secure
      *
      * @return bool
      */
-    public function isSecure();
+    public function isSecure(): bool;
 
     /**
      * Create a cookie with Secure updated
@@ -224,12 +220,42 @@ interface CookieInterface
      * @param bool $secure Secure attribute value
      * @return static
      */
-    public function withSecure($secure);
+    public function withSecure(bool $secure);
+
+    /**
+     * Get the SameSite attribute.
+     *
+     * @return string|null
+     */
+    public function getSameSite(): ?string;
+
+    /**
+     * Create a cookie with an updated SameSite option.
+     *
+     * @param string|null $sameSite Value for to set for Samesite option.
+     *   One of CookieInterface::SAMESITE_* constants.
+     * @return static
+     */
+    public function withSameSite(?string $sameSite);
+
+    /**
+     * Get cookie options
+     *
+     * @return array
+     */
+    public function getOptions(): array;
+
+    /**
+     * Get cookie data as array.
+     *
+     * @return array With keys `name`, `value`, `expires` etc. options.
+     */
+    public function toArray(): array;
 
     /**
      * Returns the cookie as header value
      *
      * @return string
      */
-    public function toHeaderValue();
+    public function toHeaderValue(): string;
 }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -26,8 +28,11 @@ use Cake\Routing\Router;
 use Cake\TestSuite\Constraint\EventFired;
 use Cake\TestSuite\Constraint\EventFiredWith;
 use Cake\Utility\Inflector;
-use Exception;
+use LogicException;
 use PHPUnit\Framework\TestCase as BaseTestCase;
+use ReflectionClass;
+use ReflectionException;
+use RuntimeException;
 
 /**
  * Cake TestCase class
@@ -46,9 +51,9 @@ abstract class TestCase extends BaseTestCase
     /**
      * Fixtures used by this test case.
      *
-     * @var string[]|string|null
+     * @var string[]
      */
-    public $fixtures;
+    protected $fixtures = [];
 
     /**
      * By default, all fixtures attached to this class will be truncated and reloaded after each test.
@@ -82,7 +87,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to display.
      * @return bool
      */
-    public function skipIf($shouldSkip, $message = '')
+    public function skipIf(bool $shouldSkip, string $message = ''): bool
     {
         if ($shouldSkip) {
             $this->markTestSkipped($message);
@@ -98,7 +103,7 @@ abstract class TestCase extends BaseTestCase
      * @param callable $callable callable function that will receive asserts
      * @return void
      */
-    public function withErrorReporting($errorLevel, $callable)
+    public function withErrorReporting(int $errorLevel, callable $callable): void
     {
         $default = error_reporting();
         error_reporting($errorLevel);
@@ -115,7 +120,7 @@ abstract class TestCase extends BaseTestCase
      * @param callable $callable callable function that will receive asserts
      * @return void
      */
-    public function deprecated($callable)
+    public function deprecated(callable $callable): void
     {
         $errorLevel = error_reporting();
         error_reporting(E_ALL ^ E_USER_DEPRECATED);
@@ -133,14 +138,14 @@ abstract class TestCase extends BaseTestCase
      *
      * @return void
      */
-    public function setUp()
+    public function setUp(): void
     {
         parent::setUp();
 
         if (!$this->_configure) {
             $this->_configure = Configure::read();
         }
-        if (class_exists('Cake\Routing\Router', false)) {
+        if (class_exists(Router::class, false)) {
             Router::reload();
         }
 
@@ -152,7 +157,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return void
      */
-    public function tearDown()
+    public function tearDown(): void
     {
         parent::tearDown();
         if ($this->_configure) {
@@ -173,12 +178,12 @@ abstract class TestCase extends BaseTestCase
      *
      * @return void
      * @see \Cake\TestSuite\TestCase::$autoFixtures
-     * @throws \Exception when no fixture manager is available.
+     * @throws \RuntimeException when no fixture manager is available.
      */
-    public function loadFixtures()
+    public function loadFixtures(): void
     {
         if ($this->fixtureManager === null) {
-            throw new Exception('No fixture manager to load the test fixture');
+            throw new RuntimeException('No fixture manager to load the test fixture');
         }
         $args = func_get_args();
         foreach ($args as $class) {
@@ -194,6 +199,34 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Load routes for the application.
+     *
+     * If no application class can be found an exception will be raised.
+     * Routes for plugins will *not* be loaded. Use `loadPlugins()` or use
+     * `Cake\TestSuite\IntegrationTestCaseTrait` to better simulate all routes
+     * and plugins being loaded.
+     *
+     * @param array|null $appArgs Constuctor parameters for the application class.
+     * @return void
+     * @since 4.0.1
+     */
+    public function loadRoutes(?array $appArgs = null): void
+    {
+        $appArgs = $appArgs ?? [rtrim(CONFIG, DIRECTORY_SEPARATOR)];
+        /** @psalm-var class-string */
+        $className = Configure::read('App.namespace') . '\\Application';
+        try {
+            $reflect = new ReflectionClass($className);
+            /** @var \Cake\Routing\RoutingApplicationInterface $app */
+            $app = $reflect->newInstanceArgs($appArgs);
+        } catch (ReflectionException $e) {
+            throw new LogicException(sprintf('Cannot load "%s" to load routes from.', $className), 0, $e);
+        }
+        $builder = Router::createRouteBuilder('/');
+        $app->routes($builder);
+    }
+
+    /**
      * Load plugins into a simulated application.
      *
      * Useful to test how plugins being loaded/not loaded interact with other
@@ -202,7 +235,7 @@ abstract class TestCase extends BaseTestCase
      * @param array $plugins List of Plugins to load.
      * @return \Cake\Http\BaseApplication
      */
-    public function loadPlugins(array $plugins = [])
+    public function loadPlugins(array $plugins = []): BaseApplication
     {
         /** @var \Cake\Http\BaseApplication $app */
         $app = $this->getMockForAbstractClass(
@@ -232,7 +265,7 @@ abstract class TestCase extends BaseTestCase
      * @param string[] $names A list of plugins you want to remove.
      * @return void
      */
-    public function removePlugins(array $names = [])
+    public function removePlugins(array $names = []): void
     {
         $collection = Plugin::getCollection();
         foreach ($names as $name) {
@@ -247,7 +280,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return void
      */
-    public function clearPlugins()
+    public function clearPlugins(): void
     {
         Plugin::getCollection()->clear();
     }
@@ -256,11 +289,11 @@ abstract class TestCase extends BaseTestCase
      * Asserts that a global event was fired. You must track events in your event manager for this assertion to work
      *
      * @param string $name Event name
-     * @param EventManager|null $eventManager Event manager to check, defaults to global event manager
+     * @param \Cake\Event\EventManager|null $eventManager Event manager to check, defaults to global event manager
      * @param string $message Assertion failure message
      * @return void
      */
-    public function assertEventFired($name, $eventManager = null, $message = '')
+    public function assertEventFired(string $name, ?EventManager $eventManager = null, string $message = ''): void
     {
         if (!$eventManager) {
             $eventManager = EventManager::instance();
@@ -275,13 +308,18 @@ abstract class TestCase extends BaseTestCase
      *
      * @param string $name Event name
      * @param string $dataKey Data key
-     * @param string $dataValue Data value
-     * @param EventManager|null $eventManager Event manager to check, defaults to global event manager
+     * @param mixed $dataValue Data value
+     * @param \Cake\Event\EventManager|null $eventManager Event manager to check, defaults to global event manager
      * @param string $message Assertion failure message
      * @return void
      */
-    public function assertEventFiredWith($name, $dataKey, $dataValue, $eventManager = null, $message = '')
-    {
+    public function assertEventFiredWith(
+        string $name,
+        string $dataKey,
+        $dataValue,
+        ?EventManager $eventManager = null,
+        string $message = ''
+    ): void {
         if (!$eventManager) {
             $eventManager = EventManager::instance();
         }
@@ -297,7 +335,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextNotEquals($expected, $result, $message = '')
+    public function assertTextNotEquals(string $expected, string $result, string $message = ''): void
     {
         $expected = str_replace(["\r\n", "\r"], "\n", $expected);
         $result = str_replace(["\r\n", "\r"], "\n", $result);
@@ -313,7 +351,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextEquals($expected, $result, $message = '')
+    public function assertTextEquals(string $expected, string $result, string $message = ''): void
     {
         $expected = str_replace(["\r\n", "\r"], "\n", $expected);
         $result = str_replace(["\r\n", "\r"], "\n", $result);
@@ -329,7 +367,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextStartsWith($prefix, $string, $message = '')
+    public function assertTextStartsWith(string $prefix, string $string, string $message = ''): void
     {
         $prefix = str_replace(["\r\n", "\r"], "\n", $prefix);
         $string = str_replace(["\r\n", "\r"], "\n", $string);
@@ -345,7 +383,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextStartsNotWith($prefix, $string, $message = '')
+    public function assertTextStartsNotWith(string $prefix, string $string, string $message = ''): void
     {
         $prefix = str_replace(["\r\n", "\r"], "\n", $prefix);
         $string = str_replace(["\r\n", "\r"], "\n", $string);
@@ -361,7 +399,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextEndsWith($suffix, $string, $message = '')
+    public function assertTextEndsWith(string $suffix, string $string, string $message = ''): void
     {
         $suffix = str_replace(["\r\n", "\r"], "\n", $suffix);
         $string = str_replace(["\r\n", "\r"], "\n", $string);
@@ -377,7 +415,7 @@ abstract class TestCase extends BaseTestCase
      * @param string $message The message to use for failure.
      * @return void
      */
-    public function assertTextEndsNotWith($suffix, $string, $message = '')
+    public function assertTextEndsNotWith(string $suffix, string $string, string $message = ''): void
     {
         $suffix = str_replace(["\r\n", "\r"], "\n", $suffix);
         $string = str_replace(["\r\n", "\r"], "\n", $string);
@@ -394,11 +432,20 @@ abstract class TestCase extends BaseTestCase
      * @param bool $ignoreCase Whether or not the search should be case-sensitive.
      * @return void
      */
-    public function assertTextContains($needle, $haystack, $message = '', $ignoreCase = false)
-    {
+    public function assertTextContains(
+        string $needle,
+        string $haystack,
+        string $message = '',
+        bool $ignoreCase = false
+    ): void {
         $needle = str_replace(["\r\n", "\r"], "\n", $needle);
         $haystack = str_replace(["\r\n", "\r"], "\n", $haystack);
-        $this->assertContains($needle, $haystack, $message, $ignoreCase);
+
+        if ($ignoreCase) {
+            $this->assertStringContainsStringIgnoringCase($needle, $haystack, $message);
+        } else {
+            $this->assertStringContainsString($needle, $haystack, $message);
+        }
     }
 
     /**
@@ -411,26 +458,20 @@ abstract class TestCase extends BaseTestCase
      * @param bool $ignoreCase Whether or not the search should be case-sensitive.
      * @return void
      */
-    public function assertTextNotContains($needle, $haystack, $message = '', $ignoreCase = false)
-    {
+    public function assertTextNotContains(
+        string $needle,
+        string $haystack,
+        string $message = '',
+        bool $ignoreCase = false
+    ): void {
         $needle = str_replace(["\r\n", "\r"], "\n", $needle);
         $haystack = str_replace(["\r\n", "\r"], "\n", $haystack);
-        $this->assertNotContains($needle, $haystack, $message, $ignoreCase);
-    }
 
-    /**
-     * Asserts HTML tags.
-     *
-     * @param string $string An HTML/XHTML/XML string
-     * @param array $expected An array, see above
-     * @param bool $fullDebug Whether or not more verbose output should be used.
-     * @return void
-     * @deprecated 3.0. Use assertHtml() instead.
-     */
-    public function assertTags($string, $expected, $fullDebug = false)
-    {
-        deprecationWarning('TestCase::assertTags() is deprecated. Use TestCase::assertHtml() instead.');
-        $this->assertHtml($expected, $string, $fullDebug);
+        if ($ignoreCase) {
+            $this->assertStringNotContainsStringIgnoringCase($needle, $haystack, $message);
+        } else {
+            $this->assertStringNotContainsString($needle, $haystack, $message);
+        }
     }
 
     /**
@@ -477,7 +518,7 @@ abstract class TestCase extends BaseTestCase
      * @param bool $fullDebug Whether or not more verbose output should be used.
      * @return bool
      */
-    public function assertHtml($expected, $string, $fullDebug = false)
+    public function assertHtml(array $expected, string $string, bool $fullDebug = false): bool
     {
         $regex = [];
         $normalized = [];
@@ -500,7 +541,7 @@ abstract class TestCase extends BaseTestCase
                 $tagsTrimmed = preg_replace('/\s+/m', '', $tags);
 
                 if (preg_match('/^\*?\//', $tags, $match) && $tagsTrimmed !== '//') {
-                    $prefix = [null, null];
+                    $prefix = ['', ''];
 
                     if ($match[0] === '*/') {
                         $prefix = ['Anything, ', '.*?'];
@@ -527,6 +568,7 @@ abstract class TestCase extends BaseTestCase
                 continue;
             }
             foreach ($tags as $tag => $attributes) {
+                /** @psalm-suppress PossiblyFalseArgument */
                 $regex[] = [
                     sprintf('Open %s tag', $tag),
                     sprintf('[\s]*<%s', preg_quote($tag, '/')),
@@ -539,11 +581,12 @@ abstract class TestCase extends BaseTestCase
                 $explanations = [];
                 $i = 1;
                 foreach ($attributes as $attr => $val) {
-                    if (is_numeric($attr) && preg_match('/^preg\:\/(.+)\/$/i', $val, $matches)) {
+                    if (is_numeric($attr) && preg_match('/^preg\:\/(.+)\/$/i', (string)$val, $matches)) {
                         $attrs[] = $matches[1];
                         $explanations[] = sprintf('Regex "%s" matches', $matches[1]);
                         continue;
                     }
+                    $val = (string)$val;
 
                     $quotes = '["\']';
                     if (is_numeric($attr)) {
@@ -572,6 +615,7 @@ abstract class TestCase extends BaseTestCase
                         'attrs' => $attrs,
                     ];
                 }
+                /** @psalm-suppress PossiblyFalseArgument */
                 $regex[] = [
                     sprintf('End %s tag', $tag),
                     '[\s]*\/?[\s]*>[\n\r]*',
@@ -590,8 +634,10 @@ abstract class TestCase extends BaseTestCase
                 continue;
             }
 
-            list($description, $expressions, $itemNum) = $assertion;
-            $expression = null;
+            // If 'attrs' is not present then the array is just a regular int-offset one
+            /** @psalm-suppress PossiblyUndefinedArrayOffset */
+            [$description, $expressions, $itemNum] = $assertion;
+            $expression = '';
             foreach ((array)$expressions as $expression) {
                 $expression = sprintf('/^%s/s', $expression);
                 if (preg_match($expression, $string, $match)) {
@@ -605,7 +651,11 @@ abstract class TestCase extends BaseTestCase
                     debug($string);
                     debug($regex);
                 }
-                $this->assertRegExp($expression, $string, sprintf('Item #%d / regex #%d failed: %s', $itemNum, $i, $description));
+                $this->assertRegExp(
+                    $expression,
+                    $string,
+                    sprintf('Item #%d / regex #%d failed: %s', $itemNum, $i, $description)
+                );
 
                 return false;
             }
@@ -623,9 +673,9 @@ abstract class TestCase extends BaseTestCase
      * @param string $string The HTML string to check.
      * @param bool $fullDebug Whether or not more verbose output should be used.
      * @param array|string $regex Full regexp from `assertHtml`
-     * @return string|bool
+     * @return string|false
      */
-    protected function _assertAttributes($assertions, $string, $fullDebug = false, $regex = '')
+    protected function _assertAttributes(array $assertions, string $string, bool $fullDebug = false, $regex = '')
     {
         $asserts = $assertions['attrs'];
         $explains = $assertions['explains'];
@@ -660,12 +710,12 @@ abstract class TestCase extends BaseTestCase
      * @param string $path Path separated by "/" slash.
      * @return string Normalized path separated by DIRECTORY_SEPARATOR.
      */
-    protected function _normalizePath($path)
+    protected function _normalizePath(string $path): string
     {
         return str_replace('/', DIRECTORY_SEPARATOR, $path);
     }
 
-// @codingStandardsIgnoreStart
+// phpcs:disable
 
     /**
      * Compatibility function to test if a value is between an acceptable range.
@@ -730,134 +780,32 @@ abstract class TestCase extends BaseTestCase
         return $condition;
     }
 
-// @codingStandardsIgnoreEnd
-
-    /**
-     * @inheritDoc
-     */
-    public function getMockBuilder($className)
-    {
-        return new MockBuilder($this, $className);
-    }
-
-    /**
-     * @inheritDoc
-     */
-    protected function getMockClass(
-        $originalClassName,
-        $methods = [],
-        array $arguments = [],
-        $mockClassName = '',
-        $callOriginalConstructor = false,
-        $callOriginalClone = true,
-        $callAutoload = true,
-        $cloneArguments = false
-    ) {
-        MockBuilder::setSupressedErrorHandler();
-
-        try {
-            return parent::getMockClass(
-                $originalClassName,
-                $methods,
-                $arguments,
-                $mockClassName,
-                $callOriginalConstructor,
-                $callOriginalClone,
-                $callAutoload,
-                $cloneArguments
-            );
-        } finally {
-            restore_error_handler();
-        }
-    }
-
-    /**
-     * @inheritDoc
-     */
-    protected function getMockForTrait(
-        $traitName,
-        array $arguments = [],
-        $mockClassName = '',
-        $callOriginalConstructor = true,
-        $callOriginalClone = true,
-        $callAutoload = true,
-        $mockedMethods = [],
-        $cloneArguments = false
-    ) {
-        MockBuilder::setSupressedErrorHandler();
-
-        try {
-            return parent::getMockForTrait(
-                $traitName,
-                $arguments,
-                $mockClassName,
-                $callOriginalConstructor,
-                $callOriginalClone,
-                $callAutoload,
-                $mockedMethods,
-                $cloneArguments
-            );
-        } finally {
-            restore_error_handler();
-        }
-    }
-
-    /**
-     * @inheritDoc
-     */
-    protected function getMockForAbstractClass(
-        $originalClassName,
-        array $arguments = [],
-        $mockClassName = '',
-        $callOriginalConstructor = true,
-        $callOriginalClone = true,
-        $callAutoload = true,
-        $mockedMethods = [],
-        $cloneArguments = false
-    ) {
-        MockBuilder::setSupressedErrorHandler();
-
-        try {
-            return parent::getMockForAbstractClass(
-                $originalClassName,
-                $arguments,
-                $mockClassName,
-                $callOriginalConstructor,
-                $callOriginalClone,
-                $callAutoload,
-                $mockedMethods,
-                $cloneArguments
-            );
-        } finally {
-            restore_error_handler();
-        }
-    }
+// phpcs:enable
 
     /**
      * Mock a model, maintain fixtures and table association
      *
      * @param string $alias The model to get a mock for.
-     * @param string[]|null $methods The list of methods to mock
+     * @param string[] $methods The list of methods to mock
      * @param array $options The config data for the mock's constructor.
      * @throws \Cake\ORM\Exception\MissingTableClassException
-     * @return \Cake\ORM\Table|\PHPUnit_Framework_MockObject_MockObject
+     * @return \Cake\ORM\Table|\PHPUnit\Framework\MockObject\MockObject
      */
-    public function getMockForModel($alias, $methods = [], array $options = [])
+    public function getMockForModel(string $alias, array $methods = [], array $options = [])
     {
-        /** @var \Cake\ORM\Table $className */
         $className = $this->_getTableClassName($alias, $options);
         $connectionName = $className::defaultConnectionName();
         $connection = ConnectionManager::get($connectionName);
 
         $locator = $this->getTableLocator();
 
-        list(, $baseClass) = pluginSplit($alias);
+        [, $baseClass] = pluginSplit($alias);
         $options += ['alias' => $baseClass, 'connection' => $connection];
         $options += $locator->getConfig($alias);
 
-        /** @var \Cake\ORM\Table|\PHPUnit_Framework_MockObject_MockObject $mock */
+        /** @var \Cake\ORM\Table $mock */
         $mock = $this->getMockBuilder($className)
-            ->setMethods($methods)
+            ->onlyMethods($methods)
             ->setConstructorArgs([$options])
             ->getMock();
 
@@ -887,11 +835,13 @@ abstract class TestCase extends BaseTestCase
      * @param array $options The config data for the mock's constructor.
      * @return string
      * @throws \Cake\ORM\Exception\MissingTableClassException
+     * @psalm-return class-string<\Cake\ORM\Table>
      */
-    protected function _getTableClassName($alias, array $options)
+    protected function _getTableClassName(string $alias, array $options): string
     {
         if (empty($options['className'])) {
             $class = Inflector::camelize($alias);
+            /** @psalm-var class-string<\Cake\ORM\Table>|null */
             $className = App::className($class, 'Model/Table', 'Table');
             if (!$className) {
                 throw new MissingTableClassException([$alias]);
@@ -908,61 +858,18 @@ abstract class TestCase extends BaseTestCase
      * @param string $appNamespace The app namespace, defaults to "TestApp".
      * @return void
      */
-    public static function setAppNamespace($appNamespace = 'TestApp')
+    public static function setAppNamespace(string $appNamespace = 'TestApp'): void
     {
         Configure::write('App.namespace', $appNamespace);
     }
 
     /**
-     * Adds a fixture to this test case.
-     *
-     * Examples:
-     * - core.Tags
-     * - app.MyRecords
-     * - plugin.MyPluginName.MyModelName
-     *
-     * Use this method inside your test cases' {@link getFixtures()} method
-     * to build up the fixture list.
-     *
-     * @param string $fixture Fixture
-     * @return $this
-     */
-    protected function addFixture($fixture)
-    {
-        if (!isset($this->fixtures)) {
-            $this->fixtures = [];
-        } elseif (is_string($this->fixtures)) {
-            deprecationWarning(
-                'Setting fixtures as string is deprecated and will be removed in 4.0.' .
-                ' Set TestCase::$fixtures as array instead.'
-            );
-            $this->fixtures = array_map('trim', explode(',', $this->fixtures));
-        }
-
-        $this->fixtures[] = $fixture;
-
-        return $this;
-    }
-
-    /**
      * Gets fixtures.
      *
-     * @return array
+     * @return string[]
      */
-    public function getFixtures()
+    public function getFixtures(): array
     {
-        if (!isset($this->fixtures)) {
-            return [];
-        }
-        if (is_string($this->fixtures)) {
-            deprecationWarning(
-                'Setting fixtures as string is deprecated and will be removed in 4.0.' .
-                ' Set TestCase::$fixtures as array instead.'
-            );
-
-            return array_map('trim', explode(',', $this->fixtures));
-        }
-
         return $this->fixtures;
     }
 }

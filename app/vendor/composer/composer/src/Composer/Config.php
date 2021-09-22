@@ -28,10 +28,9 @@ class Config
     public static $defaultConfig = array(
         'process-timeout' => 300,
         'use-include-path' => false,
-        'preferred-install' => 'dist',
+        'preferred-install' => 'auto',
         'notify-on-install' => true,
         'github-protocols' => array('https', 'ssh', 'git'),
-        'gitlab-protocol' => null,
         'vendor-dir' => 'vendor',
         'bin-dir' => '{$vendor-dir}/bin',
         'cache-dir' => '{$home}/cache',
@@ -42,7 +41,6 @@ class Config
         'cache-ttl' => 15552000, // 6 months
         'cache-files-ttl' => null, // fallback to cache-ttl
         'cache-files-maxsize' => '300MiB',
-        'cache-read-only' => false,
         'bin-compat' => 'auto',
         'discard-changes' => false,
         'autoloader-suffix' => null,
@@ -55,7 +53,6 @@ class Config
         'bitbucket-expose-hostname' => true,
         'disable-tls' => false,
         'secure-http' => true,
-        'secure-svn-domains' => array(),
         'cafile' => null,
         'capath' => null,
         'github-expose-hostname' => true,
@@ -67,7 +64,6 @@ class Config
         'htaccess-protect' => true,
         'use-github-api' => true,
         'lock' => true,
-        'platform-check' => 'php-only',
         // valid keys without defaults (auth config stuff):
         // bitbucket-oauth
         // github-oauth
@@ -80,7 +76,8 @@ class Config
     public static $defaultRepositories = array(
         'packagist.org' => array(
             'type' => 'composer',
-            'url' => 'https://repo.packagist.org',
+            'url' => 'https?://repo.packagist.org',
+            'allow_ssl_downgrade' => true,
         ),
     );
 
@@ -139,8 +136,6 @@ class Config
             foreach ($config['config'] as $key => $val) {
                 if (in_array($key, array('bitbucket-oauth', 'github-oauth', 'gitlab-oauth', 'gitlab-token', 'http-basic', 'bearer')) && isset($this->config[$key])) {
                     $this->config[$key] = array_merge($this->config[$key], $val);
-                } elseif (in_array($key, array('gitlab-domains', 'github-domains')) && isset($this->config[$key])) {
-                    $this->config[$key] = array_unique(array_merge($this->config[$key], $val));
                 } elseif ('preferred-install' === $key && isset($this->config[$key])) {
                     if (is_array($val) || is_array($this->config[$key])) {
                         if (is_string($val)) {
@@ -181,11 +176,6 @@ class Config
                     continue;
                 }
 
-                // auto-deactivate the default packagist.org repo if it gets redefined
-                if (isset($repository['type'], $repository['url']) && $repository['type'] === 'composer' && preg_match('{^https?://(?:[a-z0-9-.]+\.)?packagist.org(/|$)}', $repository['url'])) {
-                    $this->disableRepoByName('packagist.org');
-                }
-
                 // store repo
                 if (is_int($name)) {
                     $this->repositories[] = $repository;
@@ -220,7 +210,6 @@ class Config
     public function get($key, $flags = 0)
     {
         switch ($key) {
-            // strings/paths with env var and {$refs} support
             case 'vendor-dir':
             case 'bin-dir':
             case 'process-timeout':
@@ -244,40 +233,20 @@ class Config
 
                 return (($flags & self::RELATIVE_PATHS) == self::RELATIVE_PATHS) ? $val : $this->realpath($val);
 
-            // booleans with env var support
-            case 'cache-read-only':
             case 'htaccess-protect':
-                // convert foo-bar to COMPOSER_FOO_BAR and check if it exists since it overrides the local config
-                $env = 'COMPOSER_' . strtoupper(strtr($key, '-', '_'));
-
-                $val = $this->getComposerEnv($env);
-                if (false === $val) {
-                    $val = $this->config[$key];
+                $value = $this->getComposerEnv('COMPOSER_HTACCESS_PROTECT');
+                if (false === $value) {
+                    $value = $this->config[$key];
                 }
+                return $value !== 'false' && (bool) $value;
 
-                return $val !== 'false' && (bool) $val;
-
-            // booleans without env var support
-            case 'disable-tls':
-            case 'secure-http':
-            case 'use-github-api':
-            case 'lock':
-                // special case for secure-http
-                if ($key === 'secure-http' && $this->get('disable-tls') === true) {
-                    return false;
-                }
-
-                return $this->config[$key] !== 'false' && (bool) $this->config[$key];
-
-            // ints without env var support
             case 'cache-ttl':
                 return (int) $this->config[$key];
 
-            // numbers with kb/mb/gb support, without env var support
             case 'cache-files-maxsize':
                 if (!preg_match('/^\s*([0-9.]+)\s*(?:([kmg])(?:i?b)?)?\s*$/i', $this->config[$key], $matches)) {
                     throw new \RuntimeException(
-                        "Could not parse the value of '$key': {$this->config[$key]}"
+                        "Could not parse the value of 'cache-files-maxsize': {$this->config[$key]}"
                     );
                 }
                 $size = $matches[1];
@@ -299,7 +268,6 @@ class Config
 
                 return $size;
 
-            // special cases below
             case 'cache-files-ttl':
                 if (isset($this->config[$key])) {
                     return (int) $this->config[$key];
@@ -315,9 +283,9 @@ class Config
             case 'bin-compat':
                 $value = $this->getComposerEnv('COMPOSER_BIN_COMPAT') ?: $this->config[$key];
 
-                if (!in_array($value, array('auto', 'full', 'symlink'))) {
+                if (!in_array($value, array('auto', 'full'))) {
                     throw new \RuntimeException(
-                        "Invalid value for 'bin-compat': {$value}. Expected auto, full or symlink"
+                        "Invalid value for 'bin-compat': {$value}. Expected auto, full"
                     );
                 }
 
@@ -357,6 +325,18 @@ class Config
 
                 return $protos;
 
+            case 'disable-tls':
+                return $this->config[$key] !== 'false' && (bool) $this->config[$key];
+            case 'secure-http':
+                if ($this->get('disable-tls') === true) {
+                    return false;
+                }
+
+                return $this->config[$key] !== 'false' && (bool) $this->config[$key];
+            case 'use-github-api':
+                return $this->config[$key] !== 'false' && (bool) $this->config[$key];
+            case 'lock':
+                return $this->config[$key] !== 'false' && (bool) $this->config[$key];
             default:
                 if (!isset($this->config[$key])) {
                     return null;
@@ -476,20 +456,10 @@ class Config
 
         // Extract scheme and throw exception on known insecure protocols
         $scheme = parse_url($url, PHP_URL_SCHEME);
-        $hostname = parse_url($url, PHP_URL_HOST);
         if (in_array($scheme, array('http', 'git', 'ftp', 'svn'))) {
             if ($this->get('secure-http')) {
-                if ($scheme === 'svn') {
-                    if (in_array($hostname, $this->get('secure-svn-domains'), true)) {
-                        return;
-                    }
-
-                    throw new TransportException("Your configuration does not allow connections to $url. See https://getcomposer.org/doc/06-config.md#secure-svn-domains for details.");
-                }
-
                 throw new TransportException("Your configuration does not allow connections to $url. See https://getcomposer.org/doc/06-config.md#secure-http for details.");
-            }
-            if ($io) {
+            } elseif ($io) {
                 $host = parse_url($url, PHP_URL_HOST);
                 if (!isset($this->warnedHosts[$host])) {
                     $io->writeError("<warning>Warning: Accessing $host over $scheme which is an insecure protocol.</warning>");

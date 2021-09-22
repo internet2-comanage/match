@@ -18,16 +18,15 @@ use Composer\Package\Version\VersionParser;
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  */
-class AliasPackage extends BasePackage
+class AliasPackage extends BasePackage implements CompletePackageInterface
 {
     protected $version;
     protected $prettyVersion;
     protected $dev;
     protected $rootPackageAlias = false;
     protected $stability;
-    protected $hasSelfVersionRequires = false;
 
-    /** @var BasePackage */
+    /** @var PackageInterface */
     protected $aliasOf;
     /** @var Link[] */
     protected $requires;
@@ -43,11 +42,11 @@ class AliasPackage extends BasePackage
     /**
      * All descendants' constructors should call this parent constructor
      *
-     * @param BasePackage $aliasOf       The package this package is an alias of
-     * @param string      $version       The version the alias must report
-     * @param string      $prettyVersion The alias's non-normalized version
+     * @param PackageInterface $aliasOf       The package this package is an alias of
+     * @param string           $version       The version the alias must report
+     * @param string           $prettyVersion The alias's non-normalized version
      */
-    public function __construct(BasePackage $aliasOf, $version, $prettyVersion)
+    public function __construct(PackageInterface $aliasOf, $version, $prettyVersion)
     {
         parent::__construct($aliasOf->getName());
 
@@ -57,14 +56,14 @@ class AliasPackage extends BasePackage
         $this->stability = VersionParser::parseStability($version);
         $this->dev = $this->stability === 'dev';
 
-        foreach (Link::$TYPES as $type) {
+        foreach (array('requires', 'devRequires', 'conflicts', 'provides', 'replaces') as $type) {
             $links = $aliasOf->{'get' . ucfirst($type)}();
             $this->$type = $this->replaceSelfVersionDependencies($links, $type);
         }
     }
 
     /**
-     * @return BasePackage
+     * @return PackageInterface
      */
     public function getAliasOf()
     {
@@ -113,7 +112,6 @@ class AliasPackage extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string|int, Link>
      */
     public function getConflicts()
     {
@@ -122,7 +120,6 @@ class AliasPackage extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string|int, Link>
      */
     public function getProvides()
     {
@@ -131,7 +128,6 @@ class AliasPackage extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string|int, Link>
      */
     public function getReplaces()
     {
@@ -170,52 +166,31 @@ class AliasPackage extends BasePackage
     }
 
     /**
-     * @param Link[]       $links
-     * @param Link::TYPE_* $linkType
+     * @param Link[] $links
+     * @param string $linkType
      *
      * @return Link[]
      */
     protected function replaceSelfVersionDependencies(array $links, $linkType)
     {
-        // for self.version requirements, we use the original package's branch name instead, to avoid leaking the magic dev-master-alias to users
-        $prettyVersion = $this->prettyVersion;
-        if ($prettyVersion === VersionParser::DEFAULT_BRANCH_ALIAS) {
-            $prettyVersion = $this->aliasOf->getPrettyVersion();
-        }
-
-        if (\in_array($linkType, array(Link::TYPE_CONFLICT, Link::TYPE_PROVIDE, Link::TYPE_REPLACE), true)) {
+        if (in_array($linkType, array('conflicts', 'provides', 'replaces'), true)) {
             $newLinks = array();
             foreach ($links as $link) {
                 // link is self.version, but must be replacing also the replaced version
                 if ('self.version' === $link->getPrettyConstraint()) {
-                    $newLinks[] = new Link($link->getSource(), $link->getTarget(), $constraint = new Constraint('=', $this->version), $linkType, $prettyVersion);
-                    $constraint->setPrettyString($prettyVersion);
+                    $newLinks[] = new Link($link->getSource(), $link->getTarget(), new Constraint('=', $this->version), $linkType, $this->prettyVersion);
                 }
             }
             $links = array_merge($links, $newLinks);
         } else {
             foreach ($links as $index => $link) {
                 if ('self.version' === $link->getPrettyConstraint()) {
-                    if ($linkType === Link::TYPE_REQUIRE) {
-                        $this->hasSelfVersionRequires = true;
-                    }
-                    $links[$index] = new Link($link->getSource(), $link->getTarget(), $constraint = new Constraint('=', $this->version), $linkType, $prettyVersion);
-                    $constraint->setPrettyString($prettyVersion);
+                    $links[$index] = new Link($link->getSource(), $link->getTarget(), new Constraint('=', $this->version), $linkType, $this->prettyVersion);
                 }
             }
         }
 
         return $links;
-    }
-
-    public function hasSelfVersionRequires()
-    {
-        return $this->hasSelfVersionRequires;
-    }
-
-    public function __toString()
-    {
-        return parent::__toString().' ('.($this->rootPackageAlias ? 'root ' : ''). 'alias of '.$this->aliasOf->getVersion().')';
     }
 
     /***************************************
@@ -269,12 +244,12 @@ class AliasPackage extends BasePackage
 
     public function setSourceReference($reference)
     {
-        $this->aliasOf->setSourceReference($reference);
+        return $this->aliasOf->setSourceReference($reference);
     }
 
     public function setSourceMirrors($mirrors)
     {
-        $this->aliasOf->setSourceMirrors($mirrors);
+        return $this->aliasOf->setSourceMirrors($mirrors);
     }
 
     public function getSourceMirrors()
@@ -304,7 +279,7 @@ class AliasPackage extends BasePackage
 
     public function setDistReference($reference)
     {
-        $this->aliasOf->setDistReference($reference);
+        return $this->aliasOf->setDistReference($reference);
     }
 
     public function getDistSha1Checksum()
@@ -314,7 +289,7 @@ class AliasPackage extends BasePackage
 
     public function setTransportOptions(array $options)
     {
-        $this->aliasOf->setTransportOptions($options);
+        return $this->aliasOf->setTransportOptions($options);
     }
 
     public function getTransportOptions()
@@ -324,12 +299,22 @@ class AliasPackage extends BasePackage
 
     public function setDistMirrors($mirrors)
     {
-        $this->aliasOf->setDistMirrors($mirrors);
+        return $this->aliasOf->setDistMirrors($mirrors);
     }
 
     public function getDistMirrors()
     {
         return $this->aliasOf->getDistMirrors();
+    }
+
+    public function getScripts()
+    {
+        return $this->aliasOf->getScripts();
+    }
+
+    public function getLicense()
+    {
+        return $this->aliasOf->getLicense();
     }
 
     public function getAutoload()
@@ -347,6 +332,11 @@ class AliasPackage extends BasePackage
         return $this->aliasOf->getIncludePaths();
     }
 
+    public function getRepositories()
+    {
+        return $this->aliasOf->getRepositories();
+    }
+
     public function getReleaseDate()
     {
         return $this->aliasOf->getReleaseDate();
@@ -357,9 +347,39 @@ class AliasPackage extends BasePackage
         return $this->aliasOf->getBinaries();
     }
 
+    public function getKeywords()
+    {
+        return $this->aliasOf->getKeywords();
+    }
+
+    public function getDescription()
+    {
+        return $this->aliasOf->getDescription();
+    }
+
+    public function getHomepage()
+    {
+        return $this->aliasOf->getHomepage();
+    }
+
     public function getSuggests()
     {
         return $this->aliasOf->getSuggests();
+    }
+
+    public function getAuthors()
+    {
+        return $this->aliasOf->getAuthors();
+    }
+
+    public function getSupport()
+    {
+        return $this->aliasOf->getSupport();
+    }
+
+    public function getFunding()
+    {
+        return $this->aliasOf->getFunding();
     }
 
     public function getNotificationUrl()
@@ -367,23 +387,33 @@ class AliasPackage extends BasePackage
         return $this->aliasOf->getNotificationUrl();
     }
 
-    public function isDefaultBranch()
+    public function getArchiveExcludes()
     {
-        return $this->aliasOf->isDefaultBranch();
+        return $this->aliasOf->getArchiveExcludes();
+    }
+
+    public function isAbandoned()
+    {
+        return $this->aliasOf->isAbandoned();
+    }
+
+    public function getReplacementPackage()
+    {
+        return $this->aliasOf->getReplacementPackage();
+    }
+
+    public function __toString()
+    {
+        return parent::__toString().' (alias of '.$this->aliasOf->getVersion().')';
     }
 
     public function setDistUrl($url)
     {
-        $this->aliasOf->setDistUrl($url);
+        return $this->aliasOf->setDistUrl($url);
     }
 
     public function setDistType($type)
     {
-        $this->aliasOf->setDistType($type);
-    }
-
-    public function setSourceDistReferences($reference)
-    {
-        $this->aliasOf->setSourceDistReferences($reference);
+        return $this->aliasOf->setDistType($type);
     }
 }

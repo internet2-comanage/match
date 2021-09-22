@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -17,8 +19,11 @@ namespace Cake\Http\Middleware;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Utility\Exception\XmlException;
 use Cake\Utility\Xml;
+use Closure;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Parse encoded request body data.
@@ -28,12 +33,12 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * You can also add your own request body parsers using the `addParser()` method.
  */
-class BodyParserMiddleware
+class BodyParserMiddleware implements MiddlewareInterface
 {
     /**
      * Registered Parsers
      *
-     * @var array
+     * @var \Closure[]
      */
     protected $parsers = [];
 
@@ -62,13 +67,13 @@ class BodyParserMiddleware
         if ($options['json']) {
             $this->addParser(
                 ['application/json', 'text/json'],
-                [$this, 'decodeJson']
+                Closure::fromCallable([$this, 'decodeJson'])
             );
         }
         if ($options['xml']) {
             $this->addParser(
                 ['application/xml', 'text/xml'],
-                [$this, 'decodeXml']
+                Closure::fromCallable([$this, 'decodeXml'])
             );
         }
         if ($options['methods']) {
@@ -90,6 +95,16 @@ class BodyParserMiddleware
     }
 
     /**
+     * Get the HTTP methods to parse request bodies on.
+     *
+     * @return string[]
+     */
+    public function getMethods(): array
+    {
+        return $this->methods;
+    }
+
+    /**
      * Add a parser.
      *
      * Map a set of content-type header values to be parsed by the $parser.
@@ -105,11 +120,11 @@ class BodyParserMiddleware
      * ```
      *
      * @param string[] $types An array of content-type header values to match. eg. application/json
-     * @param callable $parser The parser function. Must return an array of data to be inserted
+     * @param \Closure $parser The parser function. Must return an array of data to be inserted
      *   into the request.
      * @return $this
      */
-    public function addParser(array $types, callable $parser)
+    public function addParser(array $types, Closure $parser)
     {
         foreach ($types as $type) {
             $type = strtolower($type);
@@ -120,24 +135,33 @@ class BodyParserMiddleware
     }
 
     /**
+     * Get the current parsers
+     *
+     * @return \Closure[]
+     */
+    public function getParsers(): array
+    {
+        return $this->parsers;
+    }
+
+    /**
      * Apply the middleware.
      *
      * Will modify the request adding a parsed body if the content-type is known.
      *
      * @param \Psr\Http\Message\ServerRequestInterface $request The request.
-     * @param \Psr\Http\Message\ResponseInterface $response The response.
-     * @param callable $next Callback to invoke the next middleware.
-     * @return \Cake\Http\Response A response
+     * @param \Psr\Http\Server\RequestHandlerInterface $handler The request handler.
+     * @return \Psr\Http\Message\ResponseInterface A response.
      */
-    public function __invoke(ServerRequestInterface $request, ResponseInterface $response, $next)
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         if (!in_array($request->getMethod(), $this->methods, true)) {
-            return $next($request, $response);
+            return $handler->handle($request);
         }
-        list($type) = explode(';', $request->getHeaderLine('Content-Type'));
+        [$type] = explode(';', $request->getHeaderLine('Content-Type'));
         $type = strtolower($type);
         if (!isset($this->parsers[$type])) {
-            return $next($request, $response);
+            return $handler->handle($request);
         }
 
         $parser = $this->parsers[$type];
@@ -147,16 +171,16 @@ class BodyParserMiddleware
         }
         $request = $request->withParsedBody($result);
 
-        return $next($request, $response);
+        return $handler->handle($request);
     }
 
     /**
      * Decode JSON into an array.
      *
      * @param string $body The request body to decode
-     * @return array
+     * @return mixed
      */
-    protected function decodeJson($body)
+    protected function decodeJson(string $body)
     {
         return json_decode($body, true);
     }
@@ -167,7 +191,7 @@ class BodyParserMiddleware
      * @param string $body The request body to decode
      * @return array
      */
-    protected function decodeXml($body)
+    protected function decodeXml(string $body): array
     {
         try {
             $xml = Xml::build($body, ['return' => 'domdocument', 'readFile' => false]);

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,20 +18,33 @@ namespace Cake\View\Widget;
 
 use Cake\View\Form\ContextInterface;
 use Cake\View\Helper\IdGeneratorTrait;
+use Cake\View\StringTemplate;
 
 /**
  * Input widget class for generating multiple checkboxes.
+ *
+ * This class is usually used internally by `Cake\View\Helper\FormHelper`,
+ * it but can be used to generate standalone multiple checkboxes.
  */
-class MultiCheckboxWidget implements WidgetInterface
+class MultiCheckboxWidget extends BasicWidget
 {
     use IdGeneratorTrait;
 
     /**
-     * Template instance to use.
+     * Data defaults.
      *
-     * @var \Cake\View\StringTemplate
+     * @var array
      */
-    protected $_templates;
+    protected $defaults = [
+        'name' => '',
+        'escape' => true,
+        'options' => [],
+        'disabled' => null,
+        'val' => null,
+        'idPrefix' => null,
+        'templateVars' => [],
+        'label' => true,
+    ];
 
     /**
      * Label widget instance.
@@ -54,7 +69,7 @@ class MultiCheckboxWidget implements WidgetInterface
      * @param \Cake\View\StringTemplate $templates Templates list.
      * @param \Cake\View\Widget\LabelWidget $label Label widget instance.
      */
-    public function __construct($templates, $label)
+    public function __construct(StringTemplate $templates, LabelWidget $label)
     {
         $this->_templates = $templates;
         $this->_label = $label;
@@ -102,18 +117,10 @@ class MultiCheckboxWidget implements WidgetInterface
      * @param \Cake\View\Form\ContextInterface $context The current form context.
      * @return string
      */
-    public function render(array $data, ContextInterface $context)
+    public function render(array $data, ContextInterface $context): string
     {
-        $data += [
-            'name' => '',
-            'escape' => true,
-            'options' => [],
-            'disabled' => null,
-            'val' => null,
-            'idPrefix' => null,
-            'templateVars' => [],
-            'label' => true,
-        ];
+        $data += $this->mergeDefaults($data, $context);
+
         $this->_idPrefix = $data['idPrefix'];
         $this->_clearIds();
 
@@ -125,9 +132,9 @@ class MultiCheckboxWidget implements WidgetInterface
      *
      * @param array $data The data array defining the checkboxes.
      * @param \Cake\View\Form\ContextInterface $context The current form context.
-     * @return array An array of rendered inputs.
+     * @return string[] An array of rendered inputs.
      */
-    protected function _renderInputs($data, $context)
+    protected function _renderInputs(array $data, ContextInterface $context): array
     {
         $out = [];
         foreach ($data['options'] as $key => $val) {
@@ -160,16 +167,16 @@ class MultiCheckboxWidget implements WidgetInterface
             }
             $checkbox['name'] = $data['name'];
             $checkbox['escape'] = $data['escape'];
-            $checkbox['checked'] = $this->_isSelected($checkbox['value'], $data['val']);
-            $checkbox['disabled'] = $this->_isDisabled($checkbox['value'], $data['disabled']);
+            $checkbox['checked'] = $this->_isSelected((string)$checkbox['value'], $data['val']);
+            $checkbox['disabled'] = $this->_isDisabled((string)$checkbox['value'], $data['disabled']);
             if (empty($checkbox['id'])) {
                 if (isset($data['id'])) {
                     $checkbox['id'] = $data['id'] . '-' . trim(
-                        $this->_idSuffix($checkbox['value']),
+                        $this->_idSuffix((string)$checkbox['value']),
                         '-'
                     );
                 } else {
-                    $checkbox['id'] = $this->_id($checkbox['name'], $checkbox['value']);
+                    $checkbox['id'] = $this->_id($checkbox['name'], (string)$checkbox['value']);
                 }
             }
             $out[] = $this->_renderInput($checkbox + $data, $context);
@@ -185,7 +192,7 @@ class MultiCheckboxWidget implements WidgetInterface
      * @param \Cake\View\Form\ContextInterface $context Context object.
      * @return string
      */
-    protected function _renderInput($checkbox, $context)
+    protected function _renderInput(array $checkbox, ContextInterface $context): string
     {
         $input = $this->_templates->format('checkbox', [
             'name' => $checkbox['name'] . '[]',
@@ -211,7 +218,7 @@ class MultiCheckboxWidget implements WidgetInterface
 
             if ($checkbox['checked']) {
                 $selectedClass = $this->_templates->format('selectedClass', []);
-                $labelAttrs = $this->_templates->addClass($labelAttrs, $selectedClass);
+                $labelAttrs = (array)$this->_templates->addClass($labelAttrs, $selectedClass);
             }
 
             $label = $this->_label->render($labelAttrs, $context);
@@ -231,28 +238,27 @@ class MultiCheckboxWidget implements WidgetInterface
      * @param array|string|null $selected The selected values.
      * @return bool
      */
-    protected function _isSelected($key, $selected)
+    protected function _isSelected(string $key, $selected): bool
     {
         if ($selected === null) {
             return false;
         }
-        $isArray = is_array($selected);
-        if (!$isArray) {
-            return (string)$key === (string)$selected;
+        if (!is_array($selected)) {
+            return $key === (string)$selected;
         }
         $strict = !is_numeric($key);
 
-        return in_array((string)$key, $selected, $strict);
+        return in_array($key, $selected, $strict);
     }
 
     /**
      * Helper method for deciding what options are disabled.
      *
      * @param string $key The key to test.
-     * @param array|bool|null $disabled The disabled values.
+     * @param mixed $disabled The disabled values.
      * @return bool
      */
-    protected function _isDisabled($key, $disabled)
+    protected function _isDisabled(string $key, $disabled): bool
     {
         if ($disabled === null || $disabled === false) {
             return false;
@@ -262,14 +268,6 @@ class MultiCheckboxWidget implements WidgetInterface
         }
         $strict = !is_numeric($key);
 
-        return in_array((string)$key, $disabled, $strict);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function secureFields(array $data)
-    {
-        return [$data['name']];
+        return in_array($key, $disabled, $strict);
     }
 }

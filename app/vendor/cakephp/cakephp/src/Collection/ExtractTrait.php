@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,6 +16,7 @@
  */
 namespace Cake\Collection;
 
+use Closure;
 use Traversable;
 
 /**
@@ -31,7 +34,7 @@ trait ExtractTrait
      * of doing that.
      * @return callable
      */
-    protected function _propertyExtractor($callback)
+    protected function _propertyExtractor($callback): callable
     {
         if (!is_string($callback)) {
             return $callback;
@@ -59,7 +62,7 @@ trait ExtractTrait
      * @param string[] $path Path to extract from.
      * @return mixed
      */
-    protected function _extract($data, $path)
+    protected function _extract($data, array $path)
     {
         $value = null;
         $collectionTransform = false;
@@ -72,7 +75,10 @@ trait ExtractTrait
 
             if (
                 $collectionTransform &&
-                !($data instanceof Traversable || is_array($data))
+                !(
+                    $data instanceof Traversable ||
+                    is_array($data)
+                )
             ) {
                 return null;
             }
@@ -102,7 +108,7 @@ trait ExtractTrait
      * @param string[] $path Path to extract from.
      * @return mixed
      */
-    protected function _simpleExtract($data, $path)
+    protected function _simpleExtract($data, array $path)
     {
         $value = null;
         foreach ($path as $column) {
@@ -125,7 +131,7 @@ trait ExtractTrait
      * value to be compared the item with.
      * @return \Closure
      */
-    protected function _createMatcherFilter(array $conditions)
+    protected function _createMatcherFilter(array $conditions): Closure
     {
         $matchers = [];
         foreach ($conditions as $property => $value) {

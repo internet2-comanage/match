@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -12,8 +14,7 @@
  */
 namespace DebugKit\Panel;
 
-use Cake\Event\Event;
-use Cake\Http\ServerRequest as Request;
+use Cake\Event\EventInterface;
 use DebugKit\DebugPanel;
 
 /**
@@ -21,17 +22,16 @@ use DebugKit\DebugPanel;
  */
 class SessionPanel extends DebugPanel
 {
-
     /**
      * shutdown callback
      *
-     * @param \Cake\Event\Event $event The event
+     * @param \Cake\Event\EventInterface $event The event
      * @return void
      */
-    public function shutdown(Event $event)
+    public function shutdown(EventInterface $event)
     {
-        /* @var Request $request */
-        $request = $event->getSubject()->request;
+        /** @var \Cake\Http\ServerRequest $request */
+        $request = $event->getSubject()->getRequest();
         if ($request) {
             $this->_data = ['content' => $request->getSession()->read()];
         }

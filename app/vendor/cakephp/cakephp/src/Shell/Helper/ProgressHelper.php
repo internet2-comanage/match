@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -67,7 +69,7 @@ class ProgressHelper extends Helper
      * @param array $args The arguments/options to use when outputing the progress bar.
      * @return void
      */
-    public function output($args)
+    public function output(array $args): void
     {
         $args += ['callback' => null];
         if (isset($args[0])) {
@@ -130,7 +132,7 @@ class ProgressHelper extends Helper
     {
         $numberLen = strlen(' 100%');
         $complete = round($this->_progress / $this->_total, 2);
-        $barLen = ($this->_width - $numberLen) * ($this->_progress / $this->_total);
+        $barLen = ($this->_width - $numberLen) * $this->_progress / $this->_total;
         $bar = '';
         if ($barLen > 1) {
             $bar = str_repeat('=', (int)$barLen - 1) . '>';

@@ -49,7 +49,7 @@ class TierApiController extends AppController {
    * @since  COmanage Match v1.0.0
    */
   
-  public function initialize() {
+  public function initialize(): void {
     // We have substantial differences from AppController::initialize(), so we
     // completely override here.
     

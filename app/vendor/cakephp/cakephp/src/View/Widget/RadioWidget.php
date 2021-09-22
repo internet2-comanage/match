@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,24 +18,35 @@ namespace Cake\View\Widget;
 
 use Cake\View\Form\ContextInterface;
 use Cake\View\Helper\IdGeneratorTrait;
+use Cake\View\StringTemplate;
 use Traversable;
 
 /**
  * Input widget class for generating a set of radio buttons.
  *
- * This class is intended as an internal implementation detail
- * of Cake\View\Helper\FormHelper and is not intended for direct use.
+ * This class is usually used internally by `Cake\View\Helper\FormHelper`,
+ * it but can be used to generate standalone radio buttons.
  */
-class RadioWidget implements WidgetInterface
+class RadioWidget extends BasicWidget
 {
     use IdGeneratorTrait;
 
     /**
-     * Template instance.
+     * Data defaults.
      *
-     * @var \Cake\View\StringTemplate
+     * @var array
      */
-    protected $_templates;
+    protected $defaults = [
+        'name' => '',
+        'options' => [],
+        'disabled' => null,
+        'val' => null,
+        'escape' => true,
+        'label' => true,
+        'empty' => false,
+        'idPrefix' => null,
+        'templateVars' => [],
+    ];
 
     /**
      * Label instance.
@@ -56,7 +69,7 @@ class RadioWidget implements WidgetInterface
      * @param \Cake\View\StringTemplate $templates Templates list.
      * @param \Cake\View\Widget\LabelWidget $label Label widget instance.
      */
-    public function __construct($templates, $label)
+    public function __construct(StringTemplate $templates, LabelWidget $label)
     {
         $this->_templates = $templates;
         $this->_label = $label;
@@ -82,19 +95,10 @@ class RadioWidget implements WidgetInterface
      * @param \Cake\View\Form\ContextInterface $context The current form context.
      * @return string
      */
-    public function render(array $data, ContextInterface $context)
+    public function render(array $data, ContextInterface $context): string
     {
-        $data += [
-            'name' => '',
-            'options' => [],
-            'disabled' => null,
-            'val' => null,
-            'escape' => true,
-            'label' => true,
-            'empty' => false,
-            'idPrefix' => null,
-            'templateVars' => [],
-        ];
+        $data += $this->mergeDefaults($data, $context);
+
         if ($data['options'] instanceof Traversable) {
             $options = iterator_to_array($data['options']);
         } else {
@@ -124,7 +128,7 @@ class RadioWidget implements WidgetInterface
      * @param array|true|null $disabled The disabled values.
      * @return bool
      */
-    protected function _isDisabled($radio, $disabled)
+    protected function _isDisabled(array $radio, $disabled): bool
     {
         if (!$disabled) {
             return false;
@@ -134,7 +138,7 @@ class RadioWidget implements WidgetInterface
         }
         $isNumeric = is_numeric($radio['value']);
 
-        return (!is_array($disabled) || in_array((string)$radio['value'], $disabled, !$isNumeric));
+        return !is_array($disabled) || in_array((string)$radio['value'], $disabled, !$isNumeric);
     }
 
     /**
@@ -146,10 +150,10 @@ class RadioWidget implements WidgetInterface
      * @param \Cake\View\Form\ContextInterface $context The form context
      * @return string
      */
-    protected function _renderInput($val, $text, $data, $context)
+    protected function _renderInput($val, $text, $data, $context): string
     {
         $escape = $data['escape'];
-        if (is_int($val) && isset($text['text'], $text['value'])) {
+        if (is_array($text) && isset($text['text'], $text['value'])) {
             $radio = $text;
         } else {
             $radio = ['value' => $val, 'text' => $text];
@@ -166,11 +170,11 @@ class RadioWidget implements WidgetInterface
         if (empty($radio['id'])) {
             if (isset($data['id'])) {
                 $radio['id'] = $data['id'] . '-' . trim(
-                    $this->_idSuffix($radio['value']),
+                    $this->_idSuffix((string)$radio['value']),
                     '-'
                 );
             } else {
-                $radio['id'] = $this->_id($radio['name'], $radio['value']);
+                $radio['id'] = $this->_id((string)$radio['name'], (string)$radio['value']);
             }
         }
         if (isset($data['val']) && is_bool($data['val'])) {
@@ -198,7 +202,10 @@ class RadioWidget implements WidgetInterface
             'name' => $radio['name'],
             'value' => $escape ? h($radio['value']) : $radio['value'],
             'templateVars' => $radio['templateVars'],
-            'attrs' => $this->_templates->formatAttributes($radio + $data, ['name', 'value', 'text', 'options', 'label', 'val', 'type']),
+            'attrs' => $this->_templates->formatAttributes(
+                $radio + $data,
+                ['name', 'value', 'text', 'options', 'label', 'val', 'type']
+            ),
         ]);
 
         $label = $this->_renderLabel(
@@ -234,9 +241,9 @@ class RadioWidget implements WidgetInterface
      * @param string $input The input widget.
      * @param \Cake\View\Form\ContextInterface $context The form context.
      * @param bool $escape Whether or not to HTML escape the label.
-     * @return string|bool Generated label.
+     * @return string|false Generated label.
      */
-    protected function _renderLabel($radio, $label, $input, $context, $escape)
+    protected function _renderLabel(array $radio, $label, $input, $context, $escape)
     {
         if (isset($radio['label'])) {
             $label = $radio['label'];
@@ -253,13 +260,5 @@ class RadioWidget implements WidgetInterface
         ];
 
         return $this->_label->render($labelAttrs, $context);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function secureFields(array $data)
-    {
-        return [$data['name']];
     }
 }

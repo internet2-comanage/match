@@ -29,18 +29,15 @@ declare(strict_types = 1);
 
 namespace App\Lib\Match;
 
-use Cake\Datasource\ConnectionInterface;
-use Cake\Datasource\ConnectionManager;
 use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
-use Cake\Utility\Xml;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 use \App\Lib\Enum\StatusEnum;
 
-require(ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php");
+require_once ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php";
 
 class MatchService extends PostgresService {
   protected $mgConfig = null;

@@ -31,6 +31,7 @@ namespace App\Controller;
 
 use Cake\Log\Log;
 use \App\Lib\Enum\PermissionEnum;
+use Cake\Event\EventInterface;
 
 class MatchgridsController extends StandardController {
   public $pagination = [
@@ -43,10 +44,10 @@ class MatchgridsController extends StandardController {
    * Callback run prior to the request action.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
   
-  public function beforeFilter(\Cake\Event\Event $event) {
+  public function beforeFilter(EventInterface $event) {
     // Only certain actions require a matchgrid ID
     if(in_array($this->request->getParam('action'), 
                 ['build', 'manage', 'pending', 'reconcile'])) {
@@ -206,7 +207,7 @@ class MatchgridsController extends StandardController {
         ]);
       } else { // is get
         // Find and render the candidates for the pending record
-        
+
         $rowId = (int)$this->request->getQuery('rowid');
         
         if(!$rowId) {

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright 2005-2011, Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -12,6 +14,10 @@
  */
 namespace Cake\Core;
 
+use Cake\Console\CommandCollection;
+use Cake\Http\MiddlewareQueue;
+use Cake\Routing\RouteBuilder;
+
 /**
  * Plugin Interface
  */
@@ -22,35 +28,42 @@ interface PluginInterface
      *
      * @var string[]
      */
-    const VALID_HOOKS = ['routes', 'bootstrap', 'console', 'middleware'];
+    public const VALID_HOOKS = ['routes', 'bootstrap', 'console', 'middleware'];
 
     /**
      * Get the name of this plugin.
      *
      * @return string
      */
-    public function getName();
+    public function getName(): string;
 
     /**
      * Get the filesystem path to this plugin
      *
      * @return string
      */
-    public function getPath();
+    public function getPath(): string;
 
     /**
      * Get the filesystem path to configuration for this plugin
      *
      * @return string
      */
-    public function getConfigPath();
+    public function getConfigPath(): string;
 
     /**
      * Get the filesystem path to configuration for this plugin
      *
      * @return string
      */
-    public function getClassPath();
+    public function getClassPath(): string;
+
+    /**
+     * Get the filesystem path to templates for this plugin
+     *
+     * @return string
+     */
+    public function getTemplatePath(): string;
 
     /**
      * Load all the application configuration and bootstrap logic.
@@ -64,7 +77,7 @@ interface PluginInterface
      * @param \Cake\Core\PluginApplicationInterface $app The host application
      * @return void
      */
-    public function bootstrap(PluginApplicationInterface $app);
+    public function bootstrap(PluginApplicationInterface $app): void;
 
     /**
      * Add console commands for the plugin.
@@ -72,15 +85,15 @@ interface PluginInterface
      * @param \Cake\Console\CommandCollection $commands The command collection to update
      * @return \Cake\Console\CommandCollection
      */
-    public function console($commands);
+    public function console(CommandCollection $commands): CommandCollection;
 
     /**
      * Add middleware for the plugin.
      *
-     * @param \Cake\Http\MiddlewareQueue $middleware The middleware queue to update.
+     * @param \Cake\Http\MiddlewareQueue $middlewareQueue The middleware queue to update.
      * @return \Cake\Http\MiddlewareQueue
      */
-    public function middleware($middleware);
+    public function middleware(MiddlewareQueue $middlewareQueue): MiddlewareQueue;
 
     /**
      * Add routes for the plugin.
@@ -91,7 +104,7 @@ interface PluginInterface
      * @param \Cake\Routing\RouteBuilder $routes The route builder to update.
      * @return void
      */
-    public function routes($routes);
+    public function routes(RouteBuilder $routes): void;
 
     /**
      * Disables the named hook
@@ -99,7 +112,7 @@ interface PluginInterface
      * @param string $hook The hook to disable
      * @return $this
      */
-    public function disable($hook);
+    public function disable(string $hook);
 
     /**
      * Enables the named hook
@@ -107,7 +120,7 @@ interface PluginInterface
      * @param string $hook The hook to disable
      * @return $this
      */
-    public function enable($hook);
+    public function enable(string $hook);
 
     /**
      * Check if the named hook is enabled
@@ -115,5 +128,5 @@ interface PluginInterface
      * @param string $hook The hook to check
      * @return bool
      */
-    public function isEnabled($hook);
+    public function isEnabled(string $hook): bool;
 }

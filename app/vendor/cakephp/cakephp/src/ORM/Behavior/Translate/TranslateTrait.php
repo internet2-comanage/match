@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -31,7 +33,7 @@ trait TranslateTrait
      * @param string $language Language to return entity for.
      * @return $this|\Cake\Datasource\EntityInterface
      */
-    public function translation($language)
+    public function translation(string $language)
     {
         if ($language === $this->get('_locale')) {
             return $this;
@@ -46,7 +48,7 @@ trait TranslateTrait
         }
 
         if ($created || empty($i18n[$language]) || !($i18n[$language] instanceof EntityInterface)) {
-            $className = get_class($this);
+            $className = static::class;
 
             $i18n[$language] = new $className();
             $created = true;

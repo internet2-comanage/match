@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,9 +16,9 @@
  */
 namespace Cake\TestSuite;
 
-use Cake\Mailer\Email;
-use Cake\Mailer\TransportFactory;
+use Cake\Mailer\Message;
 use Cake\Mailer\Transport\DebugTransport;
+use Cake\Mailer\TransportFactory;
 
 /**
  * TestEmailTransport
@@ -27,19 +29,23 @@ use Cake\Mailer\Transport\DebugTransport;
  */
 class TestEmailTransport extends DebugTransport
 {
-    private static $emails = [];
+    /**
+     * @var array
+     */
+    private static $messages = [];
 
     /**
      * Stores email for later assertions
      *
-     * @param \Cake\Mailer\Email $email Email
+     * @param \Cake\Mailer\Message $message Message
      * @return array
+     * @psalm-return array{headers: string, message: string}
      */
-    public function send(Email $email)
+    public function send(Message $message): array
     {
-        static::$emails[] = $email;
+        static::$messages[] = $message;
 
-        return parent::send($email);
+        return parent::send($message);
     }
 
     /**
@@ -47,7 +53,7 @@ class TestEmailTransport extends DebugTransport
      *
      * @return void
      */
-    public static function replaceAllTransports()
+    public static function replaceAllTransports(): void
     {
         $configuredTransports = TransportFactory::configured();
 
@@ -62,11 +68,11 @@ class TestEmailTransport extends DebugTransport
     /**
      * Gets emails sent
      *
-     * @return \Cake\Mailer\Email[]
+     * @return \Cake\Mailer\Message[]
      */
-    public static function getEmails()
+    public static function getMessages()
     {
-        return static::$emails;
+        return static::$messages;
     }
 
     /**
@@ -74,8 +80,8 @@ class TestEmailTransport extends DebugTransport
      *
      * @return void
      */
-    public static function clearEmails()
+    public static function clearMessages(): void
     {
-        static::$emails = [];
+        static::$messages = [];
     }
 }

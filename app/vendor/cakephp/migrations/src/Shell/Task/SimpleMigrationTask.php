@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -15,7 +17,7 @@ namespace Migrations\Shell\Task;
 
 use Bake\Shell\Task\SimpleBakeTask;
 use Cake\Console\ConsoleOptionParser;
-use Cake\Core\Plugin;
+use Cake\Core\Plugin as CorePlugin;
 use Cake\Utility\Inflector;
 use Phinx\Util\Util;
 
@@ -32,17 +34,17 @@ abstract class SimpleMigrationTask extends SimpleBakeTask
     public $pathFragment = 'config/Migrations/';
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function name()
+    public function name(): string
     {
         return 'migration';
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function fileName($name)
+    public function fileName($name): string
     {
         $name = $this->getMigrationName($name);
 
@@ -50,9 +52,9 @@ abstract class SimpleMigrationTask extends SimpleBakeTask
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function getPath()
+    public function getPath(): string
     {
         $path = ROOT . DS . $this->pathFragment;
         if (isset($this->plugin)) {
@@ -63,9 +65,9 @@ abstract class SimpleMigrationTask extends SimpleBakeTask
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function bake($name)
+    public function bake(string $name): string
     {
         $migrationWithSameName = glob($this->getPath() . '*_' . $name . '.php');
         if (!empty($migrationWithSameName)) {
@@ -124,14 +126,14 @@ abstract class SimpleMigrationTask extends SimpleBakeTask
      *
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function getOptionParser()
+    public function getOptionParser(): ConsoleOptionParser
     {
         $name = ($this->plugin ? $this->plugin . '.' : '') . $this->name;
         $parser = new ConsoleOptionParser($name);
 
         $bakeThemes = [];
-        foreach (Plugin::loaded() as $plugin) {
-            $path = Plugin::classPath($plugin);
+        foreach (CorePlugin::loaded() as $plugin) {
+            $path = CorePlugin::classPath($plugin);
             if (is_dir($path . 'Template' . DS . 'Bake')) {
                 $bakeThemes[] = $plugin;
             }
@@ -142,22 +144,22 @@ abstract class SimpleMigrationTask extends SimpleBakeTask
         )
         ->addOption('plugin', [
             'short' => 'p',
-            'help' => 'Plugin to bake into.'
+            'help' => 'Plugin to bake into.',
         ])
         ->addOption('force', [
             'short' => 'f',
             'boolean' => true,
-            'help' => 'Force overwriting existing file if a migration already exists with the same name.'
+            'help' => 'Force overwriting existing file if a migration already exists with the same name.',
         ])
         ->addOption('connection', [
             'short' => 'c',
             'default' => 'default',
-            'help' => 'The datasource connection to get data from.'
+            'help' => 'The datasource connection to get data from.',
         ])
         ->addOption('theme', [
             'short' => 't',
             'help' => 'The theme to use when baking code.',
-            'choices' => $bakeThemes
+            'choices' => $bakeThemes,
         ]);
 
         return $parser;

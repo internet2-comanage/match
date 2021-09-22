@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -20,7 +22,9 @@ use Symfony\Component\Console\Input\InputInterface;
  */
 class CakeManager extends Manager
 {
-
+    /**
+     * @var int
+     */
     public $maxNameLength = 0;
 
     /**
@@ -61,14 +65,14 @@ class CakeManager extends Manager
     {
         $migrations = [];
         $isJson = $format === 'json';
-        if (count($this->getMigrations())) {
+        if (count($this->getMigrations('default'))) {
             $env = $this->getEnvironment($environment);
             $versions = $env->getVersionLog();
             $this->maxNameLength = $versions ? max(array_map(function ($version) {
-                return strlen($version['migration_name']);
+                return strlen((string)$version['migration_name']);
             }, $versions)) : 0;
 
-            foreach ($this->getMigrations() as $migration) {
+            foreach ($this->getMigrations('default') as $migration) {
                 if (array_key_exists($migration->getVersion(), $versions)) {
                     $status = 'up';
                     unset($versions[$migration->getVersion()]);
@@ -80,7 +84,7 @@ class CakeManager extends Manager
                 $migrationParams = [
                     'status' => $status,
                     'id' => $migration->getVersion(),
-                    'name' => $migration->getName()
+                    'name' => $migration->getName(),
                 ];
 
                 $migrations[$version] = $migrationParams;
@@ -91,13 +95,13 @@ class CakeManager extends Manager
                 $migrationParams = [
                     'status' => 'up',
                     'id' => $version,
-                    'name' => $missing['migration_name']
+                    'name' => $missing['migration_name'],
                 ];
 
                 if (!$isJson) {
-                    $migrationParams = array_merge($migrationParams, [
-                        'missing' => true
-                    ]);
+                    $migrationParams = [
+                        'missing' => true,
+                    ] + $migrationParams;
                 }
 
                 $migrations[$version] = $migrationParams;
@@ -115,11 +119,11 @@ class CakeManager extends Manager
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function migrateToDateTime($environment, \DateTime $dateTime)
+    public function migrateToDateTime($environment, \DateTime $dateTime, $fake = false)
     {
-        $versions = array_keys($this->getMigrations());
+        $versions = array_keys($this->getMigrations('default'));
         $dateString = $dateTime->format('Ymdhis');
         $versionToMigrate = null;
         foreach ($versions as $version) {
@@ -139,13 +143,13 @@ class CakeManager extends Manager
         $this->getOutput()->writeln(
             'Migrating to version ' . $versionToMigrate
         );
-        $this->migrate($environment, $versionToMigrate);
+        $this->migrate($environment, $versionToMigrate, $fake);
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function rollbackToDateTime($environment, \DateTime $dateTime, $force = false)
+    public function rollbackToDateTime(string $environment, \DateTime $dateTime, bool $force = false): void
     {
         $env = $this->getEnvironment($environment);
         $versions = $env->getVersions();
@@ -215,7 +219,7 @@ class CakeManager extends Manager
         $migrationFile = $migrationFile[0];
         $className = $this->getMigrationClassName($migrationFile);
         require_once $migrationFile;
-        $Migration = new $className($version);
+        $Migration = new $className('default', $version);
 
         $time = date('Y-m-d H:i:s', time());
 
@@ -235,16 +239,17 @@ class CakeManager extends Manager
      */
     public function getVersionsToMark($input)
     {
-        $migrations = $this->getMigrations();
+        $migrations = $this->getMigrations('default');
         $versions = array_keys($migrations);
 
         $versionArg = $input->getArgument('version');
         $targetArg = $input->getOption('target');
-        $hasAllVersion = in_array($versionArg, ['all', '*']);
+        $hasAllVersion = in_array($versionArg, ['all', '*'], true);
         if ((empty($versionArg) && empty($targetArg)) || $hasAllVersion) {
             return $versions;
         }
 
+        /** @var string $version */
         $version = $targetArg ?: $versionArg;
 
         if ($input->getOption('only') || !empty($versionArg)) {
@@ -276,7 +281,7 @@ class CakeManager extends Manager
      * the command output
      * @return void
      */
-    public function markVersionsAsMigrated($path, $versions, $output)
+    public function markVersionsAsMigrated($path, array $versions, $output)
     {
         $adapter = $this->getEnvironment('default')->getAdapter();
 
@@ -328,6 +333,7 @@ class CakeManager extends Manager
         $class = ucwords($class);
         $class = str_replace(' ', '', $class);
         if (strpos($class, '.') !== false) {
+            /** @psalm-suppress PossiblyFalseArgument */
             $class = substr($class, 0, strpos($class, '.'));
         }
 
@@ -338,25 +344,30 @@ class CakeManager extends Manager
      * Sets the InputInterface the Manager is dealing with for the current shell call
      *
      * @param \Symfony\Component\Console\Input\InputInterface $input Instance of InputInterface
-     * @return void
+     * @return $this
      */
     public function setInput(InputInterface $input)
     {
         $this->input = $input;
+
+        return $this;
     }
 
     /**
+     * Gets an array of database seeders.
+     *
      * Overload the basic behavior to add an instance of the InputInterface the shell call is
      * using in order to gives the ability to the AbstractSeed::call() method to propagate options
      * to the other MigrationsDispatcher it is generating.
      *
-     * {@inheritdoc}
+     * @throws \InvalidArgumentException
+     * @return \Phinx\Seed\AbstractSeed[]
      */
     public function getSeeds()
     {
         parent::getSeeds();
         if (empty($this->seeds)) {
-            return $this->seeds;
+            return [];
         }
 
         foreach ($this->seeds as $class => $instance) {

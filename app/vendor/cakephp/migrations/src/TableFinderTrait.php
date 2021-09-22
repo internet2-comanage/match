@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -12,20 +14,20 @@
 namespace Migrations;
 
 use Cake\Core\App;
-use Cake\Core\Plugin;
-use Cake\Database\Schema\Collection;
+use Cake\Core\Plugin as CorePlugin;
+use Cake\Database\Schema\CollectionInterface;
 use Cake\Datasource\ConnectionManager;
-use Cake\Filesystem\Folder;
+use Cake\Filesystem\Filesystem;
 use Cake\ORM\TableRegistry;
+use FilesystemIterator;
 use ReflectionClass;
 
 trait TableFinderTrait
 {
-
     /**
      * Tables to skip
      *
-     * @var array
+     * @var string[]
      */
     public $skipTables = ['phinxlog'];
 
@@ -45,9 +47,12 @@ trait TableFinderTrait
      * @param array $options Array of options passed to a shell call.
      * @return array
      */
-    protected function getTablesToBake(Collection $collection, $options = [])
+    protected function getTablesToBake(CollectionInterface $collection, array $options = [])
     {
-        $options = array_merge(['require-table' => false, 'plugin' => null], $options);
+        $options += [
+            'require-table' => false,
+            'plugin' => null,
+        ];
         $tables = $collection->listTables();
 
         if (empty($tables)) {
@@ -67,19 +72,20 @@ trait TableFinderTrait
 
                     $config = ConnectionManager::getConfig($this->connection);
                     $key = isset($config['schema']) ? 'schema' : 'database';
+                    /** @psalm-suppress PossiblyNullArrayAccess */
                     if ($config[$key] === $splitted[1]) {
                         $table = $splitted[0];
                     }
                 }
 
-                if (!in_array($table, $tables)) {
+                if (!in_array($table, $tables, true)) {
                     unset($tableNamesInModel[$num]);
                 }
             }
             $tables = $tableNamesInModel;
         } else {
             foreach ($tables as $num => $table) {
-                if ((in_array($table, $this->skipTables)) || (strpos($table, $this->skipTablesRegex) !== false)) {
+                if (in_array($table, $this->skipTables, true) || (strpos($table, $this->skipTablesRegex) !== false)) {
                     unset($tables[$num]);
                     continue;
                 }
@@ -93,11 +99,11 @@ trait TableFinderTrait
      * Gets list Tables Names
      *
      * @param string|null $pluginName Plugin name if exists.
-     * @return array
+     * @return string[]
      */
     protected function getTableNames($pluginName = null)
     {
-        if ($pluginName !== null && !Plugin::loaded($pluginName)) {
+        if ($pluginName !== null && !CorePlugin::getCollection()->has($pluginName)) {
             return [];
         }
         $list = [];
@@ -124,8 +130,9 @@ trait TableFinderTrait
     {
         $path = 'Model' . DS . 'Table' . DS;
         if ($pluginName) {
-            $path = Plugin::path($pluginName) . 'src' . DS . $path;
+            $path = CorePlugin::path($pluginName) . 'src' . DS . $path;
         } else {
+            /** @psalm-suppress UndefinedConstant */
             $path = APP . $path;
         }
 
@@ -133,10 +140,10 @@ trait TableFinderTrait
             return [];
         }
 
-        $tableDir = new Folder($path);
-        $tableDir = $tableDir->find('.*\.php');
+        $files = (new Filesystem())->find($path, '/\.php$/i', FilesystemIterator::KEY_AS_FILENAME
+            | FilesystemIterator::UNIX_PATHS);
 
-        return $tableDir;
+        return array_keys(iterator_to_array($files));
     }
 
     /**
@@ -144,7 +151,7 @@ trait TableFinderTrait
      *
      * @param string $className Name of Table Class.
      * @param string|null $pluginName Plugin name if exists.
-     * @return array
+     * @return string[]
      */
     protected function fetchTableName($className, $pluginName = null)
     {
@@ -156,7 +163,7 @@ trait TableFinderTrait
 
         $namespacedClassName = App::className($className, 'Model/Table', 'Table');
 
-        if (!class_exists($namespacedClassName)) {
+        if ($namespacedClassName === null || !class_exists($namespacedClassName)) {
             return $tables;
         }
 
@@ -165,19 +172,24 @@ trait TableFinderTrait
             return $tables;
         }
 
-        $table = TableRegistry::get($className);
+        $table = TableRegistry::getTableLocator()->get($className);
         foreach ($table->associations()->keys() as $key) {
+            /** @psalm-suppress PossiblyNullReference */
             if ($table->associations()->get($key)->type() === 'belongsToMany') {
-                $tables[] = $table->associations()->get($key)->junction()->getTable();
+                /** @var \Cake\ORM\Association\BelongsToMany $belongsToMany */
+                $belongsToMany = $table->associations()->get($key);
+                $tables[] = $belongsToMany->junction()->getTable();
             }
         }
         $tableName = $table->getTable();
         $splitted = array_reverse(explode('.', $tableName, 2));
         if (isset($splitted[1])) {
             $config = ConnectionManager::getConfig($this->connection);
-            $key = isset($config['schema']) ? 'schema' : 'database';
-            if ($config[$key] === $splitted[1]) {
-                $tableName = $splitted[0];
+            if ($config) {
+                $key = isset($config['schema']) ? 'schema' : 'database';
+                if ($config[$key] === $splitted[1]) {
+                    $tableName = $splitted[0];
+                }
             }
         }
         $tables[] = $tableName;

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -21,12 +23,12 @@ use Cake\Core\Exception\Exception;
 class MissingActionException extends Exception
 {
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
     protected $_messageTemplate = 'Action %s::%s() could not be found, or is not accessible.';
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
     protected $_defaultCode = 404;
 }

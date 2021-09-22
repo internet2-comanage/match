@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,14 +16,16 @@
  */
 namespace Cake\Database\Type;
 
-use Cake\Database\Driver;
-use Cake\Database\Type;
-use Cake\Database\TypeInterface;
-use Cake\Database\Type\BatchCastingInterface;
+use Cake\Database\DriverInterface;
+use Cake\I18n\FrozenTime;
+use Cake\I18n\I18nDateTimeInterface;
+use Cake\I18n\Time;
+use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
+use InvalidArgumentException;
 use PDO;
 use RuntimeException;
 
@@ -30,29 +34,8 @@ use RuntimeException;
  *
  * Use to convert datetime instances to strings & back.
  */
-class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
+class DateTimeType extends BaseType implements BatchCastingInterface
 {
-    /**
-     * Identifier name for this type.
-     *
-     * (This property is declared here again so that the inheritance from
-     * Cake\Database\Type can be removed in the future.)
-     *
-     * @var string|null
-     */
-    protected $_name;
-
-    /**
-     * The class to use for representing date objects
-     *
-     * This property can only be used before an instance of this type
-     * class is constructed. After that use `useMutable()` or `useImmutable()` instead.
-     *
-     * @var string
-     * @deprecated 3.2.0 Use DateTimeType::useMutable() or DateTimeType::useImmutable() instead.
-     */
-    public static $dateTimeClass = 'Cake\I18n\Time';
-
     /**
      * Whether or not we want to override the time of the converted Time objects
      * so it points to the start of the day.
@@ -64,70 +47,91 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
     protected $setToDateStart = false;
 
     /**
-     * String format to use for DateTime parsing
+     * The DateTime format used when converting to string.
      *
-     * @var string|array
+     * @var string
      */
-    protected $_format = [
+    protected $_format = 'Y-m-d H:i:s';
+
+    /**
+     * The DateTime formats allowed by `marshal()`.
+     *
+     * @var array
+     */
+    protected $_marshalFormats = [
+        'Y-m-d H:i',
         'Y-m-d H:i:s',
+        'Y-m-d\TH:i',
+        'Y-m-d\TH:i:s',
         'Y-m-d\TH:i:sP',
     ];
 
     /**
-     * Whether dates should be parsed using a locale aware parser
-     * when marshalling string inputs.
+     * Whether `marshal()` should use locale-aware parser with `_localeMarshalFormat`.
      *
      * @var bool
      */
-    protected $_useLocaleParser = false;
+    protected $_useLocaleMarshal = false;
 
     /**
-     * The date format to use for parsing incoming dates for marshalling.
+     * The locale-aware format `marshal()` uses when `_useLocaleParser` is true.
+     *
+     * See `Cake\I18n\Time::parseDateTime()` for accepted formats.
      *
      * @var string|array|int
      */
-    protected $_localeFormat;
-
-    /**
-     * An instance of the configured dateTimeClass, used to quickly generate
-     * new instances without calling the constructor.
-     *
-     * @var \DateTime
-     */
-    protected $_datetimeInstance;
+    protected $_localeMarshalFormat;
 
     /**
      * The classname to use when creating objects.
      *
      * @var string
+     * @psalm-var class-string<\DateTime>|class-string<\DateTimeImmutable>
      */
     protected $_className;
 
     /**
-     * Timezone instance.
+     * Database time zone.
      *
      * @var \DateTimeZone|null
      */
     protected $dbTimezone;
 
     /**
-     * {@inheritDoc}
+     * Default time zone.
+     *
+     * @var \DateTimeZone
      */
-    public function __construct($name = null)
-    {
-        $this->_name = $name;
+    protected $defaultTimezone;
 
-        $this->_setClassName(static::$dateTimeClass, 'DateTime');
+    /**
+     * Whether database time zone is kept when converting
+     *
+     * @var bool
+     */
+    protected $keepDatabaseTimezone = false;
+
+    /**
+     * {@inheritDoc}
+     *
+     * @param string|null $name The name identifying this type
+     */
+    public function __construct(?string $name = null)
+    {
+        parent::__construct($name);
+
+        $this->defaultTimezone = new DateTimeZone(date_default_timezone_get());
+        $this->useImmutable();
     }
 
     /**
      * Convert DateTime instance into strings.
      *
-     * @param string|int|\DateTime|\DateTimeImmutable $value The value to convert.
-     * @param \Cake\Database\Driver $driver The driver instance to convert with.
+     * @param mixed $value The value to convert.
+     * @param \Cake\Database\DriverInterface $driver The driver instance to convert with.
      * @return string|null
      */
-    public function toDatabase($value, Driver $driver)
+    public function toDatabase($value, DriverInterface $driver): ?string
     {
         if ($value === null || is_string($value)) {
             return $value;
@@ -136,8 +140,6 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
             $class = $this->_className;
             $value = new $class('@' . $value);
         }
-
-        $format = (array)$this->_format;
 
         if (
             $this->dbTimezone !== null
@@ -149,20 +151,31 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
             $value = $value->setTimezone($this->dbTimezone);
         }
 
-        return $value->format(array_shift($format));
+        return $value->format($this->_format);
     }
 
     /**
-     * Set database timezone.
-     *
-     * Specified timezone will be set for DateTime objects before generating
-     * datetime string for saving to database. If `null` no timezone conversion
-     * will be done.
+     * Alias for `setDatabaseTimezone()`.
      *
      * @param string|\DateTimeZone|null $timezone Database timezone.
      * @return $this
      */
     public function setTimezone($timezone)
+    {
+        return $this->setDatabaseTimezone($timezone);
+    }
+
+    /**
+     * Set database timezone.
+     *
+     * This is the time zone used when converting database strings to DateTime
+     * instances and converting DateTime instances to database strings.
+     *
+     * @see DateTimeType::setKeepDatabaseTimezone
+     * @param string|\DateTimeZone|null $timezone Database timezone.
+     * @return $this
+     */
+    public function setDatabaseTimezone($timezone)
     {
         if (is_string($timezone)) {
             $timezone = new DateTimeZone($timezone);
@@ -173,20 +186,34 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
     }
 
     /**
-     * Convert strings into DateTime instances.
+     * {@inheritDoc}
      *
-     * @param string $value The value to convert.
-     * @param \Cake\Database\Driver $driver The driver instance to convert with.
-     * @return \Cake\I18n\Time|\DateTime|null
+     * @param mixed $value Value to be converted to PHP equivalent
+     * @param \Cake\Database\DriverInterface $driver Object from which database preferences and configuration will be extracted
+     * @return \DateTimeInterface|null
      */
-    public function toPHP($value, Driver $driver)
+    public function toPHP($value, DriverInterface $driver)
     {
-        if ($value === null || strpos($value, '0000-00-00') === 0) {
+        if ($value === null) {
             return null;
         }
 
-        $instance = clone $this->_datetimeInstance;
-        $instance = $instance->modify($value);
+        $class = $this->_className;
+        if (is_int($value)) {
+            $instance = new $class('@' . $value);
+        } else {
+            if (strpos($value, '0000-00-00') === 0) {
+                return null;
+            }
+            $instance = new $class($value, $this->dbTimezone);
+        }
+
+        if (
+            !$this->keepDatabaseTimezone &&
+            $instance->getTimezone()->getName() !== $this->defaultTimezone->getName()
+        ) {
+            $instance = $instance->setTimezone($this->defaultTimezone);
+        }
 
         if ($this->setToDateStart) {
             $instance = $instance->setTime(0, 0, 0);
@@ -196,24 +223,55 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
     }
 
     /**
-     * {@inheritDoc}
+     * Set whether DateTime object created from database string is converted
+     * to default time zone.
      *
-     * @return array
+     * If your database date times are in a specific time zone that you want
+     * to keep in the DateTime instance then set this to true.
+     *
+     * When false, datetime timezones are converted to default time zone.
+     * This is default behavior.
+     *
+     * @param bool $keep If true, database time zone is kept when converting
+     *      to DateTime instances.
+     * @return $this
      */
-    public function manyToPHP(array $values, array $fields, Driver $driver)
+    public function setKeepDatabaseTimezone(bool $keep)
+    {
+        $this->keepDatabaseTimezone = $keep;
+
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function manyToPHP(array $values, array $fields, DriverInterface $driver): array
     {
         foreach ($fields as $field) {
             if (!isset($values[$field])) {
                 continue;
             }
 
-            if (strpos($values[$field], '0000-00-00') === 0) {
+            $value = $values[$field];
+            if (strpos($value, '0000-00-00') === 0) {
                 $values[$field] = null;
                 continue;
             }
 
-            $instance = clone $this->_datetimeInstance;
-            $instance = $instance->modify($values[$field]);
+            $class = $this->_className;
+            if (is_int($value)) {
+                $instance = new $class('@' . $value);
+            } else {
+                $instance = new $class($value, $this->dbTimezone);
+            }
+
+            if (
+                !$this->keepDatabaseTimezone &&
+                $instance->getTimezone()->getName() !== $this->defaultTimezone->getName()
+            ) {
+                $instance = $instance->setTimezone($this->defaultTimezone);
+            }
 
             if ($this->setToDateStart) {
                 $instance = $instance->setTime(0, 0, 0);
@@ -231,46 +289,43 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
      * @param mixed $value Request data
      * @return \DateTimeInterface|null
      */
-    public function marshal($value)
+    public function marshal($value): ?DateTimeInterface
     {
         if ($value instanceof DateTimeInterface) {
             return $value;
         }
 
+        /** @var class-string<\DatetimeInterface> $class */
         $class = $this->_className;
         try {
-            $compare = $date = false;
-            if ($value === '' || $value === null || $value === false || $value === true) {
+            if ($value === '' || $value === null || is_bool($value)) {
                 return null;
             }
             $isString = is_string($value);
             if (ctype_digit($value)) {
-                $date = new $class('@' . $value);
-            } elseif ($isString && $this->_useLocaleParser) {
-                return $this->_parseValue($value);
+                return new $class('@' . $value);
+            } elseif ($isString && $this->_useLocaleMarshal) {
+                return $this->_parseLocaleValue($value);
             } elseif ($isString) {
-                $date = new $class($value);
-                $compare = true;
-            }
-            if ($compare && $date && !$this->_compare($date, $value)) {
-                return $value;
-            }
-            if ($date) {
-                return $date;
+                return $this->_parseValue($value);
             }
         } catch (Exception $e) {
-            return $value;
+            return null;
         }
 
         if (is_array($value) && implode('', $value) === '') {
             return null;
         }
-        $value += ['hour' => 0, 'minute' => 0, 'second' => 0];
+        $value += ['hour' => 0, 'minute' => 0, 'second' => 0, 'microsecond' => 0];
 
         $format = '';
         if (
             isset($value['year'], $value['month'], $value['day']) &&
-            (is_numeric($value['year']) && is_numeric($value['month']) && is_numeric($value['day']))
+            (
+                is_numeric($value['year']) &&
+                is_numeric($value['month']) &&
+                is_numeric($value['day'])
+            )
         ) {
             $format .= sprintf('%d-%02d-%02d', $value['year'], $value['month'], $value['day']);
         }
@@ -282,49 +337,34 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
             $value['hour'] = strtolower($value['meridian']) === 'am' ? $value['hour'] : $value['hour'] + 12;
         }
         $format .= sprintf(
-            '%s%02d:%02d:%02d',
+            '%s%02d:%02d:%02d.%06d',
             empty($format) ? '' : ' ',
             $value['hour'],
             $value['minute'],
-            $value['second']
+            $value['second'],
+            $value['microsecond']
         );
-        $tz = isset($value['timezone']) ? $value['timezone'] : null;
+        $tz = $value['timezone'] ?? null;
 
         return new $class($format, $tz);
     }
 
     /**
-     * @param \Cake\I18n\Time|\DateTime $date DateTime object
-     * @param mixed $value Request data
-     * @return bool
-     */
-    protected function _compare($date, $value)
-    {
-        foreach ((array)$this->_format as $format) {
-            if ($date->format($format) === $value) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Sets whether or not to parse dates passed to the marshal() function
-     * by using a locale aware parser.
+     * Sets whether or not to parse strings passed to `marshal()` using
+     * the locale-aware format set by `setLocaleFormat()`.
      *
      * @param bool $enable Whether or not to enable
      * @return $this
      */
-    public function useLocaleParser($enable = true)
+    public function useLocaleParser(bool $enable = true)
     {
         if ($enable === false) {
-            $this->_useLocaleParser = $enable;
+            $this->_useLocaleMarshal = $enable;
 
             return $this;
         }
-        if (method_exists($this->_className, 'parseDateTime')) {
-            $this->_useLocaleParser = $enable;
+        if (is_subclass_of($this->_className, I18nDateTimeInterface::class)) {
+            $this->_useLocaleMarshal = $enable;
 
             return $this;
         }
@@ -334,17 +374,17 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
     }
 
     /**
-     * Sets the format string to use for parsing dates in this class. The formats
-     * that are accepted are documented in the `Cake\I18n\Time::parseDateTime()`
-     * function.
+     * Sets the locale-aware format used by `marshal()` when parsing strings.
      *
-     * @param string|array $format The format in which the string are passed.
+     * See `Cake\I18n\Time::parseDateTime()` for accepted formats.
+     *
+     * @param string|array $format The locale-aware format
      * @see \Cake\I18n\Time::parseDateTime()
      * @return $this
      */
     public function setLocaleFormat($format)
     {
-        $this->_localeFormat = $format;
+        $this->_localeMarshalFormat = $format;
 
         return $this;
     }
@@ -356,7 +396,7 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
      */
     public function useImmutable()
     {
-        $this->_setClassName('Cake\I18n\FrozenTime', 'DateTimeImmutable');
+        $this->_setClassName(FrozenTime::class, DateTimeImmutable::class);
 
         return $this;
     }
@@ -367,22 +407,24 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
      * @param string $class The classname to use.
      * @param string $fallback The classname to use when the preferred class does not exist.
      * @return void
+     * @psalm-param class-string<\DateTime>|class-string<\DateTimeImmutable> $class
+     * @psalm-param class-string<\DateTime>|class-string<\DateTimeImmutable> $fallback
      */
-    protected function _setClassName($class, $fallback)
+    protected function _setClassName(string $class, string $fallback): void
     {
         if (!class_exists($class)) {
             $class = $fallback;
         }
         $this->_className = $class;
-        $this->_datetimeInstance = new $this->_className();
     }
 
     /**
      * Get the classname used for building objects.
      *
      * @return string
+     * @psalm-return class-string<\DateTime>|class-string<\DateTimeImmutable>
      */
-    public function getDateTimeClassName()
+    public function getDateTimeClassName(): string
     {
         return $this->_className;
     }
@@ -394,34 +436,63 @@ class DateTimeType extends Type implements TypeInterface, BatchCastingInterface
      */
     public function useMutable()
     {
-        $this->_setClassName('Cake\I18n\Time', 'DateTime');
+        $this->_setClassName(Time::class, DateTime::class);
 
         return $this;
     }
 
     /**
      * Converts a string into a DateTime object after parsing it using the locale
-     * aware parser with the specified format.
+     * aware parser with the format set by `setLocaleFormat()`.
      *
      * @param string $value The value to parse and convert to an object.
-     * @return \Cake\I18n\Time|null
+     * @return \Cake\I18n\I18nDateTimeInterface|null
      */
-    protected function _parseValue($value)
+    protected function _parseLocaleValue(string $value)
     {
-        /** @var \Cake\I18n\Time $class */
+        /** @var \Cake\I18n\I18nDateTimeInterface $class */
         $class = $this->_className;
 
-        return $class::parseDateTime($value, $this->_localeFormat);
+        return $class::parseDateTime($value, $this->_localeMarshalFormat);
+    }
+
+    /**
+     * Converts a string into a DateTime object after parsing it using the
+     * formats in `_marshalFormats`.
+     *
+     * @param string $value The value to parse and convert to an object.
+     * @return \DateTimeInterface|null
+     */
+    protected function _parseValue(string $value)
+    {
+        /** @var \DateTime|\DateTimeImmutable $class */
+        $class = $this->_className;
+
+        foreach ($this->_marshalFormats as $format) {
+            try {
+                $dateTime = $class::createFromFormat($format, $value);
+                // Check for false in case DateTime is used directly
+                if ($dateTime !== false) {
+                    return $dateTime;
+                }
+            } catch (InvalidArgumentException $e) {
+                // Chronos wraps DateTime::createFromFormat and throws
+                // exception if parse fails.
+                continue;
+            }
+        }
+
+        return null;
     }
 
     /**
      * Casts given value to Statement equivalent
      *
      * @param mixed $value value to be converted to PDO statement
-     * @param \Cake\Database\Driver $driver object from which database preferences and configuration will be extracted
+     * @param \Cake\Database\DriverInterface $driver object from which database preferences and configuration will be extracted
      * @return mixed
      */
-    public function toStatement($value, Driver $driver)
+    public function toStatement($value, DriverInterface $driver)
     {
         return PDO::PARAM_STR;
     }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -47,7 +49,7 @@ use Cake\Http\ServerRequest;
  * valid credentials are not provided, required authentication headers will be sent
  * by this authentication provider which triggers the login dialog in the browser/client.
  *
- * @see https://book.cakephp.org/3/en/controllers/components/authentication.html
+ * @see https://book.cakephp.org/4/en/controllers/components/authentication.html
  */
 class BasicAuthenticate extends BaseAuthenticate
 {
@@ -104,7 +106,7 @@ class BasicAuthenticate extends BaseAuthenticate
      * @param \Cake\Http\ServerRequest $request Request object.
      * @return string[] Headers for logging in.
      */
-    public function loginHeaders(ServerRequest $request)
+    public function loginHeaders(ServerRequest $request): array
     {
         $realm = $this->getConfig('realm') ?: $request->getEnv('SERVER_NAME');
 

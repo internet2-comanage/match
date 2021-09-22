@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -41,7 +43,7 @@ trait IdGeneratorTrait
      *
      * @return void
      */
-    protected function _clearIds()
+    protected function _clearIds(): void
     {
         $this->_idSuffixes = [];
     }
@@ -55,7 +57,7 @@ trait IdGeneratorTrait
      * @param string $val The ID attribute value.
      * @return string Generated id.
      */
-    protected function _id($name, $val)
+    protected function _id(string $name, string $val): string
     {
         $name = $this->_domId($name);
         $suffix = $this->_idSuffix($val);
@@ -71,12 +73,12 @@ trait IdGeneratorTrait
      * @param string $val The ID attribute value.
      * @return string Generated id suffix.
      */
-    protected function _idSuffix($val)
+    protected function _idSuffix(string $val): string
     {
         $idSuffix = mb_strtolower(str_replace(['/', '@', '<', '>', ' ', '"', '\''], '-', $val));
         $count = 1;
         $check = $idSuffix;
-        while (in_array($check, $this->_idSuffixes)) {
+        while (in_array($check, $this->_idSuffixes, true)) {
             $check = $idSuffix . $count++;
         }
         $this->_idSuffixes[] = $check;
@@ -90,7 +92,7 @@ trait IdGeneratorTrait
      * @param string $value The value to convert into an ID.
      * @return string The generated id.
      */
-    protected function _domId($value)
+    protected function _domId(string $value): string
     {
         $domId = mb_strtolower(Text::slug($value, '-'));
         if ($this->_idPrefix) {

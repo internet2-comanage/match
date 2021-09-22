@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -31,7 +33,7 @@ class SimplePaginator extends Paginator
      * @param array $data Pagination data.
      * @return int|null
      */
-    protected function getCount(QueryInterface $query, array $data)
+    protected function getCount(QueryInterface $query, array $data): ?int
     {
         return null;
     }

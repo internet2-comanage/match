@@ -30,6 +30,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use Cake\Routing\Router;
+use Cake\Event\EventInterface;
 
 class ApiUsersController extends StandardController {
   public $pagination = [
@@ -42,10 +43,10 @@ class ApiUsersController extends StandardController {
    * Callback run prior to the view rendering.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
 
-  public function beforeRender(\Cake\Event\Event $event) {
+  public function beforeRender(EventInterface $event) {
     parent::beforeRender($event);
     
     // Populate a pointer to the REST API for configuration purposes

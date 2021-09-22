@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -13,7 +15,7 @@
  */
 namespace Cake\TestSuite;
 
-use Cake\Console\Command;
+use Cake\Command\Command;
 use Cake\Console\CommandRunner;
 use Cake\Console\ConsoleIo;
 use Cake\Console\Exception\StopException;
@@ -27,6 +29,7 @@ use Cake\TestSuite\Constraint\Console\ExitCode;
 use Cake\TestSuite\Stub\ConsoleInput;
 use Cake\TestSuite\Stub\ConsoleOutput;
 use Cake\TestSuite\Stub\MissingConsoleInputException;
+use RuntimeException;
 
 /**
  * A test case class intended to make integration tests of cake console commands
@@ -42,6 +45,21 @@ trait ConsoleIntegrationTestTrait
     protected $_useCommandRunner = false;
 
     /**
+     * The customized application class name.
+     *
+     * @var string|null
+     * @psalm-var class-string<\Cake\Core\ConsoleApplicationInterface>|null
+     */
+    protected $_appClass;
+
+    /**
+     * The customized application constructor arguments.
+     *
+     * @var array|null
+     */
+    protected $_appArgs;
+
+    /**
      * Last exit code
      *
      * @var int|null
@@ -51,21 +69,21 @@ trait ConsoleIntegrationTestTrait
     /**
      * Console output stub
      *
-     * @var \Cake\TestSuite\Stub\ConsoleOutput|\PHPUnit_Framework_MockObject_MockObject|null
+     * @var \Cake\TestSuite\Stub\ConsoleOutput
      */
     protected $_out;
 
     /**
      * Console error output stub
      *
-     * @var \Cake\TestSuite\Stub\ConsoleOutput|\PHPUnit_Framework_MockObject_MockObject|null
+     * @var \Cake\TestSuite\Stub\ConsoleOutput
      */
     protected $_err;
 
     /**
      * Console input mock
      *
-     * @var \Cake\Console\ConsoleInput|\PHPUnit_Framework_MockObject_MockObject|null
+     * @var \Cake\Console\ConsoleInput
      */
     protected $_in;
 
@@ -74,15 +92,25 @@ trait ConsoleIntegrationTestTrait
      *
      * @param string $command Command to run
      * @param array $input Input values to pass to an interactive shell
+     * @throws \Cake\TestSuite\Stub\MissingConsoleInputException
+     * @throws \RuntimeException
      * @return void
      */
-    public function exec($command, array $input = [])
+    public function exec(string $command, array $input = []): void
     {
         $runner = $this->makeRunner();
 
-        $this->_out = new ConsoleOutput();
-        $this->_err = new ConsoleOutput();
-        $this->_in = new ConsoleInput($input);
+        if ($this->_out === null) {
+            $this->_out = new ConsoleOutput();
+        }
+        if ($this->_err === null) {
+            $this->_err = new ConsoleOutput();
+        }
+        if ($this->_in === null) {
+            $this->_in = new ConsoleInput($input);
+        } elseif ($input) {
+            throw new RuntimeException('You can use `$input` only if `$_in` property is null and will be reset.');
+        }
 
         $args = $this->commandStringToArgs("cake $command");
         $io = new ConsoleIo($this->_out, $this->_err, $this->_in);
@@ -105,14 +133,17 @@ trait ConsoleIntegrationTestTrait
      *
      * @after
      * @return void
+     * @psalm-suppress PossiblyNullPropertyAssignmentValue
      */
-    public function cleanupConsoleTrait()
+    public function cleanupConsoleTrait(): void
     {
         $this->_exitCode = null;
         $this->_out = null;
         $this->_err = null;
         $this->_in = null;
         $this->_useCommandRunner = false;
+        $this->_appClass = null;
+        $this->_appArgs = null;
     }
 
     /**
@@ -121,9 +152,23 @@ trait ConsoleIntegrationTestTrait
      *
      * @return void
      */
-    public function useCommandRunner()
+    public function useCommandRunner(): void
     {
         $this->_useCommandRunner = true;
+    }
+
+    /**
+     * Configure the application class to use in console integration tests.
+     *
+     * @param string $class The application class name.
+     * @param array|null $constructorArgs The constructor arguments for your application class.
+     * @return void
+     * @psalm-param class-string<\Cake\Core\ConsoleApplicationInterface> $class
+     */
+    public function configApplication(string $class, ?array $constructorArgs): void
+    {
+        $this->_appClass = $class;
+        $this->_appArgs = $constructorArgs;
     }
 
     /**
@@ -133,7 +178,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertExitCode($expected, $message = '')
+    public function assertExitCode(int $expected, string $message = ''): void
     {
         $this->assertThat($expected, new ExitCode($this->_exitCode), $message);
     }
@@ -166,7 +211,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message The message to output when the assertion fails.
      * @return void
      */
-    public function assertOutputEmpty($message = '')
+    public function assertOutputEmpty(string $message = ''): void
     {
         $this->assertThat(null, new ContentsEmpty($this->_out->messages(), 'output'), $message);
     }
@@ -178,7 +223,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertOutputContains($expected, $message = '')
+    public function assertOutputContains(string $expected, string $message = ''): void
     {
         $this->assertThat($expected, new ContentsContain($this->_out->messages(), 'output'), $message);
     }
@@ -190,7 +235,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertOutputNotContains($expected, $message = '')
+    public function assertOutputNotContains(string $expected, string $message = ''): void
     {
         $this->assertThat($expected, new ContentsNotContain($this->_out->messages(), 'output'), $message);
     }
@@ -202,7 +247,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertOutputRegExp($pattern, $message = '')
+    public function assertOutputRegExp(string $pattern, string $message = ''): void
     {
         $this->assertThat($pattern, new ContentsRegExp($this->_out->messages(), 'output'), $message);
     }
@@ -214,7 +259,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message.
      * @return void
      */
-    protected function assertOutputContainsRow(array $row, $message = '')
+    protected function assertOutputContainsRow(array $row, string $message = ''): void
     {
         $this->assertThat($row, new ContentsContainRow($this->_out->messages(), 'output'), $message);
     }
@@ -226,7 +271,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertErrorContains($expected, $message = '')
+    public function assertErrorContains(string $expected, string $message = ''): void
     {
         $this->assertThat($expected, new ContentsContain($this->_err->messages(), 'error output'), $message);
     }
@@ -238,7 +283,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message Failure message
      * @return void
      */
-    public function assertErrorRegExp($pattern, $message = '')
+    public function assertErrorRegExp(string $pattern, string $message = ''): void
     {
         $this->assertThat($pattern, new ContentsRegExp($this->_err->messages(), 'error output'), $message);
     }
@@ -249,7 +294,7 @@ trait ConsoleIntegrationTestTrait
      * @param string $message The message to output when the assertion fails.
      * @return void
      */
-    public function assertErrorEmpty($message = '')
+    public function assertErrorEmpty(string $message = ''): void
     {
         $this->assertThat(null, new ContentsEmpty($this->_err->messages(), 'error output'), $message);
     }
@@ -257,14 +302,20 @@ trait ConsoleIntegrationTestTrait
     /**
      * Builds the appropriate command dispatcher
      *
-     * @return CommandRunner|LegacyCommandRunner
+     * @return \Cake\Console\CommandRunner|\Cake\TestSuite\LegacyCommandRunner
      */
     protected function makeRunner()
     {
         if ($this->_useCommandRunner) {
-            $applicationClassName = Configure::read('App.namespace') . '\Application';
+            if ($this->_appClass) {
+                $appClass = $this->_appClass;
+            } else {
+                /** @psalm-var class-string<\Cake\Core\ConsoleApplicationInterface> */
+                $appClass = Configure::read('App.namespace') . '\Application';
+            }
+            $appArgs = $this->_appArgs ?: [CONFIG];
 
-            return new CommandRunner(new $applicationClassName(CONFIG));
+            return new CommandRunner(new $appClass(...$appArgs));
         }
 
         return new LegacyCommandRunner();
@@ -274,9 +325,9 @@ trait ConsoleIntegrationTestTrait
      * Creates an $argv array from a command string
      *
      * @param string $command Command string
-     * @return array
+     * @return string[]
      */
-    protected function commandStringToArgs($command)
+    protected function commandStringToArgs(string $command): array
     {
         $charCount = strlen($command);
         $argv = [];

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -14,6 +16,7 @@
  */
 namespace Cake\Datasource;
 
+use Cake\Core\Exception\Exception;
 use Cake\Core\InstanceConfigTrait;
 use Cake\Datasource\Exception\PageOutOfBoundsException;
 
@@ -152,18 +155,22 @@ class Paginator implements PaginatorInterface
      * /dashboard?articles[page]=1&tags[page]=2
      * ```
      *
-     * @param \Cake\Datasource\RepositoryInterface|\Cake\Datasource\QueryInterface $object The table or query to paginate.
+     * @param \Cake\Datasource\RepositoryInterface|\Cake\Datasource\QueryInterface $object The repository or query
+     *   to paginate.
      * @param array $params Request params
      * @param array $settings The settings/configuration used for pagination.
      * @return \Cake\Datasource\ResultSetInterface Query results
      * @throws \Cake\Datasource\Exception\PageOutOfBoundsException
      */
-    public function paginate($object, array $params = [], array $settings = [])
+    public function paginate(object $object, array $params = [], array $settings = []): ResultSetInterface
     {
         $query = null;
         if ($object instanceof QueryInterface) {
             $query = $object;
             $object = $query->getRepository();
+            if ($object === null) {
+                throw new Exception('No repository set for query.');
+            }
         }
 
         $data = $this->extractData($object, $params, $settings);
@@ -195,7 +202,7 @@ class Paginator implements PaginatorInterface
      * @param array $data Pagination data.
      * @return \Cake\Datasource\QueryInterface
      */
-    protected function getQuery(RepositoryInterface $object, QueryInterface $query = null, array $data)
+    protected function getQuery(RepositoryInterface $object, ?QueryInterface $query = null, array $data): QueryInterface
     {
         if ($query === null) {
             $query = $object->find($data['finder'], $data['options']);
@@ -213,7 +220,7 @@ class Paginator implements PaginatorInterface
      * @param array $data Pagination data.
      * @return int|null
      */
-    protected function getCount(QueryInterface $query, array $data)
+    protected function getCount(QueryInterface $query, array $data): ?int
     {
         return $query->count();
     }
@@ -226,7 +233,7 @@ class Paginator implements PaginatorInterface
      * @param array $settings The settings/configuration used for pagination.
      * @return array Array with keys 'defaults', 'options' and 'finder'
      */
-    protected function extractData(RepositoryInterface $object, array $params, array $settings)
+    protected function extractData(RepositoryInterface $object, array $params, array $settings): array
     {
         $alias = $object->getAlias();
         $defaults = $this->getDefaults($alias, $settings);
@@ -236,7 +243,7 @@ class Paginator implements PaginatorInterface
 
         $options += ['page' => 1, 'scope' => null];
         $options['page'] = (int)$options['page'] < 1 ? 1 : (int)$options['page'];
-        list($finder, $options) = $this->_extractFinder($options);
+        [$finder, $options] = $this->_extractFinder($options);
 
         return compact('defaults', 'options', 'finder');
     }
@@ -248,7 +255,7 @@ class Paginator implements PaginatorInterface
      *   'count', 'defaults', 'finder', 'numResults'.
      * @return array Paging params.
      */
-    protected function buildParams(array $data)
+    protected function buildParams(array $data): array
     {
         $limit = $data['options']['limit'];
 
@@ -281,7 +288,7 @@ class Paginator implements PaginatorInterface
      * @param array $data Paginator data.
      * @return array Updated params.
      */
-    protected function addPageCountParams(array $params, array $data)
+    protected function addPageCountParams(array $params, array $data): array
     {
         $page = $params['page'];
         $pageCount = 0;
@@ -306,7 +313,7 @@ class Paginator implements PaginatorInterface
      * @param array $data Paginator data.
      * @return array Updated params.
      */
-    protected function addStartEndParams(array $params, array $data)
+    protected function addStartEndParams(array $params, array $data): array
     {
         $start = $end = 0;
 
@@ -328,13 +335,13 @@ class Paginator implements PaginatorInterface
      * @param array $data Paging data.
      * @return array Updated params.
      */
-    protected function addPrevNextParams(array $params, array $data)
+    protected function addPrevNextParams(array $params, array $data): array
     {
         $params['prevPage'] = $params['page'] > 1;
         if ($params['count'] === null) {
             $params['nextPage'] = true;
         } else {
-            $params['nextPage'] = $params['count'] > ($params['page'] * $params['perPage']);
+            $params['nextPage'] = $params['count'] > $params['page'] * $params['perPage'];
         }
 
         return $params;
@@ -347,7 +354,7 @@ class Paginator implements PaginatorInterface
      * @param array $data Paging data.
      * @return array Updated params.
      */
-    protected function addSortingParams(array $params, array $data)
+    protected function addSortingParams(array $params, array $data): array
     {
         $defaults = $data['defaults'];
         $order = (array)$data['options']['order'];
@@ -376,7 +383,7 @@ class Paginator implements PaginatorInterface
      * @return array An array containing in the first position the finder name
      *   and in the second the options to be passed to it.
      */
-    protected function _extractFinder($options)
+    protected function _extractFinder(array $options): array
     {
         $type = !empty($options['finder']) ? $options['finder'] : 'all';
         unset($options['finder'], $options['maxLimit']);
@@ -394,7 +401,7 @@ class Paginator implements PaginatorInterface
      *
      * @return array
      */
-    public function getPagingParams()
+    public function getPagingParams(): array
     {
         return $this->_pagingParams;
     }
@@ -415,7 +422,7 @@ class Paginator implements PaginatorInterface
      * @param array $settings The settings to merge with the request data.
      * @return array Array of merged options.
      */
-    public function mergeOptions($params, $settings)
+    public function mergeOptions(array $params, array $settings): array
     {
         if (!empty($settings['scope'])) {
             $scope = $settings['scope'];
@@ -435,15 +442,15 @@ class Paginator implements PaginatorInterface
      * @return array An array of pagination settings for a model,
      *   or the general settings.
      */
-    public function getDefaults($alias, $settings)
+    public function getDefaults(string $alias, array $settings): array
     {
         if (isset($settings[$alias])) {
             $settings = $settings[$alias];
         }
 
         $defaults = $this->getConfig();
-        $maxLimit = isset($settings['maxLimit']) ? $settings['maxLimit'] : $defaults['maxLimit'];
-        $limit = isset($settings['limit']) ? $settings['limit'] : $defaults['limit'];
+        $maxLimit = $settings['maxLimit'] ?? $defaults['maxLimit'];
+        $limit = $settings['limit'] ?? $defaults['limit'];
 
         if ($limit > $maxLimit) {
             $limit = $maxLimit;
@@ -481,18 +488,18 @@ class Paginator implements PaginatorInterface
      * @return array An array of options with sort + direction removed and
      *   replaced with order if possible.
      */
-    public function validateSort(RepositoryInterface $object, array $options)
+    public function validateSort(RepositoryInterface $object, array $options): array
     {
         if (isset($options['sort'])) {
             $direction = null;
             if (isset($options['direction'])) {
                 $direction = strtolower($options['direction']);
             }
-            if (!in_array($direction, ['asc', 'desc'])) {
+            if (!in_array($direction, ['asc', 'desc'], true)) {
                 $direction = 'asc';
             }
 
-            $order = (isset($options['order']) && is_array($options['order'])) ? $options['order'] : [];
+            $order = isset($options['order']) && is_array($options['order']) ? $options['order'] : [];
             if ($order && $options['sort'] && strpos($options['sort'], '.') === false) {
                 $order = $this->_removeAliases($order, $object->getAlias());
             }
@@ -542,7 +549,7 @@ class Paginator implements PaginatorInterface
      * @param string $model Current model alias
      * @return array $fields Unaliased fields where applicable
      */
-    protected function _removeAliases($fields, $model)
+    protected function _removeAliases(array $fields, string $model): array
     {
         $result = [];
         foreach ($fields as $field => $sort) {
@@ -551,7 +558,7 @@ class Paginator implements PaginatorInterface
                 continue;
             }
 
-            list ($alias, $currentField) = explode('.', $field);
+            [$alias, $currentField] = explode('.', $field);
 
             if ($alias === $model) {
                 $result[$currentField] = $sort;
@@ -572,7 +579,7 @@ class Paginator implements PaginatorInterface
      * @param bool $whitelisted Whether or not the field was whitelisted.
      * @return array Final order array.
      */
-    protected function _prefix(RepositoryInterface $object, $order, $whitelisted = false)
+    protected function _prefix(RepositoryInterface $object, array $order, bool $whitelisted = false): array
     {
         $tableAlias = $object->getAlias();
         $tableOrder = [];
@@ -585,7 +592,7 @@ class Paginator implements PaginatorInterface
             $alias = $tableAlias;
 
             if (strpos($key, '.') !== false) {
-                list($alias, $field) = explode('.', $key);
+                [$alias, $field] = explode('.', $key);
             }
             $correctAlias = ($tableAlias === $alias);
 
@@ -611,7 +618,7 @@ class Paginator implements PaginatorInterface
      * @param array $options An array of options with a limit key to be checked.
      * @return array An array of options for pagination.
      */
-    public function checkLimit(array $options)
+    public function checkLimit(array $options): array
     {
         $options['limit'] = (int)$options['limit'];
         if (empty($options['limit']) || $options['limit'] < 1) {

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -19,6 +21,7 @@ use Cake\Event\EventListenerInterface;
 use Cake\Http\Response;
 use Cake\Http\ServerRequest;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\Query;
 
 /**
  * Base Authentication class with common methods and properties.
@@ -40,8 +43,6 @@ abstract class BaseAuthenticate implements EventListenerInterface
      * - `passwordHasher` Password hasher class. Can be a string specifying class name
      *    or an array containing `className` key, any other keys will be passed as
      *    config to the class. Defaults to 'Default'.
-     * - Options `scope` and `contain` have been deprecated since 3.1. Use custom
-     *   finder instead to modify the query to fetch user record.
      *
      * @var array
      */
@@ -51,9 +52,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
             'password' => 'password',
         ],
         'userModel' => 'Users',
-        'scope' => [],
         'finder' => 'all',
-        'contain' => null,
         'passwordHasher' => 'Default',
     ];
 
@@ -89,13 +88,6 @@ abstract class BaseAuthenticate implements EventListenerInterface
     {
         $this->_registry = $registry;
         $this->setConfig($config);
-
-        if ($this->getConfig('scope') || $this->getConfig('contain')) {
-            deprecationWarning(
-                'The `scope` and `contain` options for Authentication are deprecated. ' .
-                'Use the `finder` option instead to define additional conditions.'
-            );
-        }
     }
 
     /**
@@ -109,7 +101,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
      *   and result of find is returned.
      * @return array|false Either false on failure, or an array of user data.
      */
-    protected function _findUser($username, $password = null)
+    protected function _findUser(string $username, ?string $password = null)
     {
         $result = $this->_query($username)->first();
 
@@ -146,7 +138,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
             }
 
             $this->_needsPasswordRehash = $hasher->needsRehash($hashedPassword);
-            $result->unsetProperty($passwordField);
+            $result->unset($passwordField);
         }
         $hidden = $result->getHidden();
         if ($password === null && in_array($passwordField, $hidden, true)) {
@@ -164,7 +156,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
      * @param string $username The username/identifier.
      * @return \Cake\ORM\Query
      */
-    protected function _query($username)
+    protected function _query(string $username): Query
     {
         $config = $this->_config;
         $table = $this->getTableLocator()->get($config['userModel']);
@@ -172,13 +164,6 @@ abstract class BaseAuthenticate implements EventListenerInterface
         $options = [
             'conditions' => [$table->aliasField($config['fields']['username']) => $username],
         ];
-
-        if (!empty($config['scope'])) {
-            $options['conditions'] = array_merge($options['conditions'], $config['scope']);
-        }
-        if (!empty($config['contain'])) {
-            $options['contain'] = $config['contain'];
-        }
 
         $finder = $config['finder'];
         if (is_array($finder)) {
@@ -200,7 +185,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
      * @throws \RuntimeException If password hasher class not found or
      *   it does not extend AbstractPasswordHasher
      */
-    public function passwordHasher()
+    public function passwordHasher(): AbstractPasswordHasher
     {
         if ($this->_passwordHasher !== null) {
             return $this->_passwordHasher;
@@ -217,7 +202,7 @@ abstract class BaseAuthenticate implements EventListenerInterface
      *
      * @return bool
      */
-    public function needsPasswordRehash()
+    public function needsPasswordRehash(): bool
     {
         return $this->_needsPasswordRehash;
     }
@@ -266,16 +251,16 @@ abstract class BaseAuthenticate implements EventListenerInterface
      *
      * - `Auth.afterIdentify` - Fired after a user has been identified using one of
      *   configured authenticate class. The callback function should have signature
-     *   like `afterIdentify(Event $event, array $user)` when `$user` is the
+     *   like `afterIdentify(EventInterface $event, array $user)` when `$user` is the
      *   identified user record.
      *
      * - `Auth.logout` - Fired when AuthComponent::logout() is called. The callback
-     *   function should have signature like `logout(Event $event, array $user)`
+     *   function should have signature like `logout(EventInterface $event, array $user)`
      *   where `$user` is the user about to be logged out.
      *
      * @return array List of events this class listens to. Defaults to `[]`.
      */
-    public function implementedEvents()
+    public function implementedEvents(): array
     {
         return [];
     }

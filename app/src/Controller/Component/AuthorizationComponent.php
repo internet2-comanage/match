@@ -43,7 +43,7 @@ class AuthorizationComponent extends Component {
    * @since  COmanage Match v1.0.0
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     parent::initialize($config);
     
     $this->Permissions = TableRegistry::get('Permissions');

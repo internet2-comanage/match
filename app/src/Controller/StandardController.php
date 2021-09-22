@@ -64,7 +64,7 @@ class StandardController extends AppController {
     } else {
       // Create an empty entity for FormHelper
       
-      $this->set('vv_obj', $this->$modelsName->newEntity());
+      $this->set('vv_obj', $this->$modelsName->newEmptyEntity());
     }
     
     // PrimaryLinkTrait
@@ -358,7 +358,7 @@ class StandardController extends AppController {
             $query = $table->whereFilter($query, $attribute, $this->request->getQuery($attribute));
           }
         }
-        
+
         $this->set('vv_searchable_attributes', $searchableAttributes);
       }
     }

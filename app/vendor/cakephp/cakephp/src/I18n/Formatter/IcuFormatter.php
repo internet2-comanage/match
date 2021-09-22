@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,7 +17,6 @@
 namespace Cake\I18n\Formatter;
 
 use Aura\Intl\Exception\CannotFormat;
-use Aura\Intl\Exception\CannotInstantiateFormatter;
 use Aura\Intl\FormatterInterface;
 use MessageFormatter;
 
@@ -29,13 +30,32 @@ class IcuFormatter implements FormatterInterface
      * message. Variables are interpolated using the MessageFormatter class.
      *
      * @param string $locale The locale in which the message is presented.
-     * @param string|array $message The message to be translated
+     * @param string $message The message to be translated
      * @param array $vars The list of values to interpolate in the message
      * @return string The formatted message
      * @throws \Aura\Intl\Exception\CannotFormat
      * @throws \Aura\Intl\Exception\CannotInstantiateFormatter
      */
-    public function format($locale, $message, array $vars)
+    public function format($locale, $message, array $vars): string
+    {
+        unset($vars['_singular'], $vars['_count']);
+
+        return $this->_formatMessage($locale, $message, $vars);
+    }
+
+    /**
+     * Does the actual formatting using the MessageFormatter class
+     *
+     * @param string $locale The locale in which the message is presented.
+     * @param string $message The message to be translated
+     * @param array $vars The list of values to interpolate in the message
+     * @return string The formatted message
+     * @throws \Aura\Intl\Exception\CannotInstantiateFormatter if any error occurred
+     * while parsing the message
+     * @throws \Aura\Intl\Exception\CannotFormat If any error related to the passed
+     * variables is found
+     */
+    protected function _formatMessage(string $locale, string $message, array $vars): string
     {
         if ($message === '') {
             return $message;
@@ -48,10 +68,6 @@ class IcuFormatter implements FormatterInterface
             // The user might be interested in what went wrong, so replay the
             // previous action using the object oriented style to figure out
             $formatter = new MessageFormatter($locale, $message);
-            if (!$formatter) {
-                throw new CannotInstantiateFormatter(intl_get_error_message(), intl_get_error_code());
-            }
-
             $formatter->format($vars);
             throw new CannotFormat($formatter->getErrorMessage(), $formatter->getErrorCode());
         }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -18,6 +20,7 @@ use Cake\Database\Exception as DatabaseException;
 use Cake\Database\ExpressionInterface;
 use Cake\Database\Type\ExpressionTypeCasterTrait;
 use Cake\Database\ValueBinder;
+use Closure;
 
 /**
  * A Comparison is a type of query expression that represents an operation
@@ -39,7 +42,7 @@ class Comparison implements ExpressionInterface, FieldInterface
     /**
      * The type to be used for casting the value to a database representation
      *
-     * @var string|array
+     * @var string|null
      */
     protected $_type;
 
@@ -48,7 +51,7 @@ class Comparison implements ExpressionInterface, FieldInterface
      *
      * @var string
      */
-    protected $_operator;
+    protected $_operator = '=';
 
     /**
      * Whether or not the value in this expression is a traversable
@@ -73,12 +76,9 @@ class Comparison implements ExpressionInterface, FieldInterface
      * @param string|null $type the type name used to cast the value
      * @param string $operator the operator used for comparing field and value
      */
-    public function __construct($field, $value, $type, $operator)
+    public function __construct($field, $value, ?string $type = null, string $operator = '=')
     {
-        if (is_string($type)) {
-            $this->_type = $type;
-        }
-
+        $this->_type = $type;
         $this->setField($field);
         $this->setValue($value);
         $this->_operator = $operator;
@@ -90,17 +90,13 @@ class Comparison implements ExpressionInterface, FieldInterface
      * @param mixed $value The value to compare
      * @return void
      */
-    public function setValue($value)
+    public function setValue($value): void
     {
-        $hasType = isset($this->_type) && is_string($this->_type);
-        $isMultiple = $hasType && strpos($this->_type, '[]') !== false;
+        $value = $this->_castToExpression($value, $this->_type);
 
-        if ($hasType) {
-            $value = $this->_castToExpression($value, $this->_type);
-        }
-
+        $isMultiple = $this->_type && strpos($this->_type, '[]') !== false;
         if ($isMultiple) {
-            list($value, $this->_valueExpressions) = $this->_collectExpressions($value);
+            [$value, $this->_valueExpressions] = $this->_collectExpressions($value);
         }
 
         $this->_isMultiple = $isMultiple;
@@ -123,7 +119,7 @@ class Comparison implements ExpressionInterface, FieldInterface
      * @param string $operator The operator to be used for the comparison.
      * @return void
      */
-    public function setOperator($operator)
+    public function setOperator(string $operator): void
     {
         $this->_operator = $operator;
     }
@@ -133,7 +129,7 @@ class Comparison implements ExpressionInterface, FieldInterface
      *
      * @return string
      */
-    public function getOperator()
+    public function getOperator(): string
     {
         return $this->_operator;
     }
@@ -144,8 +140,9 @@ class Comparison implements ExpressionInterface, FieldInterface
      * @param \Cake\Database\ValueBinder $generator Placeholder generator object
      * @return string
      */
-    public function sql(ValueBinder $generator)
+    public function sql(ValueBinder $generator): string
     {
+        /** @var string|\Cake\Database\ExpressionInterface $field */
         $field = $this->_field;
 
         if ($field instanceof ExpressionInterface) {
@@ -156,16 +153,16 @@ class Comparison implements ExpressionInterface, FieldInterface
             $template = '%s %s (%s)';
             $value = $this->_value->sql($generator);
         } else {
-            list($template, $value) = $this->_stringExpression($generator);
+            [$template, $value] = $this->_stringExpression($generator);
         }
 
         return sprintf($template, $field, $this->_operator, $value);
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function traverse(callable $visitor)
+    public function traverse(Closure $visitor)
     {
         if ($this->_field instanceof ExpressionInterface) {
             $visitor($this->_field);
@@ -181,6 +178,8 @@ class Comparison implements ExpressionInterface, FieldInterface
             $visitor($v);
             $v->traverse($visitor);
         }
+
+        return $this;
     }
 
     /**
@@ -206,7 +205,7 @@ class Comparison implements ExpressionInterface, FieldInterface
      * @param \Cake\Database\ValueBinder $generator The value binder to use.
      * @return array First position containing the template and the second a placeholder
      */
-    protected function _stringExpression($generator)
+    protected function _stringExpression(ValueBinder $generator): array
     {
         $template = '%s ';
 
@@ -216,13 +215,17 @@ class Comparison implements ExpressionInterface, FieldInterface
 
         if ($this->_isMultiple) {
             $template .= '%s (%s)';
-            $type = str_replace('[]', '', $this->_type);
+            $type = $this->_type;
+            if ($type !== null) {
+                $type = str_replace('[]', '', $type);
+            }
             $value = $this->_flattenValue($this->_value, $generator, $type);
 
             // To avoid SQL errors when comparing a field to a list of empty values,
             // better just throw an exception here
             if ($value === '') {
                 $field = $this->_field instanceof ExpressionInterface ? $this->_field->sql($generator) : $this->_field;
+                /** @psalm-suppress PossiblyInvalidCast */
                 throw new DatabaseException(
                     "Impossible to generate condition with empty list of values for field ($field)"
                 );
@@ -240,10 +243,10 @@ class Comparison implements ExpressionInterface, FieldInterface
      *
      * @param mixed $value The value to bind
      * @param \Cake\Database\ValueBinder $generator The value binder to use
-     * @param string $type The type of $value
+     * @param string|null $type The type of $value
      * @return string generated placeholder
      */
-    protected function _bindValue($value, $generator, $type)
+    protected function _bindValue($value, ValueBinder $generator, ?string $type = null): string
     {
         $placeholder = $generator->placeholder('c');
         $generator->bind($placeholder, $value, $type);
@@ -255,17 +258,19 @@ class Comparison implements ExpressionInterface, FieldInterface
      * Converts a traversable value into a set of placeholders generated by
      * $generator and separated by `,`
      *
-     * @param array|\Traversable $value the value to flatten
+     * @param iterable $value the value to flatten
      * @param \Cake\Database\ValueBinder $generator The value binder to use
-     * @param string|array|null $type the type to cast values to
+     * @param string|null $type the type to cast values to
      * @return string
      */
-    protected function _flattenValue($value, $generator, $type = 'string')
+    protected function _flattenValue(iterable $value, ValueBinder $generator, ?string $type = null): string
     {
         $parts = [];
-        foreach ($this->_valueExpressions as $k => $v) {
-            $parts[$k] = $v->sql($generator);
-            unset($value[$k]);
+        if (is_array($value)) {
+            foreach ($this->_valueExpressions as $k => $v) {
+                $parts[$k] = $v->sql($generator);
+                unset($value[$k]);
+            }
         }
 
         if (!empty($value)) {
@@ -280,10 +285,10 @@ class Comparison implements ExpressionInterface, FieldInterface
      * and all ExpressionInterface objects that could be found in the second
      * position.
      *
-     * @param array|\Traversable $values The rows to insert
+     * @param iterable|\Cake\Database\ExpressionInterface $values The rows to insert
      * @return array
      */
-    protected function _collectExpressions($values)
+    protected function _collectExpressions($values): array
     {
         if ($values instanceof ExpressionInterface) {
             return [$values, []];
@@ -293,6 +298,7 @@ class Comparison implements ExpressionInterface, FieldInterface
         $isArray = is_array($values);
 
         if ($isArray) {
+            /** @var array $result */
             $result = $values;
         }
 

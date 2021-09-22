@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -28,7 +30,6 @@ use Iterator;
  */
 class ToolbarHelper extends Helper
 {
-
     /**
      * helpers property
      *
@@ -65,8 +66,13 @@ class ToolbarHelper extends Helper
      * the path.
      * @return string
      */
-    public function makeNeatArray($values, $openDepth = 0, $currentDepth = 0, $doubleEncode = false, \SplObjectStorage $currentAncestors = null)
-    {
+    public function makeNeatArray(
+        $values,
+        $openDepth = 0,
+        $currentDepth = 0,
+        $doubleEncode = false,
+        ?\SplObjectStorage $currentAncestors = null
+    ) {
         if ($currentAncestors === null) {
             $ancestors = new \SplObjectStorage();
         } elseif (is_object($values)) {
@@ -122,9 +128,7 @@ class ToolbarHelper extends Helper
                 $value = 'function';
             }
 
-            $isObject = is_object($value);
-            if ($isObject && $ancestors->contains($value)) {
-                $isObject = false;
+            if (is_object($value) && $ancestors->contains($value)) {
                 $value = ' - recursion';
             }
 
@@ -133,7 +137,7 @@ class ToolbarHelper extends Helper
                 $value instanceof ArrayAccess ||
                 $value instanceof Iterator ||
                 is_array($value) ||
-                $isObject
+                is_object($value)
                 ) && !empty($value)
             ) {
                 $out .= $this->makeNeatArray($value, $openDepth, $nextDepth, $doubleEncode, $ancestors);

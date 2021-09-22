@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -19,6 +21,8 @@ use Cake\Http\Response;
 use Cake\Utility\CookieCryptTrait;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Middlware for encrypting & decrypting cookies.
@@ -34,14 +38,14 @@ use Psr\Http\Message\ServerRequestInterface;
  * The encryption types and padding are compatible with those used by CookieComponent
  * for backwards compatibility.
  */
-class EncryptedCookieMiddleware
+class EncryptedCookieMiddleware implements MiddlewareInterface
 {
     use CookieCryptTrait;
 
     /**
      * The list of cookies to encrypt/decrypt
      *
-     * @var array
+     * @var string[]
      */
     protected $cookieNames;
 
@@ -62,12 +66,11 @@ class EncryptedCookieMiddleware
     /**
      * Constructor
      *
-     * @param array $cookieNames The list of cookie names that should have their values encrypted.
+     * @param string[] $cookieNames The list of cookie names that should have their values encrypted.
      * @param string $key The encryption key to use.
-     * @param string $cipherType The cipher type to use. Defaults to 'aes', but can also be 'rijndael' for
-     *   backwards compatibility.
+     * @param string $cipherType The cipher type to use. Defaults to 'aes'.
      */
-    public function __construct(array $cookieNames, $key, $cipherType = 'aes')
+    public function __construct(array $cookieNames, string $key, string $cipherType = 'aes')
     {
         $this->cookieNames = $cookieNames;
         $this->key = $key;
@@ -78,16 +81,16 @@ class EncryptedCookieMiddleware
      * Apply cookie encryption/decryption.
      *
      * @param \Psr\Http\Message\ServerRequestInterface $request The request.
-     * @param \Psr\Http\Message\ResponseInterface $response The response.
-     * @param callable $next The next middleware to call.
+     * @param \Psr\Http\Server\RequestHandlerInterface $handler The request handler.
      * @return \Psr\Http\Message\ResponseInterface A response.
      */
-    public function __invoke(ServerRequestInterface $request, ResponseInterface $response, $next)
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         if ($request->getCookieParams()) {
             $request = $this->decodeCookies($request);
         }
-        $response = $next($request, $response);
+
+        $response = $handler->handle($request);
         if ($response->hasHeader('Set-Cookie')) {
             $response = $this->encodeSetCookieHeader($response);
         }
@@ -105,7 +108,7 @@ class EncryptedCookieMiddleware
      *
      * @return string
      */
-    protected function _getCookieEncryptionKey()
+    protected function _getCookieEncryptionKey(): string
     {
         return $this->key;
     }
@@ -116,7 +119,7 @@ class EncryptedCookieMiddleware
      * @param \Psr\Http\Message\ServerRequestInterface $request The request to decode cookies from.
      * @return \Psr\Http\Message\ServerRequestInterface Updated request with decoded cookies.
      */
-    protected function decodeCookies(ServerRequestInterface $request)
+    protected function decodeCookies(ServerRequestInterface $request): ServerRequestInterface
     {
         $cookies = $request->getCookieParams();
         foreach ($this->cookieNames as $name) {
@@ -134,8 +137,9 @@ class EncryptedCookieMiddleware
      * @param \Cake\Http\Response $response The response to encode cookies in.
      * @return \Cake\Http\Response Updated response with encoded cookies.
      */
-    protected function encodeCookies(Response $response)
+    protected function encodeCookies(Response $response): Response
     {
+        /** @var \Cake\Http\Cookie\CookieInterface[] $cookies */
         $cookies = $response->getCookieCollection();
         foreach ($cookies as $cookie) {
             if (in_array($cookie->getName(), $this->cookieNames, true)) {
@@ -153,8 +157,9 @@ class EncryptedCookieMiddleware
      * @param \Psr\Http\Message\ResponseInterface $response The response to encode cookies in.
      * @return \Psr\Http\Message\ResponseInterface Updated response with encoded cookies.
      */
-    protected function encodeSetCookieHeader(ResponseInterface $response)
+    protected function encodeSetCookieHeader(ResponseInterface $response): ResponseInterface
     {
+        /** @var \Cake\Http\Cookie\CookieInterface[] $cookies */
         $cookies = CookieCollection::createFromHeader($response->getHeader('Set-Cookie'));
         $header = [];
         foreach ($cookies as $cookie) {

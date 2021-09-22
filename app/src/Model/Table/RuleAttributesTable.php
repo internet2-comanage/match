@@ -47,7 +47,7 @@ class RuleAttributesTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     $this->addBehavior('Timestamp');
     
     // Define associations
@@ -89,10 +89,10 @@ class RuleAttributesTable extends Table {
    * 
    * @since  COmanage Match v1.0.0
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     $validator->add(
       'rule_id',
       'content',

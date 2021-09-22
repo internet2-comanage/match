@@ -1,17 +1,9 @@
 <?php
 
-/*
- * This file is part of Composer.
- *
- * (c) Nils Adermann <naderman@naderman.de>
- *     Jordi Boggiano <j.boggiano@seld.be>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
- */
 
 namespace Composer\Util;
 
+use Composer\Package\Link;
 use Composer\Package\PackageInterface;
 
 class PackageSorter
@@ -21,15 +13,14 @@ class PackageSorter
      *
      * Packages of equal weight retain the original order
      *
-     * @param  PackageInterface[] $packages
-     * @return PackageInterface[] sorted array
+     * @param  array $packages
+     * @return array
      */
-    public static function sortPackages(array $packages)
-    {
+    public static function sortPackages(array $packages) {
         $usageList = array();
 
-        foreach ($packages as $package) {
-            foreach (array_merge($package->getRequires(), $package->getDevRequires()) as $link) {
+        foreach ($packages as $package) { /** @var PackageInterface $package */
+            foreach (array_merge($package->getRequires(), $package->getDevRequires()) as $link) { /** @var Link $link */
                 $target = $link->getTarget();
                 $usageList[$target][] = $package->getName();
             }
@@ -64,9 +55,9 @@ class PackageSorter
 
         $weightList = array();
 
-        foreach ($packages as $index => $package) {
-            $weight = $computeImportance($package->getName());
-            $weightList[$index] = $weight;
+        foreach ($packages as $name => $package) {
+            $weight = $computeImportance($name);
+            $weightList[$name] = $weight;
         }
 
         $stable_sort = function (&$array) {
@@ -93,10 +84,9 @@ class PackageSorter
 
         $sortedPackages = array();
 
-        foreach (array_keys($weightList) as $index) {
-            $sortedPackages[] = $packages[$index];
+        foreach (array_keys($weightList) as $name) {
+            $sortedPackages[] = $packages[$name];
         }
-
         return $sortedPackages;
     }
 }

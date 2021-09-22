@@ -16,21 +16,17 @@ namespace Composer\DependencyResolver;
  * Stores decisions on installing, removing or keeping packages
  *
  * @author Nils Adermann <naderman@naderman.de>
- * @implements \Iterator<array{0: int, 1: mixed}>
  */
 class Decisions implements \Iterator, \Countable
 {
     const DECISION_LITERAL = 0;
     const DECISION_REASON = 1;
 
-    /** @var Pool */
     protected $pool;
-    /** @var array<int, int> */
     protected $decisionMap;
-    /** @var array<array{0: int, 1: mixed}> */
     protected $decisionQueue = array();
 
-    public function __construct(Pool $pool)
+    public function __construct($pool)
     {
         $this->pool = $pool;
         $this->decisionMap = array();
@@ -112,17 +108,17 @@ class Decisions implements \Iterator, \Countable
 
     public function validOffset($queueOffset)
     {
-        return $queueOffset >= 0 && $queueOffset < \count($this->decisionQueue);
+        return $queueOffset >= 0 && $queueOffset < count($this->decisionQueue);
     }
 
     public function lastReason()
     {
-        return $this->decisionQueue[\count($this->decisionQueue) - 1][self::DECISION_REASON];
+        return $this->decisionQueue[count($this->decisionQueue) - 1][self::DECISION_REASON];
     }
 
     public function lastLiteral()
     {
-        return $this->decisionQueue[\count($this->decisionQueue) - 1][self::DECISION_LITERAL];
+        return $this->decisionQueue[count($this->decisionQueue) - 1][self::DECISION_LITERAL];
     }
 
     public function reset()
@@ -134,7 +130,7 @@ class Decisions implements \Iterator, \Countable
 
     public function resetToOffset($offset)
     {
-        while (\count($this->decisionQueue) > $offset + 1) {
+        while (count($this->decisionQueue) > $offset + 1) {
             $decision = array_pop($this->decisionQueue);
             $this->decisionMap[abs($decision[self::DECISION_LITERAL])] = 0;
         }
@@ -146,37 +142,31 @@ class Decisions implements \Iterator, \Countable
         array_pop($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function count()
     {
-        return \count($this->decisionQueue);
+        return count($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function rewind()
     {
         end($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function current()
     {
         return current($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function key()
     {
         return key($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function next()
     {
-        prev($this->decisionQueue);
+        return prev($this->decisionQueue);
     }
 
-    #[\ReturnTypeWillChange]
     public function valid()
     {
         return false !== current($this->decisionQueue);
@@ -184,7 +174,7 @@ class Decisions implements \Iterator, \Countable
 
     public function isEmpty()
     {
-        return \count($this->decisionQueue) === 0;
+        return count($this->decisionQueue) === 0;
     }
 
     protected function addDecision($literal, $level)
@@ -207,21 +197,15 @@ class Decisions implements \Iterator, \Countable
         }
     }
 
-    public function toString(Pool $pool = null)
+    public function __toString()
     {
         $decisionMap = $this->decisionMap;
         ksort($decisionMap);
         $str = '[';
         foreach ($decisionMap as $packageId => $level) {
-            $str .= (($pool) ? $pool->literalToPackage($packageId) : $packageId).':'.$level.',';
+            $str .= $packageId.':'.$level.',';
         }
         $str .= ']';
-
         return $str;
-    }
-
-    public function __toString()
-    {
-        return $this->toString();
     }
 }

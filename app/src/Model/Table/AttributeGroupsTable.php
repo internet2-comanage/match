@@ -43,7 +43,7 @@ class AttributeGroupsTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     $this->addBehavior('Timestamp');
     
     // Define associations
@@ -60,10 +60,10 @@ class AttributeGroupsTable extends Table {
    * Set validation rules.
    * 
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     $validator->add(
       'name',
       'length',

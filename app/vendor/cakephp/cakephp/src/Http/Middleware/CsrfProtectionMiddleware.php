@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -14,20 +16,24 @@
  */
 namespace Cake\Http\Middleware;
 
+use ArrayAccess;
 use Cake\Http\Cookie\Cookie;
+use Cake\Http\Cookie\CookieInterface;
 use Cake\Http\Exception\InvalidCsrfTokenException;
 use Cake\Http\Response;
-use Cake\Http\ServerRequest;
-use Cake\I18n\Time;
 use Cake\Utility\Hash;
 use Cake\Utility\Security;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Provides CSRF protection & validation.
  *
  * This middleware adds a CSRF token to a cookie. The cookie value is compared to
- * request data, or the X-CSRF-Token header on each PATCH, POST,
- * PUT, or DELETE request.
+ * token in request data, or the X-CSRF-Token header on each PATCH, POST,
+ * PUT, or DELETE request. This is known as "double submit cookie" technique.
  *
  * If the request data is missing or does not match the cookie data,
  * an InvalidCsrfTokenException will be raised.
@@ -35,38 +41,31 @@ use Cake\Utility\Security;
  * This middleware integrates with the FormHelper automatically and when
  * used together your forms will have CSRF tokens automatically added
  * when `$this->Form->create(...)` is used in a view.
+ *
+ * @see https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#double-submit-cookie
  */
-class CsrfProtectionMiddleware
+class CsrfProtectionMiddleware implements MiddlewareInterface
 {
     /**
-     * Default config for the CSRF handling.
+     * Config for the CSRF handling.
      *
      *  - `cookieName` The name of the cookie to send.
      *  - `expiry` A strotime compatible value of how long the CSRF token should last.
      *    Defaults to browser session.
      *  - `secure` Whether or not the cookie will be set with the Secure flag. Defaults to false.
      *  - `httpOnly` Whether or not the cookie will be set with the HttpOnly flag. Defaults to false.
-     * - `samesite` Value for "SameSite" attribute. Default to null.
      *  - `field` The form field to check. Changing this will also require configuring
      *    FormHelper.
      *
      * @var array
      */
-    protected $_defaultConfig = [
+    protected $_config = [
         'cookieName' => 'csrfToken',
         'expiry' => 0,
         'secure' => false,
         'httpOnly' => false,
-        'samesite' => null,
         'field' => '_csrfToken',
     ];
-
-    /**
-     * Configuration
-     *
-     * @var array
-     */
-    protected $_config = [];
 
     /**
      * Callback for deciding whether or not to skip the token check for particular request.
@@ -78,52 +77,65 @@ class CsrfProtectionMiddleware
     protected $whitelistCallback;
 
     /**
+     * @var int
+     */
+    public const TOKEN_VALUE_LENGTH = 16;
+
+    /**
      * Constructor
      *
-     * @param array $config Config options. See $_defaultConfig for valid keys.
+     * @param array $config Config options. See $_config for valid keys.
      */
     public function __construct(array $config = [])
     {
-        $this->_config = $config + $this->_defaultConfig;
+        $this->_config = $config + $this->_config;
     }
 
     /**
      * Checks and sets the CSRF token depending on the HTTP verb.
      *
-     * @param \Cake\Http\ServerRequest $request The request.
-     * @param \Cake\Http\Response $response The response.
-     * @param callable $next Callback to invoke the next middleware.
-     * @return \Cake\Http\Response A response
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request.
+     * @param \Psr\Http\Server\RequestHandlerInterface $handler The request handler.
+     * @return \Psr\Http\Message\ResponseInterface A response.
      */
-    public function __invoke(ServerRequest $request, Response $response, $next)
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $method = $request->getMethod();
+        $hasData = in_array($method, ['PUT', 'POST', 'DELETE', 'PATCH'], true)
+            || $request->getParsedBody();
+
         if (
-            $this->whitelistCallback !== null
+            $hasData
+            && $this->whitelistCallback !== null
             && call_user_func($this->whitelistCallback, $request) === true
         ) {
-            return $next($request, $response);
+            $request = $this->_unsetTokenField($request);
+
+            return $handler->handle($request);
         }
 
         $cookies = $request->getCookieParams();
         $cookieData = Hash::get($cookies, $this->_config['cookieName']);
 
         if (is_string($cookieData) && strlen($cookieData) > 0) {
-            $params = $request->getAttribute('params');
-            $params['_csrfToken'] = $cookieData;
-            $request = $request->withAttribute('params', $params);
+            $request = $request->withAttribute('csrfToken', $cookieData);
         }
 
-        $method = $request->getMethod();
         if ($method === 'GET' && $cookieData === null) {
-            $token = $this->_createToken();
-            $request = $this->_addTokenToRequest($token, $request);
-            $response = $this->_addTokenCookie($token, $request, $response);
+            $token = $this->createToken();
+            $request = $request->withAttribute('csrfToken', $token);
+            /** @var mixed $response */
+            $response = $handler->handle($request);
 
-            return $next($request, $response);
+            return $this->_addTokenCookie($token, $request, $response);
         }
-        $request = $this->_validateAndUnsetTokenField($request);
 
-        return $next($request, $response);
+        if ($hasData) {
+            $this->_validateToken($request);
+            $request = $this->_unsetTokenField($request);
+        }
+
+        return $handler->handle($request);
     }
 
     /**
@@ -143,20 +155,17 @@ class CsrfProtectionMiddleware
     }
 
     /**
-     * Checks if the request is POST, PUT, DELETE or PATCH and validates the CSRF token
+     * Remove CSRF protection token from request data.
      *
-     * @param \Cake\Http\ServerRequest $request The request object.
-     * @return \Cake\Http\ServerRequest
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request object.
+     * @return \Psr\Http\Message\ServerRequestInterface
      */
-    protected function _validateAndUnsetTokenField(ServerRequest $request)
+    protected function _unsetTokenField(ServerRequestInterface $request): ServerRequestInterface
     {
-        if (in_array($request->getMethod(), ['PUT', 'POST', 'DELETE', 'PATCH'], true) || $request->getData()) {
-            $this->_validateToken($request);
-            $body = $request->getParsedBody();
-            if (is_array($body)) {
-                unset($body[$this->_config['field']]);
-                $request = $request->withParsedBody($body);
-            }
+        $body = $request->getParsedBody();
+        if (is_array($body)) {
+            unset($body[$this->_config['field']]);
+            $request = $request->withParsedBody($body);
         }
 
         return $request;
@@ -166,73 +175,129 @@ class CsrfProtectionMiddleware
      * Create a new token to be used for CSRF protection
      *
      * @return string
+     * @deprecated 4.0.6 Use {@link createToken()} instead.
      */
-    protected function _createToken()
+    protected function _createToken(): string
     {
-        return hash('sha512', Security::randomBytes(16), false);
+        return $this->createToken();
     }
 
     /**
-     * Add a CSRF token to the request parameters.
+     * Create a new token to be used for CSRF protection
      *
-     * @param string $token The token to add.
-     * @param \Cake\Http\ServerRequest $request The request to augment
-     * @return \Cake\Http\ServerRequest Modified request
+     * @return string
      */
-    protected function _addTokenToRequest($token, ServerRequest $request)
+    public function createToken(): string
     {
-        $params = $request->getAttribute('params');
-        $params['_csrfToken'] = $token;
+        $value = Security::randomString(static::TOKEN_VALUE_LENGTH);
 
-        return $request->withAttribute('params', $params);
+        return $value . hash_hmac('sha1', $value, Security::getSalt());
+    }
+
+    /**
+     * Verify that CSRF token was originally generated by the receiving application.
+     *
+     * @param string $token The CSRF token.
+     * @return bool
+     */
+    protected function _verifyToken(string $token): bool
+    {
+        if (strlen($token) <= self::TOKEN_VALUE_LENGTH) {
+            return false;
+        }
+
+        $key = substr($token, 0, static::TOKEN_VALUE_LENGTH);
+        $hmac = substr($token, static::TOKEN_VALUE_LENGTH);
+
+        $expectedHmac = hash_hmac('sha1', $key, Security::getSalt());
+
+        return hash_equals($hmac, $expectedHmac);
     }
 
     /**
      * Add a CSRF token to the response cookies.
      *
      * @param string $token The token to add.
-     * @param \Cake\Http\ServerRequest $request The request to validate against.
-     * @param \Cake\Http\Response $response The response.
-     * @return \Cake\Http\Response $response Modified response.
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request to validate against.
+     * @param \Psr\Http\Message\ResponseInterface $response The response.
+     * @return \Psr\Http\Message\ResponseInterface $response Modified response.
      */
-    protected function _addTokenCookie($token, ServerRequest $request, Response $response)
-    {
-        $expiry = new Time($this->_config['expiry']);
+    protected function _addTokenCookie(
+        string $token,
+        ServerRequestInterface $request,
+        ResponseInterface $response
+    ): ResponseInterface {
+        $cookie = $this->_createCookie($token, $request);
+        if ($response instanceof Response) {
+            return $response->withCookie($cookie);
+        }
 
-        $cookie = new Cookie(
-            $this->_config['cookieName'],
-            $token,
-            $expiry,
-            $request->getAttribute('webroot'),
-            '',
-            (bool)$this->_config['secure'],
-            (bool)$this->_config['httpOnly'],
-            isset($this->_config['samesite']) ? $this->_config['samesite'] : $this->_defaultConfig['samesite']
-        );
-
-        return $response->withCookie($cookie);
+        return $response->withAddedHeader('Set-Cookie', $cookie->toHeaderValue());
     }
 
     /**
      * Validate the request data against the cookie token.
      *
-     * @param \Cake\Http\ServerRequest $request The request to validate against.
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request to validate against.
      * @return void
      * @throws \Cake\Http\Exception\InvalidCsrfTokenException When the CSRF token is invalid or missing.
      */
-    protected function _validateToken(ServerRequest $request)
+    protected function _validateToken(ServerRequestInterface $request): void
     {
-        $cookies = $request->getCookieParams();
-        $cookie = Hash::get($cookies, $this->_config['cookieName']);
-        $post = Hash::get($request->getParsedBody(), $this->_config['field']);
+        $cookie = Hash::get($request->getCookieParams(), $this->_config['cookieName']);
+
+        if (!$cookie || !is_string($cookie)) {
+            throw new InvalidCsrfTokenException(__d('cake', 'Missing or incorrect CSRF cookie type.'));
+        }
+
+        if (!$this->_verifyToken($cookie)) {
+            $exception = new InvalidCsrfTokenException(__d('cake', 'Missing or invalid CSRF cookie.'));
+
+            $expiredCookie = $this->_createCookie('', $request)->withExpired();
+            $exception->responseHeader('Set-Cookie', $expiredCookie->toHeaderValue());
+
+            throw $exception;
+        }
+
+        $body = $request->getParsedBody();
+        if (is_array($body) || $body instanceof ArrayAccess) {
+            $post = (string)Hash::get($body, $this->_config['field']);
+            if (hash_equals($post, $cookie)) {
+                return;
+            }
+        }
+
         $header = $request->getHeaderLine('X-CSRF-Token');
-
-        if (!$cookie) {
-            throw new InvalidCsrfTokenException(__d('cake', 'Missing CSRF token cookie'));
+        if (hash_equals($header, $cookie)) {
+            return;
         }
 
-        if (!Security::constantEquals($post, $cookie) && !Security::constantEquals($header, $cookie)) {
-            throw new InvalidCsrfTokenException(__d('cake', 'CSRF token mismatch.'));
-        }
+        throw new InvalidCsrfTokenException(__d(
+            'cake',
+            'CSRF token from either the request body or request headers did not match or is missing.'
+        ));
+    }
+
+    /**
+     * Create response cookie
+     *
+     * @param string $value Cookie value
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request object.
+     * @return \Cake\Http\Cookie\CookieInterface
+     */
+    protected function _createCookie(string $value, ServerRequestInterface $request): CookieInterface
+    {
+        $cookie = Cookie::create(
+            $this->_config['cookieName'],
+            $value,
+            [
+                'expires' => $this->_config['expiry'] ?: null,
+                'path' => $request->getAttribute('webroot'),
+                'secure' => $this->_config['secure'],
+                'httponly' => $this->_config['httpOnly'],
+            ]
+        );
+
+        return $cookie;
     }
 }

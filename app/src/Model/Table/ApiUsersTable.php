@@ -48,7 +48,7 @@ class ApiUsersTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     $this->addBehavior('Timestamp');
     
     // Define associations
@@ -83,7 +83,7 @@ class ApiUsersTable extends Table {
    * @return RulesChecker        Cake RulesChecker
    */
   
-  public function buildRules(RulesChecker $rules) {
+  public function buildRules(RulesChecker $rules): RulesChecker {
     $rules->add(
       [$this, 'checkUsername'],
       'checkUsername',
@@ -164,24 +164,24 @@ class ApiUsersTable extends Table {
    * 
    * @since  COmanage Match v1.0.0
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     $validator->add(
       'username',
       'length',
       [ 'rule' => [ 'maxLength', 128 ] ]
     );
     // notEmpty is old style, use notBlank
-    $validator->notBlank('username');
+    $validator->notEmptyString('username');
     
     $validator->add(
       'password',
       'length',
       [ 'rule' => [ 'maxLength', 80 ] ]
     );
-    $validator->notBlank('password');
+    $validator->notEmptyString('password');
     
     $validator->add(
       'matchgrid_id',

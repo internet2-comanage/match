@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -13,11 +15,12 @@
 namespace Cake\Core\Exception;
 
 use RuntimeException;
+use Throwable;
 
 /**
  * Base class that all CakePHP Exceptions extend.
  *
- * @method int getCode()
+ * @method int getCode() Gets the Exception code.
  */
 class Exception extends RuntimeException
 {
@@ -59,9 +62,9 @@ class Exception extends RuntimeException
      * @param string|array $message Either the string of the error message, or an array of attributes
      *   that are made available in the view, and sprintf()'d into Exception::$_messageTemplate
      * @param int|null $code The code of the error, is also the HTTP status code for the error.
-     * @param \Exception|null $previous the previous exception.
+     * @param \Throwable|null $previous the previous exception.
      */
-    public function __construct($message = '', $code = null, $previous = null)
+    public function __construct($message = '', ?int $code = null, ?Throwable $previous = null)
     {
         if ($code === null) {
             $code = $this->_defaultCode;
@@ -79,7 +82,7 @@ class Exception extends RuntimeException
      *
      * @return array
      */
-    public function getAttributes()
+    public function getAttributes(): array
     {
         return $this->_attributes;
     }
@@ -89,27 +92,20 @@ class Exception extends RuntimeException
      *
      * See also Cake\Http\Response::withHeader()
      *
-     * @param string|array|null $header An array of header strings or a single header string
-     *  - an associative array of "header name" => "header value"
-     *  - an array of string headers is also accepted (deprecated)
+     * @param string|array|null $header A single header string or an associative
+     *   array of "header name" => "header value"
      * @param string|null $value The header value.
      * @return array|null
      */
-    public function responseHeader($header = null, $value = null)
+    public function responseHeader($header = null, $value = null): ?array
     {
         if ($header === null) {
             return $this->_responseHeaders;
         }
         if (is_array($header)) {
-            if (isset($header[0])) {
-                deprecationWarning(
-                    'Passing a list string headers to Exception::responseHeader() is deprecated. ' .
-                    'Use an associative array instead.'
-                );
-            }
-
             return $this->_responseHeaders = $header;
         }
-        $this->_responseHeaders = [$header => $value];
+
+        return $this->_responseHeaders = [$header => $value];
     }
 }

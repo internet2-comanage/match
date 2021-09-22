@@ -12,10 +12,14 @@
 
 namespace Composer\Downloader;
 
+use Composer\Config;
+use Composer\Cache;
+use Composer\EventDispatcher\EventDispatcher;
 use Composer\Util\IniHelper;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;
-use Composer\Package\PackageInterface;
+use Composer\Util\RemoteFilesystem;
+use Composer\IO\IOInterface;
 use RarArchive;
 
 /**
@@ -27,7 +31,15 @@ use RarArchive;
  */
 class RarDownloader extends ArchiveDownloader
 {
-    protected function extract(PackageInterface $package, $file, $path)
+    protected $process;
+
+    public function __construct(IOInterface $io, Config $config, EventDispatcher $eventDispatcher = null, Cache $cache = null, ProcessExecutor $process = null, RemoteFilesystem $rfs = null)
+    {
+        $this->process = $process ?: new ProcessExecutor($io);
+        parent::__construct($io, $config, $eventDispatcher, $cache, $rfs);
+    }
+
+    protected function extract($file, $path)
     {
         $processError = null;
 
@@ -36,7 +48,7 @@ class RarDownloader extends ArchiveDownloader
             $command = 'unrar x -- ' . ProcessExecutor::escape($file) . ' ' . ProcessExecutor::escape($path) . ' >/dev/null && chmod -R u+w ' . ProcessExecutor::escape($path);
 
             if (0 === $this->process->execute($command, $ignoredOutput)) {
-                return \React\Promise\resolve();
+                return;
             }
 
             $processError = 'Failed to execute ' . $command . "\n\n" . $this->process->getErrorOutput();
@@ -75,7 +87,5 @@ class RarDownloader extends ArchiveDownloader
         }
 
         $rarArchive->close();
-
-        return \React\Promise\resolve();
     }
 }

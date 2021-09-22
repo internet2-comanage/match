@@ -21,7 +21,6 @@ use Composer\Package\Version\VersionParser;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;
 use Composer\Util\Filesystem;
-use Composer\Util\Url;
 use Composer\Util\Git as GitUtil;
 
 /**
@@ -77,8 +76,7 @@ class PathRepository extends ArrayRepository implements ConfigurableRepositoryIn
     private $url;
 
     /**
-     * @var mixed[]
-     * @phpstan-var array{url: string, options?: array{symlink?: bool, relative?: bool, versions?: array<string, string>}}
+     * @var array
      */
     private $repoConfig;
 
@@ -88,7 +86,7 @@ class PathRepository extends ArrayRepository implements ConfigurableRepositoryIn
     private $process;
 
     /**
-     * @var array{symlink?: bool, relative?: bool, versions?: array<string, string>}
+     * @var array
      */
     private $options;
 
@@ -117,11 +115,6 @@ class PathRepository extends ArrayRepository implements ConfigurableRepositoryIn
         }
 
         parent::__construct();
-    }
-
-    public function getRepoName()
-    {
-        return 'path repo ('.Url::sanitize($this->repoConfig['url']).')';
     }
 
     public function getRepoConfig()

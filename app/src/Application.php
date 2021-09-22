@@ -37,7 +37,22 @@ class Application extends BaseApplication {
    * @return \Cake\Http\MiddlewareQueue The updated middleware queue.
    */
   
-  public function middleware($middlewareQueue) {
+  public function middleware($middlewareQueue): \Cake\Http\MiddlewareQueue {
+    // loading csrf Middleware
+    $csrf = new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']);
+    $csrf->whitelistCallback(function (ServerRequestInterface $request) {
+      // skip controllers
+      $skipedControllers = ['TierApi']; // Controllers list
+      if(in_array($request->getParam('controller'), $skipedControllers, true)) {
+        return true;
+      }
+      // skip debugkit
+      if($request->getParam('plugin') == 'DebugKit') {
+        return true;
+      }
+      return $request;
+    });
+
     $middlewareQueue
         // Catch any exceptions in the lower layers,
         // and make an error page/response
@@ -57,19 +72,7 @@ class Application extends BaseApplication {
         // https://stackoverflow.com/questions/47714940/cakephp-3-5-6-disable-csrf-middleware-for-controller
         // https://stackoverflow.com/questions/51931406/post-requests-for-cakephp-3-api-are-not-working
         
-        ->add(function(ServerRequestInterface $request,
-                       ResponseInterface $response,
-                       callable $next) {
-                $params = $request->getAttribute('params');
-                
-                if($params['controller'] == 'TierApi') {
-                  // Do not enable CsrfProtectionMiddleware
-                  return $next($request, $response);
-                } else {          
-                  $csrf = new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']);
-                  return $csrf($request, $response, $next);
-                }
-              });
+        ->add($csrf);
         
     return $middlewareQueue;
   }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,6 +17,7 @@
 namespace Cake\Error;
 
 use Cake\Controller\Controller;
+use Cake\Controller\ControllerFactory;
 use Cake\Core\App;
 use Cake\Core\Configure;
 use Cake\Core\Exception\Exception as CakeException;
@@ -24,12 +27,13 @@ use Cake\Http\Exception\HttpException;
 use Cake\Http\Response;
 use Cake\Http\ServerRequest;
 use Cake\Http\ServerRequestFactory;
-use Cake\Routing\DispatcherFactory;
 use Cake\Routing\Router;
 use Cake\Utility\Inflector;
+use Cake\View\Exception\MissingLayoutException;
 use Cake\View\Exception\MissingTemplateException;
-use Exception;
 use PDOException;
+use Psr\Http\Message\ResponseInterface;
+use Throwable;
 
 /**
  * Exception Renderer.
@@ -53,7 +57,7 @@ class ExceptionRenderer implements ExceptionRendererInterface
     /**
      * The exception being handled.
      *
-     * @var \Exception
+     * @var \Throwable
      */
     protected $error;
 
@@ -84,33 +88,22 @@ class ExceptionRenderer implements ExceptionRendererInterface
      *
      * @var \Cake\Http\ServerRequest|null
      */
-    protected $request = null;
+    protected $request;
 
     /**
      * Creates the controller to perform rendering on the error response.
      * If the error is a Cake\Core\Exception\Exception it will be converted to either a 400 or a 500
      * code error depending on the code used to construct the error.
      *
-     * @param \Exception $exception Exception.
-     * @param \Cake\Http\ServerRequest $request The request - if this is set it will be used instead of creating a new one
+     * @param \Throwable $exception Exception.
+     * @param \Cake\Http\ServerRequest $request The request if this is set it will be used
+     *   instead of creating a new one.
      */
-    public function __construct(Exception $exception, ServerRequest $request = null)
+    public function __construct(Throwable $exception, ?ServerRequest $request = null)
     {
         $this->error = $exception;
         $this->request = $request;
         $this->controller = $this->_getController();
-    }
-
-    /**
-     * Returns the unwrapped exception object in case we are dealing with
-     * a PHP 7 Error object
-     *
-     * @param \Exception $exception The object to unwrap
-     * @return \Exception|\Error
-     */
-    protected function _unwrap($exception)
-    {
-        return $exception instanceof PHP7ErrorException ? $exception->getError() : $exception;
     }
 
     /**
@@ -122,10 +115,10 @@ class ExceptionRenderer implements ExceptionRendererInterface
      * @return \Cake\Controller\Controller
      * @triggers Controller.startup $controller
      */
-    protected function _getController()
+    protected function _getController(): Controller
     {
         $request = $this->request;
-        $routerRequest = Router::getRequest(true);
+        $routerRequest = Router::getRequest();
         // Fallback to the request in the router or make a new one from
         // $_SERVER
         if ($request === null) {
@@ -134,56 +127,61 @@ class ExceptionRenderer implements ExceptionRendererInterface
 
         // If the current request doesn't have routing data, but we
         // found a request in the router context copy the params over
-        if ($request->getParam('controller') === false && $routerRequest !== null) {
+        if ($request->getParam('controller') === null && $routerRequest !== null) {
             $request = $request->withAttribute('params', $routerRequest->getAttribute('params'));
         }
 
-        $response = new Response();
-        $controller = null;
-
+        $errorOccured = false;
         try {
-            $namespace = 'Controller';
-            $prefix = $request->getParam('prefix');
-            if ($prefix) {
-                if (strpos($prefix, '/') === false) {
-                    $namespace .= '/' . Inflector::camelize($prefix);
-                } else {
-                    $prefixes = array_map(
-                        'Cake\Utility\Inflector::camelize',
-                        explode('/', $prefix)
-                    );
-                    $namespace .= '/' . implode('/', $prefixes);
-                }
-            }
+            $params = $request->getAttribute('params');
+            $params['controller'] = 'Error';
 
-            $class = App::className('Error', $namespace, 'Controller');
-            if (!$class && $namespace !== 'Controller') {
+            $factory = new ControllerFactory();
+            $class = $factory->getControllerClass($request->withAttribute('params', $params));
+
+            if (!$class) {
+                /** @var string $class */
                 $class = App::className('Error', 'Controller', 'Controller');
             }
 
             /** @var \Cake\Controller\Controller $controller */
-            $controller = new $class($request, $response);
+            $controller = new $class($request);
             $controller->startupProcess();
-            $startup = true;
-        } catch (Exception $e) {
-            $startup = false;
+        } catch (Throwable $e) {
+            $errorOccured = true;
+        }
+
+        if (!isset($controller)) {
+            return new Controller($request);
         }
 
         // Retry RequestHandler, as another aspect of startupProcess()
         // could have failed. Ignore any exceptions out of startup, as
         // there could be userland input data parsers.
-        if ($startup === false && !empty($controller) && isset($controller->RequestHandler)) {
+        if ($errorOccured && isset($controller->RequestHandler)) {
             try {
                 $event = new Event('Controller.startup', $controller);
                 $controller->RequestHandler->startup($event);
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
             }
-        }
-        if (empty($controller)) {
-            $controller = new Controller($request, $response);
         }
 
         return $controller;
+    }
+
+    /**
+     * Clear output buffers so error pages display properly.
+     *
+     * @return void
+     */
+    protected function clearOutput(): void
+    {
+        if (in_array(PHP_SAPI, ['cli', 'phpdbg'])) {
+            return;
+        }
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
     }
 
     /**
@@ -191,16 +189,16 @@ class ExceptionRenderer implements ExceptionRendererInterface
      *
      * @return \Cake\Http\Response The response to be sent.
      */
-    public function render()
+    public function render(): ResponseInterface
     {
         $exception = $this->error;
         $code = $this->_code($exception);
         $method = $this->_method($exception);
         $template = $this->_template($exception, $method, $code);
-        $unwrapped = $this->_unwrap($exception);
+        $this->clearOutput();
 
         if (method_exists($this, $method)) {
-            return $this->_customMethod($method, $unwrapped);
+            return $this->_customMethod($method, $exception);
         }
 
         $message = $this->_message($exception, $code);
@@ -217,28 +215,35 @@ class ExceptionRenderer implements ExceptionRendererInterface
         $viewVars = [
             'message' => $message,
             'url' => h($url),
-            'error' => $unwrapped,
+            'error' => $exception,
             'code' => $code,
-            '_serialize' => ['message', 'url', 'code'],
         ];
+        $serialize = ['message', 'url', 'code'];
 
         $isDebug = Configure::read('debug');
         if ($isDebug) {
-            $viewVars['trace'] = Debugger::formatTrace($unwrapped->getTrace(), [
+            $trace = (array)Debugger::formatTrace($exception->getTrace(), [
                 'format' => 'array',
                 'args' => false,
             ]);
-            $viewVars['file'] = $exception->getFile() ?: 'null';
-            $viewVars['line'] = $exception->getLine() ?: 'null';
-            $viewVars['_serialize'][] = 'file';
-            $viewVars['_serialize'][] = 'line';
+            $origin = [
+                'file' => $exception->getFile() ?: 'null',
+                'line' => $exception->getLine() ?: 'null',
+            ];
+            // Traces don't include the origin file/line.
+            array_unshift($trace, $origin);
+            $viewVars['trace'] = $trace;
+            $viewVars += $origin;
+            $serialize[] = 'file';
+            $serialize[] = 'line';
         }
         $this->controller->set($viewVars);
+        $this->controller->viewBuilder()->setOption('serialize', $serialize);
 
-        if ($unwrapped instanceof CakeException && $isDebug) {
-            $this->controller->set($unwrapped->getAttributes());
+        if ($exception instanceof CakeException && $isDebug) {
+            $this->controller->set($exception->getAttributes());
         }
-        $this->controller->response = $response;
+        $this->controller->setResponse($response);
 
         return $this->_outputMessage($template);
     }
@@ -247,15 +252,15 @@ class ExceptionRenderer implements ExceptionRendererInterface
      * Render a custom error method/template.
      *
      * @param string $method The method name to invoke.
-     * @param \Exception $exception The exception to render.
+     * @param \Throwable $exception The exception to render.
      * @return \Cake\Http\Response The response to send.
      */
-    protected function _customMethod($method, $exception)
+    protected function _customMethod(string $method, Throwable $exception): Response
     {
         $result = call_user_func([$this, $method], $exception);
         $this->_shutdown();
         if (is_string($result)) {
-            $result = $this->controller->response->withStringBody($result);
+            $result = $this->controller->getResponse()->withStringBody($result);
         }
 
         return $result;
@@ -264,13 +269,12 @@ class ExceptionRenderer implements ExceptionRendererInterface
     /**
      * Get method name
      *
-     * @param \Exception $exception Exception instance.
+     * @param \Throwable $exception Exception instance.
      * @return string
      */
-    protected function _method(Exception $exception)
+    protected function _method(Throwable $exception): string
     {
-        $exception = $this->_unwrap($exception);
-        list(, $baseClass) = namespaceSplit(get_class($exception));
+        [, $baseClass] = namespaceSplit(get_class($exception));
 
         if (substr($baseClass, -9) === 'Exception') {
             $baseClass = substr($baseClass, 0, -9);
@@ -284,13 +288,12 @@ class ExceptionRenderer implements ExceptionRendererInterface
     /**
      * Get error message.
      *
-     * @param \Exception $exception Exception.
+     * @param \Throwable $exception Exception.
      * @param int $code Error code.
      * @return string Error message
      */
-    protected function _message(Exception $exception, $code)
+    protected function _message(Throwable $exception, int $code): string
     {
-        $exception = $this->_unwrap($exception);
         $message = $exception->getMessage();
 
         if (
@@ -310,14 +313,13 @@ class ExceptionRenderer implements ExceptionRendererInterface
     /**
      * Get template for rendering exception info.
      *
-     * @param \Exception $exception Exception instance.
+     * @param \Throwable $exception Exception instance.
      * @param string $method Method name.
      * @param int $code Error code.
      * @return string Template name
      */
-    protected function _template(Exception $exception, $method, $code)
+    protected function _template(Throwable $exception, string $method, int $code): string
     {
-        $exception = $this->_unwrap($exception);
         $isHttpException = $exception instanceof HttpException;
 
         if (!Configure::read('debug') && !$isHttpException || $isHttpException) {
@@ -341,15 +343,13 @@ class ExceptionRenderer implements ExceptionRendererInterface
     /**
      * Get HTTP status code.
      *
-     * @param \Exception $exception Exception.
+     * @param \Throwable $exception Exception.
      * @return int A valid HTTP error status code.
      */
-    protected function _code(Exception $exception)
+    protected function _code(Throwable $exception): int
     {
         $code = 500;
-
-        $exception = $this->_unwrap($exception);
-        $errorCode = $exception->getCode();
+        $errorCode = (int)$exception->getCode();
         if ($errorCode >= 400 && $errorCode < 600) {
             $code = $errorCode;
         }
@@ -363,7 +363,7 @@ class ExceptionRenderer implements ExceptionRendererInterface
      * @param string $template The template to render.
      * @return \Cake\Http\Response A response object that can be sent.
      */
-    protected function _outputMessage($template)
+    protected function _outputMessage(string $template): Response
     {
         try {
             $this->controller->render($template);
@@ -371,7 +371,13 @@ class ExceptionRenderer implements ExceptionRendererInterface
             return $this->_shutdown();
         } catch (MissingTemplateException $e) {
             $attributes = $e->getAttributes();
-            if (isset($attributes['file']) && strpos($attributes['file'], 'error500') !== false) {
+            if (
+                $e instanceof MissingLayoutException ||
+                (
+                    isset($attributes['file']) &&
+                    strpos($attributes['file'], 'error500') !== false
+                )
+            ) {
                 return $this->_outputMessageSafe('error500');
             }
 
@@ -383,7 +389,7 @@ class ExceptionRenderer implements ExceptionRendererInterface
             }
 
             return $this->_outputMessageSafe('error500');
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return $this->_outputMessageSafe('error500');
         }
     }
@@ -395,21 +401,21 @@ class ExceptionRenderer implements ExceptionRendererInterface
      * @param string $template The template to render.
      * @return \Cake\Http\Response A response object that can be sent.
      */
-    protected function _outputMessageSafe($template)
+    protected function _outputMessageSafe(string $template): Response
     {
-        $helpers = ['Form', 'Html'];
-        $this->controller->helpers = $helpers;
         $builder = $this->controller->viewBuilder();
-        $builder->setHelpers($helpers, false)
+        $builder
+            ->setHelpers([], false)
             ->setLayoutPath('')
             ->setTemplatePath('Error');
         $view = $this->controller->createView('View');
 
-        $this->controller->response = $this->controller->response
+        $response = $this->controller->getResponse()
             ->withType('html')
             ->withStringBody($view->render($template, 'error'));
+        $this->controller->setResponse($response);
 
-        return $this->controller->response;
+        return $response;
     }
 
     /**
@@ -419,70 +425,11 @@ class ExceptionRenderer implements ExceptionRendererInterface
      *
      * @return \Cake\Http\Response The response to serve.
      */
-    protected function _shutdown()
+    protected function _shutdown(): Response
     {
         $this->controller->dispatchEvent('Controller.shutdown');
-        $dispatcher = DispatcherFactory::create();
-        $eventManager = $dispatcher->getEventManager();
-        foreach ($dispatcher->filters() as $filter) {
-            $eventManager->on($filter);
-        }
-        $args = [
-            'request' => $this->controller->request,
-            'response' => $this->controller->response,
-        ];
-        $result = $dispatcher->dispatchEvent('Dispatcher.afterDispatch', $args);
 
-        return $result->getData('response');
-    }
-
-    /**
-     * Magic accessor for properties made protected.
-     *
-     * @param string $name Name of the attribute to get.
-     * @return mixed
-     */
-    public function __get($name)
-    {
-        $protected = [
-            'error',
-            'controller',
-            'template',
-            'method',
-        ];
-        if (in_array($name, $protected, true)) {
-            deprecationWarning(sprintf(
-                'ExceptionRenderer::$%s is now protected and should no longer be accessed in public context.',
-                $name
-            ));
-        }
-
-        return $this->{$name};
-    }
-
-    /**
-     * Magic setter for properties made protected.
-     *
-     * @param string $name Name to property.
-     * @param mixed $value Value for property.
-     * @return void
-     */
-    public function __set($name, $value)
-    {
-        $protected = [
-            'error',
-            'controller',
-            'template',
-            'method',
-        ];
-        if (in_array($name, $protected, true)) {
-            deprecationWarning(sprintf(
-                'ExceptionRenderer::$%s is now protected and should no longer be accessed in public context.',
-                $name
-            ));
-        }
-
-        $this->{$name} = $value;
+        return $this->controller->getResponse();
     }
 
     /**
@@ -491,7 +438,7 @@ class ExceptionRenderer implements ExceptionRendererInterface
      *
      * @return array
      */
-    public function __debugInfo()
+    public function __debugInfo(): array
     {
         return [
             'error' => $this->error,

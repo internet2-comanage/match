@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,6 +18,7 @@ namespace Cake\Database\Log;
 
 use Cake\Database\Statement\StatementDecorator;
 use Exception;
+use Psr\Log\LoggerInterface;
 
 /**
  * Statement decorator used to
@@ -27,7 +30,7 @@ class LoggingStatement extends StatementDecorator
     /**
      * Logger instance responsible for actually doing the logging task
      *
-     * @var \Cake\Database\Log\QueryLogger|null
+     * @var \Psr\Log\LoggerInterface
      */
     protected $_logger;
 
@@ -46,7 +49,7 @@ class LoggingStatement extends StatementDecorator
      * @return bool True on success, false otherwise
      * @throws \Exception Re-throws any exception raised during query execution.
      */
-    public function execute($params = null)
+    public function execute(?array $params = null): bool
     {
         $t = microtime(true);
         $query = new LoggedQuery();
@@ -54,6 +57,7 @@ class LoggingStatement extends StatementDecorator
         try {
             $result = parent::execute($params);
         } catch (Exception $e) {
+            /** @psalm-suppress UndefinedPropertyAssignment */
             $e->queryString = $this->queryString;
             $query->error = $e;
             $this->_log($query, $params, $t);
@@ -71,16 +75,16 @@ class LoggingStatement extends StatementDecorator
      * to the logging system.
      *
      * @param \Cake\Database\Log\LoggedQuery $query The query to log.
-     * @param array $params List of values to be bound to query.
+     * @param array|null $params List of values to be bound to query.
      * @param float $startTime The microtime when the query was executed.
      * @return void
      */
-    protected function _log($query, $params, $startTime)
+    protected function _log(LoggedQuery $query, ?array $params, float $startTime): void
     {
         $query->took = (int)round((microtime(true) - $startTime) * 1000, 0);
         $query->params = $params ?: $this->_compiledParams;
         $query->query = $this->queryString;
-        $this->getLogger()->log($query);
+        $this->getLogger()->debug((string)$query, ['query' => $query]);
     }
 
     /**
@@ -92,9 +96,10 @@ class LoggingStatement extends StatementDecorator
      * @param string|int|null $type PDO type or name of configured Type class
      * @return void
      */
-    public function bindValue($column, $value, $type = 'string')
+    public function bindValue($column, $value, $type = 'string'): void
     {
         parent::bindValue($column, $value, $type);
+
         if ($type === null) {
             $type = 'string';
         }
@@ -105,33 +110,12 @@ class LoggingStatement extends StatementDecorator
     }
 
     /**
-     * Sets the logger object instance. When called with no arguments
-     * it returns the currently setup logger instance
-     *
-     * @deprecated 3.5.0 Use getLogger() and setLogger() instead.
-     * @param \Cake\Database\Log\QueryLogger|null $instance Logger object instance.
-     * @return \Cake\Database\Log\QueryLogger|null Logger instance
-     */
-    public function logger($instance = null)
-    {
-        deprecationWarning(
-            'LoggingStatement::logger() is deprecated. ' .
-            'Use LoggingStatement::setLogger()/getLogger() instead.'
-        );
-        if ($instance === null) {
-            return $this->getLogger();
-        }
-
-        return $this->_logger = $instance;
-    }
-
-    /**
      * Sets a logger
      *
-     * @param \Cake\Database\Log\QueryLogger $logger Logger object
+     * @param \Psr\Log\LoggerInterface $logger Logger object
      * @return void
      */
-    public function setLogger($logger)
+    public function setLogger(LoggerInterface $logger): void
     {
         $this->_logger = $logger;
     }
@@ -139,9 +123,9 @@ class LoggingStatement extends StatementDecorator
     /**
      * Gets the logger object
      *
-     * @return \Cake\Database\Log\QueryLogger logger instance
+     * @return \Psr\Log\LoggerInterface logger instance
      */
-    public function getLogger()
+    public function getLogger(): LoggerInterface
     {
         return $this->_logger;
     }

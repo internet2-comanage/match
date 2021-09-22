@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -13,6 +15,7 @@
 namespace Cake\Routing\Exception;
 
 use Cake\Core\Exception\Exception;
+use Throwable;
 
 /**
  * Exception raised when a URL cannot be reverse routed
@@ -21,7 +24,7 @@ use Cake\Core\Exception\Exception;
 class MissingRouteException extends Exception
 {
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
     protected $_messageTemplate = 'A route matching "%s" could not be found.';
 
@@ -33,9 +36,14 @@ class MissingRouteException extends Exception
     protected $_messageTemplateWithMethod = 'A "%s" route matching "%s" could not be found.';
 
     /**
-     * {@inheritDoc}
+     * Constructor.
+     *
+     * @param string|array $message Either the string of the error message, or an array of attributes
+     *   that are made available in the view, and sprintf()'d into Exception::$_messageTemplate
+     * @param int|null $code The code of the error, is also the HTTP status code for the error. Defaults to 404.
+     * @param \Throwable|null $previous the previous exception.
      */
-    public function __construct($message, $code = 404, $previous = null)
+    public function __construct($message, ?int $code = 404, ?Throwable $previous = null)
     {
         if (is_array($message)) {
             if (isset($message['message'])) {

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -12,26 +14,31 @@
 namespace Migrations;
 
 use Cake\Collection\Collection;
-use Cake\ORM\TableRegistry;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Phinx\Db\Table as BaseTable;
+use Phinx\Db\Table\Column;
 
+/**
+ * @method \Migrations\CakeAdapter getAdapter()
+ */
 class Table extends BaseTable
 {
+    use LocatorAwareTrait;
 
     /**
      * Primary key for this table.
      * Can either be a string or an array in case of composite
      * primary key.
      *
-     * @var string|array
+     * @var string|string[]
      */
     protected $primaryKey;
 
     /**
      * Add a primary key to a database table.
      *
-     * @param string|array $columns Table Column(s)
-     * @return Table
+     * @param string|string[] $columns Table Column(s)
+     * @return $this
      */
     public function addPrimaryKey($columns)
     {
@@ -41,37 +48,77 @@ class Table extends BaseTable
     }
 
     /**
+     * {@inheritDoc}
+     *
      * You can pass `autoIncrement` as an option and it will be converted
      * to the correct option for phinx to create the column with an
      * auto increment attribute
      *
-     * {@inheritdoc}
+     * @param string|\Phinx\Db\Table\Column $columnName Column Name
+     * @param string|\Phinx\Util\Literal|null $type Column Type
+     * @param array $options Column Options
+     * @throws \InvalidArgumentException
+     * @return $this
      */
     public function addColumn($columnName, $type = null, $options = [])
+    {
+        $options = $this->convertedAutoIncrement($options);
+
+        return parent::addColumn($columnName, $type, $options);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * You can pass `autoIncrement` as an option and it will be converted
+     * to the correct option for phinx to create the column with an
+     * auto increment attribute
+     *
+     * @param string $columnName Column Name
+     * @param string|\Phinx\Db\Table\Column|\Phinx\Util\Literal $newColumnType New Column Type
+     * @param array $options Options
+     * @return $this
+     */
+    public function changeColumn($columnName, $newColumnType, array $options = [])
+    {
+        $options = $this->convertedAutoIncrement($options);
+
+        return parent::changeColumn($columnName, $newColumnType, $options);
+    }
+
+    /**
+     * Convert the `autoIncrement` option to the correct options for phinx.
+     *
+     * @param array $options Options
+     * @return array Converted options
+     */
+    protected function convertedAutoIncrement(array $options)
     {
         if (isset($options['autoIncrement']) && $options['autoIncrement'] === true) {
             $options['identity'] = true;
             unset($options['autoIncrement']);
         }
 
-        return parent::addColumn($columnName, $type, $options);
+        return $options;
     }
 
     /**
-     * {@inheritdoc}
+     * {@inheritDoc}
      *
      * If using MySQL and no collation information has been given to the table options, a request to the information
      * schema will be made to get the default database collation and apply it to the database. This is to prevent
      * phinx default mechanism to put the collation to a default of "utf8_general_ci".
+     *
+     * @return void
      */
     public function create()
     {
-        if ((!isset($this->options['id']) || $this->options['id'] === false) && !empty($this->primaryKey)) {
-            $this->options['primary_key'] = $this->primaryKey;
+        $options = $this->getTable()->getOptions();
+        if ((!isset($options['id']) || $options['id'] === false) && !empty($this->primaryKey)) {
+            $options['primary_key'] = $this->primaryKey;
             $this->filterPrimaryKey();
         }
 
-        $options = $this->getOptions();
         if ($this->getAdapter()->getAdapterType() === 'mysql' && empty($options['collation'])) {
             $encodingRequest = 'SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME
                 FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = "%s"';
@@ -80,31 +127,32 @@ class Table extends BaseTable
             $connectionConfig = $cakeConnection->config();
             $encodingRequest = sprintf($encodingRequest, $connectionConfig['database']);
 
-            $defaultEncoding = $cakeConnection->execute($encodingRequest)->fetch('assoc');
+            /** @var \Cake\Database\StatementInterface $statement */
+            $statement = $cakeConnection->execute($encodingRequest);
+            $defaultEncoding = $statement->fetch('assoc');
             if (!empty($defaultEncoding['DEFAULT_COLLATION_NAME'])) {
                 $options['collation'] = $defaultEncoding['DEFAULT_COLLATION_NAME'];
-                $this->setOptions($options);
             }
         }
+
+        $this->getTable()->setOptions($options);
 
         parent::create();
     }
 
     /**
-     * {@inheritdoc}
+     * {@inheritDoc}
      *
      * After a table update, the TableRegistry should be cleared in order to prevent issues with
      * table schema stored in Table objects having columns that might have been renamed or removed during
      * the update process.
+     *
+     * @return void
      */
     public function update()
     {
-        if ($this->getAdapter()->getAdapterType() == 'sqlite') {
-            $this->foreignKeys = [];
-        }
-
         parent::update();
-        TableRegistry::clear();
+        $this->getTableLocator()->clear();
     }
 
     /**
@@ -113,10 +161,14 @@ class Table extends BaseTable
      * We disable foreign key deletion for the SQLite adapter as SQLite does not support the feature natively and the
      * process implemented by Phinx has serious side-effects (for instance it rename FK references in existing tables
      * which breaks the database schema cohesion).
+     *
+     * @param string|array $columns Column(s)
+     * @param string|null $constraint Constraint names
+     * @return $this
      */
     public function dropForeignKey($columns, $constraint = null)
     {
-        if ($this->getAdapter()->getAdapterType() == 'sqlite') {
+        if ($this->getAdapter()->getAdapterType() === 'sqlite') {
             return $this;
         }
 
@@ -134,18 +186,26 @@ class Table extends BaseTable
      */
     protected function filterPrimaryKey()
     {
-        if ($this->getAdapter()->getAdapterType() !== 'sqlite' || empty($this->options['primary_key'])) {
+        $options = $this->getTable()->getOptions();
+        if ($this->getAdapter()->getAdapterType() !== 'sqlite' || empty($options['primary_key'])) {
             return;
         }
 
-        $primaryKey = $this->options['primary_key'];
+        $primaryKey = $options['primary_key'];
         if (!is_array($primaryKey)) {
             $primaryKey = [$primaryKey];
         }
         $primaryKey = array_flip($primaryKey);
 
-        $columnsCollection = new Collection($this->columns);
-        $primaryKeyColumns = $columnsCollection->filter(function ($columnDef, $key) use ($primaryKey) {
+        $columnsCollection = (new Collection($this->actions->getActions()))
+            ->filter(function ($action) {
+                return $action instanceof \Phinx\Db\Action\AddColumn;
+            })
+            ->map(function ($action) {
+                /** @var \Phinx\Db\Action\ChangeColumn|\Phinx\Db\Action\RenameColumn|\Phinx\Db\Action\RemoveColumn|\Phinx\Db\Action\AddColumn $action */
+                return $action->getColumn();
+            });
+        $primaryKeyColumns = $columnsCollection->filter(function (Column $columnDef, $key) use ($primaryKey) {
             return isset($primaryKey[$columnDef->getName()]);
         })->toArray();
 
@@ -162,9 +222,11 @@ class Table extends BaseTable
         $primaryKey = array_flip($primaryKey);
 
         if (!empty($primaryKey)) {
-            $this->options['primary_key'] = $primaryKey;
+            $options['primary_key'] = $primaryKey;
         } else {
-            unset($this->options['primary_key']);
+            unset($options['primary_key']);
         }
+
+        $this->getTable()->setOptions($options);
     }
 }

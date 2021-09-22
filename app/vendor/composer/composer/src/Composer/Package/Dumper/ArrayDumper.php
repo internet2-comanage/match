@@ -70,6 +70,10 @@ class ArrayDumper
             }
         }
 
+        if ($package->getArchiveExcludes()) {
+            $data['archive']['exclude'] = $package->getArchiveExcludes();
+        }
+
         foreach (BasePackage::$supportedLinkTypes as $type => $opts) {
             if ($links = $package->{'get'.ucfirst($opts['method'])}()) {
                 foreach ($links as $link) {
@@ -88,20 +92,9 @@ class ArrayDumper
             $data['time'] = $package->getReleaseDate()->format(DATE_RFC3339);
         }
 
-        if ($package->isDefaultBranch()) {
-            $data['default-branch'] = true;
-        }
-
         $data = $this->dumpValues($package, $keys, $data);
 
         if ($package instanceof CompletePackageInterface) {
-            if ($package->getArchiveName()) {
-                $data['archive']['name'] = $package->getArchiveName();
-            }
-            if ($package->getArchiveExcludes()) {
-                $data['archive']['exclude'] = $package->getArchiveExcludes();
-            }
-
             $keys = array(
                 'scripts',
                 'license',
@@ -116,7 +109,7 @@ class ArrayDumper
 
             $data = $this->dumpValues($package, $keys, $data);
 
-            if (isset($data['keywords']) && \is_array($data['keywords'])) {
+            if (isset($data['keywords']) && is_array($data['keywords'])) {
                 sort($data['keywords']);
             }
 
@@ -132,7 +125,7 @@ class ArrayDumper
             }
         }
 
-        if (\count($package->getTransportOptions()) > 0) {
+        if (count($package->getTransportOptions()) > 0) {
             $data['transport-options'] = $package->getTransportOptions();
         }
 
@@ -149,7 +142,7 @@ class ArrayDumper
             $getter = 'get'.ucfirst($method);
             $value = $package->$getter();
 
-            if (null !== $value && !(\is_array($value) && 0 === \count($value))) {
+            if (null !== $value && !(is_array($value) && 0 === count($value))) {
                 $data[$key] = $value;
             }
         }

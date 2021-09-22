@@ -30,11 +30,7 @@ class HgBitbucketDriver extends BitbucketDriver
         }
 
         if (null === $this->rootIdentifier) {
-            if (!$this->getRepoData()) {
-                if (!$this->fallbackDriver) {
-                    throw new \LogicException('A fallback driver should be setup if getRepoData returns false');
-                }
-
+            if (! $this->getRepoData()) {
                 return $this->fallbackDriver->getRootIdentifier();
             }
 
@@ -79,8 +75,8 @@ class HgBitbucketDriver extends BitbucketDriver
             array('url' => $url),
             $this->io,
             $this->config,
-            $this->httpDownloader,
-            $this->process
+            $this->process,
+            $this->remoteFilesystem
         );
         $this->fallbackDriver->initialize();
     }

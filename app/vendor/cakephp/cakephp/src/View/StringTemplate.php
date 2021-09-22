@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,6 +17,7 @@
 namespace Cake\View;
 
 use Cake\Core\Configure\Engine\PhpConfig;
+use Cake\Core\Exception\Exception;
 use Cake\Core\InstanceConfigTrait;
 use Cake\Utility\Hash;
 use RuntimeException;
@@ -117,7 +120,7 @@ class StringTemplate
      *
      * @return void
      */
-    public function push()
+    public function push(): void
     {
         $this->_configStack[] = [
             $this->_config,
@@ -130,12 +133,12 @@ class StringTemplate
      *
      * @return void
      */
-    public function pop()
+    public function pop(): void
     {
         if (empty($this->_configStack)) {
             return;
         }
-        list($this->_config, $this->_compiled) = array_pop($this->_configStack);
+        [$this->_config, $this->_compiled] = array_pop($this->_configStack);
     }
 
     /**
@@ -167,7 +170,7 @@ class StringTemplate
      * @param string[] $templates The template names to compile. If empty all templates will be compiled.
      * @return void
      */
-    protected function _compileTemplates(array $templates = [])
+    protected function _compileTemplates(array $templates = []): void
     {
         if (empty($templates)) {
             $templates = array_keys($this->_config);
@@ -197,8 +200,12 @@ class StringTemplate
      * @param string $file The file to load
      * @return void
      */
-    public function load($file)
+    public function load(string $file): void
     {
+        if ($file === '') {
+            throw new Exception('String template filename cannot be an empty string');
+        }
+
         $loader = new PhpConfig();
         $templates = $loader->read($file);
         $this->add($templates);
@@ -210,7 +217,7 @@ class StringTemplate
      * @param string $name The template to remove.
      * @return void
      */
-    public function remove($name)
+    public function remove(string $name): void
     {
         $this->setConfig($name, null);
         unset($this->_compiled[$name]);
@@ -221,14 +228,15 @@ class StringTemplate
      *
      * @param string $name The template name.
      * @param array $data The data to insert.
-     * @return string|null Formatted string or null if template not found.
+     * @return string Formatted string
+     * @throws \RuntimeException If template not found.
      */
-    public function format($name, array $data)
+    public function format(string $name, array $data): string
     {
         if (!isset($this->_compiled[$name])) {
             throw new RuntimeException("Cannot find template named '$name'.");
         }
-        list($template, $placeholders) = $this->_compiled[$name];
+        [$template, $placeholders] = $this->_compiled[$name];
 
         if (isset($data['templateVars'])) {
             $data += $data['templateVars'];
@@ -236,7 +244,7 @@ class StringTemplate
         }
         $replace = [];
         foreach ($placeholders as $placeholder) {
-            $replacement = isset($data[$placeholder]) ? $data[$placeholder] : null;
+            $replacement = $data[$placeholder] ?? null;
             if (is_array($replacement)) {
                 $replacement = implode('', $replacement);
             }
@@ -272,7 +280,7 @@ class StringTemplate
      * @param array|null $exclude Array of options to be excluded, the options here will not be part of the return.
      * @return string Composed attributes.
      */
-    public function formatAttributes($options, $exclude = null)
+    public function formatAttributes(?array $options, ?array $exclude = null): string
     {
         $insertBefore = ' ';
         $options = (array)$options + ['escape' => true];
@@ -281,13 +289,14 @@ class StringTemplate
             $exclude = [];
         }
 
-        $exclude = ['escape' => true, 'idPrefix' => true, 'templateVars' => true] + array_flip($exclude);
+        $exclude = ['escape' => true, 'idPrefix' => true, 'templateVars' => true, 'fieldName' => true]
+            + array_flip($exclude);
         $escape = $options['escape'];
         $attributes = [];
 
         foreach ($options as $key => $value) {
             if (!isset($exclude[$key]) && $value !== false && $value !== null) {
-                $attributes[] = $this->_formatAttribute($key, $value, $escape);
+                $attributes[] = $this->_formatAttribute((string)$key, $value, $escape);
             }
         }
         $out = trim(implode(' ', $attributes));
@@ -304,7 +313,7 @@ class StringTemplate
      * @param bool $escape Define if the value must be escaped
      * @return string The composed attribute.
      */
-    protected function _formatAttribute($key, $value, $escape = true)
+    protected function _formatAttribute(string $key, $value, $escape = true): string
     {
         if (is_array($value)) {
             $value = implode(' ', $value);
@@ -335,7 +344,7 @@ class StringTemplate
      * @param string $useIndex if you are inputting an array with an element other than default of 'class'.
      * @return string|string[]
      */
-    public function addClass($input, $newClass, $useIndex = 'class')
+    public function addClass($input, $newClass, string $useIndex = 'class')
     {
         // NOOP
         if (empty($newClass)) {

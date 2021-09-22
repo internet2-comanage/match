@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -29,18 +31,18 @@ class NoChildrenIterator extends Collection implements RecursiveIterator
      *
      * @return bool
      */
-    public function hasChildren()
+    public function hasChildren(): bool
     {
         return false;
     }
 
     /**
-     * Returns null as there are no children for this iteration level
+     * Returns a self instance without any elements.
      *
-     * @return null
+     * @return \RecursiveIterator
      */
     public function getChildren()
     {
-        return null;
+        return new static([]);
     }
 }

@@ -231,7 +231,7 @@ function limitPage(pageLimit,recordCount,currentPage) {
 function clearTopSearch(formObj) {
   for (var i=0; i<formObj.elements.length; i++) {
     if(formObj.elements[i].type != 'hidden') {
-      formObj.elements[i].disabled = true;  
+      formObj.elements[i].disabled = true;
     }
   }
   formObj.submit();

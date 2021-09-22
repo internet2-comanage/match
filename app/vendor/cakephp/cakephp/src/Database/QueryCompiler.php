@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,6 +17,8 @@
 namespace Cake\Database;
 
 use Cake\Database\Expression\QueryExpression;
+use Closure;
+use Countable;
 
 /**
  * Responsible for compiling a Query object into its SQL representation
@@ -82,20 +86,27 @@ class QueryCompiler
     protected $_orderedUnion = true;
 
     /**
+     * Indicate whether aliases in SELECT clause need to be always quoted.
+     *
+     * @var bool
+     */
+    protected $_quotedSelectAliases = false;
+
+    /**
      * Returns the SQL representation of the provided query after generating
      * the placeholders for the bound values using the provided generator
      *
      * @param \Cake\Database\Query $query The query that is being compiled
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
-     * @return \Closure
+     * @return string
      */
-    public function compile(Query $query, ValueBinder $generator)
+    public function compile(Query $query, ValueBinder $generator): string
     {
         $sql = '';
         $type = $query->type();
-        $query->traverse(
+        $query->traverseParts(
             $this->_sqlCompiler($sql, $query, $generator),
-            $this->{'_' . $type . 'Parts'}
+            $this->{"_{$type}Parts"}
         );
 
         // Propagate bound parameters from sub-queries if the
@@ -121,25 +132,28 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator The placeholder and value binder object
      * @return \Closure
      */
-    protected function _sqlCompiler(&$sql, $query, $generator)
+    protected function _sqlCompiler(string &$sql, Query $query, ValueBinder $generator): Closure
     {
-        return function ($parts, $name) use (&$sql, $query, $generator) {
+        return function ($part, $partName) use (&$sql, $query, $generator) {
             if (
-                !isset($parts) ||
-                ((is_array($parts) || $parts instanceof \Countable) && !count($parts))
+                $part === null ||
+                (is_array($part) && empty($part)) ||
+                ($part instanceof Countable && count($part) === 0)
             ) {
                 return;
             }
-            if ($parts instanceof ExpressionInterface) {
-                $parts = [$parts->sql($generator)];
-            }
-            if (isset($this->_templates[$name])) {
-                $parts = $this->_stringifyExpressions((array)$parts, $generator);
 
-                return $sql .= sprintf($this->_templates[$name], implode(', ', $parts));
+            if ($part instanceof ExpressionInterface) {
+                $part = [$part->sql($generator)];
+            }
+            if (isset($this->_templates[$partName])) {
+                $part = $this->_stringifyExpressions((array)$part, $generator);
+                $sql .= sprintf($this->_templates[$partName], implode(', ', $part));
+
+                return;
             }
 
-            return $sql .= $this->{'_build' . ucfirst($name) . 'Part'}($parts, $query, $generator);
+            $sql .= $this->{'_build' . $partName . 'Part'}($part, $query, $generator);
         };
     }
 
@@ -154,9 +168,8 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string
      */
-    protected function _buildSelectPart($parts, $query, $generator)
+    protected function _buildSelectPart(array $parts, Query $query, ValueBinder $generator): string
     {
-        $driver = $query->getConnection()->getDriver();
         $select = 'SELECT%s %s%s';
         if ($this->_orderedUnion && $query->clause('union')) {
             $select = '(SELECT%s %s%s';
@@ -164,11 +177,18 @@ class QueryCompiler
         $distinct = $query->clause('distinct');
         $modifiers = $this->_buildModifierPart($query->clause('modifier'), $query, $generator);
 
+        $driver = $query->getConnection()->getDriver();
+        $quoteIdentifiers = $driver->isAutoQuotingEnabled() || $this->_quotedSelectAliases;
         $normalized = [];
         $parts = $this->_stringifyExpressions($parts, $generator);
         foreach ($parts as $k => $p) {
             if (!is_numeric($k)) {
-                $p = $p . ' AS ' . $driver->quoteIdentifier($k);
+                $p = $p . ' AS ';
+                if ($quoteIdentifiers) {
+                    $p .= $driver->quoteIdentifier($k);
+                } else {
+                    $p .= $k;
+                }
             }
             $normalized[] = $p;
         }
@@ -195,7 +215,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string
      */
-    protected function _buildFromPart($parts, $query, $generator)
+    protected function _buildFromPart(array $parts, Query $query, ValueBinder $generator): string
     {
         $select = ' FROM %s';
         $normalized = [];
@@ -221,7 +241,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string
      */
-    protected function _buildJoinPart($parts, $query, $generator)
+    protected function _buildJoinPart(array $parts, Query $query, ValueBinder $generator): string
     {
         $joins = '';
         foreach ($parts as $join) {
@@ -258,7 +278,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string
      */
-    protected function _buildSetPart($parts, $query, $generator)
+    protected function _buildSetPart(array $parts, Query $query, ValueBinder $generator): string
     {
         $set = [];
         foreach ($parts as $part) {
@@ -284,7 +304,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string
      */
-    protected function _buildUnionPart($parts, $query, $generator)
+    protected function _buildUnionPart(array $parts, Query $query, ValueBinder $generator): string
     {
         $parts = array_map(function ($p) use ($generator) {
             $p['query'] = $p['query']->sql($generator);
@@ -312,7 +332,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string SQL fragment.
      */
-    protected function _buildInsertPart($parts, $query, $generator)
+    protected function _buildInsertPart(array $parts, Query $query, ValueBinder $generator): string
     {
         $table = $parts[0];
         $columns = $this->_stringifyExpressions($parts[1], $generator);
@@ -329,7 +349,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string SQL fragment.
      */
-    protected function _buildValuesPart($parts, $query, $generator)
+    protected function _buildValuesPart(array $parts, Query $query, ValueBinder $generator): string
     {
         return implode('', $this->_stringifyExpressions($parts, $generator));
     }
@@ -342,7 +362,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string SQL fragment.
      */
-    protected function _buildUpdatePart($parts, $query, $generator)
+    protected function _buildUpdatePart(array $parts, Query $query, ValueBinder $generator): string
     {
         $table = $this->_stringifyExpressions($parts, $generator);
         $modifiers = $this->_buildModifierPart($query->clause('modifier'), $query, $generator);
@@ -358,7 +378,7 @@ class QueryCompiler
      * @param \Cake\Database\ValueBinder $generator the placeholder generator to be used in expressions
      * @return string SQL fragment.
      */
-    protected function _buildModifierPart($parts, $query, $generator)
+    protected function _buildModifierPart(array $parts, Query $query, ValueBinder $generator): string
     {
         if ($parts === []) {
             return '';
@@ -376,7 +396,7 @@ class QueryCompiler
      * @param bool $wrap Whether to wrap each expression object with parenthesis
      * @return array
      */
-    protected function _stringifyExpressions($expressions, $generator, $wrap = true)
+    protected function _stringifyExpressions(array $expressions, ValueBinder $generator, bool $wrap = true): array
     {
         $result = [];
         foreach ($expressions as $k => $expression) {

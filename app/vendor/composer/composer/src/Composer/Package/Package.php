@@ -22,69 +22,42 @@ use Composer\Util\ComposerMirror;
  */
 class Package extends BasePackage
 {
-    /** @var string */
     protected $type;
-    /** @var ?string */
     protected $targetDir;
-    /** @var 'source'|'dist'|null */
     protected $installationSource;
-    /** @var ?string */
     protected $sourceType;
-    /** @var ?string */
     protected $sourceUrl;
-    /** @var ?string */
     protected $sourceReference;
-    /** @var ?array */
     protected $sourceMirrors;
-    /** @var ?string */
     protected $distType;
-    /** @var ?string */
     protected $distUrl;
-    /** @var ?string */
     protected $distReference;
-    /** @var ?string */
     protected $distSha1Checksum;
-    /** @var ?array */
     protected $distMirrors;
-    /** @var string */
     protected $version;
-    /** @var string */
     protected $prettyVersion;
-    /** @var ?\DateTime */
     protected $releaseDate;
-    /** @var mixed[] */
     protected $extra = array();
-    /** @var string[] */
     protected $binaries = array();
-    /** @var bool */
     protected $dev;
-    /** @var string */
     protected $stability;
-    /** @var ?string */
     protected $notificationUrl;
 
-    /** @var array<string, Link> */
+    /** @var Link[] */
     protected $requires = array();
-    /** @var array<string, Link> */
+    /** @var Link[] */
     protected $conflicts = array();
-    /** @var array<string, Link> */
+    /** @var Link[] */
     protected $provides = array();
-    /** @var array<string, Link> */
+    /** @var Link[] */
     protected $replaces = array();
-    /** @var array<string, Link> */
+    /** @var Link[] */
     protected $devRequires = array();
-    /** @var array<string, string> */
     protected $suggests = array();
-    /** @var array{psr-0?: array<string, string|string[]>, psr-4?: array<string, string|string[]>, classmap?: list<string>, files?: list<string>} */
     protected $autoload = array();
-    /** @var array{psr-0?: array<string, string|string[]>, psr-4?: array<string, string|string[]>, classmap?: list<string>, files?: list<string>} */
     protected $devAutoload = array();
-    /** @var string[] */
     protected $includePaths = array();
-    /** @var bool */
-    protected $isDefaultBranch = false;
-    /** @var mixed[] */
-    protected $transportOptions = array();
+    protected $archiveExcludes = array();
 
     /**
      * Creates a new in memory package.
@@ -150,7 +123,7 @@ class Package extends BasePackage
     public function getTargetDir()
     {
         if (null === $this->targetDir) {
-            return null;
+            return;
         }
 
         return ltrim(preg_replace('{ (?:^|[\\\\/]+) \.\.? (?:[\\\\/]+|$) (?:\.\.? (?:[\\\\/]+|$) )*}x', '/', $this->targetDir), '/');
@@ -253,7 +226,7 @@ class Package extends BasePackage
     }
 
     /**
-     * {@inheritDoc}
+     * @param array|null $mirrors
      */
     public function setSourceMirrors($mirrors)
     {
@@ -341,7 +314,7 @@ class Package extends BasePackage
     }
 
     /**
-     * {@inheritDoc}
+     * @param array|null $mirrors
      */
     public function setDistMirrors($mirrors)
     {
@@ -362,22 +335,6 @@ class Package extends BasePackage
     public function getDistUrls()
     {
         return $this->getUrls($this->distUrl, $this->distMirrors, $this->distReference, $this->distType, 'dist');
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function getTransportOptions()
-    {
-        return $this->transportOptions;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function setTransportOptions(array $options)
-    {
-        $this->transportOptions = $options;
     }
 
     /**
@@ -417,7 +374,7 @@ class Package extends BasePackage
     /**
      * Set the required packages
      *
-     * @param array<string, Link> $requires A set of package links
+     * @param Link[] $requires A set of package links
      */
     public function setRequires(array $requires)
     {
@@ -435,7 +392,7 @@ class Package extends BasePackage
     /**
      * Set the conflicting packages
      *
-     * @param array<string, Link> $conflicts A set of package links
+     * @param Link[] $conflicts A set of package links
      */
     public function setConflicts(array $conflicts)
     {
@@ -444,7 +401,6 @@ class Package extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string, Link>
      */
     public function getConflicts()
     {
@@ -454,7 +410,7 @@ class Package extends BasePackage
     /**
      * Set the provided virtual packages
      *
-     * @param array<string, Link> $provides A set of package links
+     * @param Link[] $provides A set of package links
      */
     public function setProvides(array $provides)
     {
@@ -463,7 +419,6 @@ class Package extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string, Link>
      */
     public function getProvides()
     {
@@ -473,7 +428,7 @@ class Package extends BasePackage
     /**
      * Set the packages this one replaces
      *
-     * @param array<string, Link> $replaces A set of package links
+     * @param Link[] $replaces A set of package links
      */
     public function setReplaces(array $replaces)
     {
@@ -482,7 +437,6 @@ class Package extends BasePackage
 
     /**
      * {@inheritDoc}
-     * @return array<string, Link>
      */
     public function getReplaces()
     {
@@ -492,7 +446,7 @@ class Package extends BasePackage
     /**
      * Set the recommended packages
      *
-     * @param array<string, Link> $devRequires A set of package links
+     * @param Link[] $devRequires A set of package links
      */
     public function setDevRequires(array $devRequires)
     {
@@ -510,7 +464,7 @@ class Package extends BasePackage
     /**
      * Set the suggested packages
      *
-     * @param array<string, string> $suggests A set of package names/comments
+     * @param array $suggests A set of package names/comments
      */
     public function setSuggests(array $suggests)
     {
@@ -598,39 +552,21 @@ class Package extends BasePackage
     }
 
     /**
-     * @param bool $defaultBranch
+     * Sets a list of patterns to be excluded from archives
+     *
+     * @param array $excludes
      */
-    public function setIsDefaultBranch($defaultBranch)
+    public function setArchiveExcludes(array $excludes)
     {
-        $this->isDefaultBranch = $defaultBranch;
+        $this->archiveExcludes = $excludes;
     }
 
     /**
      * {@inheritDoc}
      */
-    public function isDefaultBranch()
+    public function getArchiveExcludes()
     {
-        return $this->isDefaultBranch;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function setSourceDistReferences($reference)
-    {
-        $this->setSourceReference($reference);
-
-        // only bitbucket, github and gitlab have auto generated dist URLs that easily allow replacing the reference in the dist URL
-        // TODO generalize this a bit for self-managed/on-prem versions? Some kind of replace token in dist urls which allow this?
-        if (
-            $this->getDistUrl() !== null
-            && preg_match('{^https?://(?:(?:www\.)?bitbucket\.org|(api\.)?github\.com|(?:www\.)?gitlab\.com)/}i', $this->getDistUrl())
-        ) {
-            $this->setDistReference($reference);
-            $this->setDistUrl(preg_replace('{(?<=/|sha=)[a-f0-9]{40}(?=/|$)}i', $reference, $this->getDistUrl()));
-        } elseif ($this->getDistReference()) { // update the dist reference if there was one, but if none was provided ignore it
-            $this->setDistReference($reference);
-        }
+        return $this->archiveExcludes;
     }
 
     /**
@@ -654,24 +590,17 @@ class Package extends BasePackage
         if (!$url) {
             return array();
         }
-
-        if ($urlType === 'dist' && false !== strpos($url, '%')) {
-            $url = ComposerMirror::processUrl($url, $this->name, $this->version, $ref, $type, $this->prettyVersion);
-        }
-
         $urls = array($url);
         if ($mirrors) {
             foreach ($mirrors as $mirror) {
                 if ($urlType === 'dist') {
-                    $mirrorUrl = ComposerMirror::processUrl($mirror['url'], $this->name, $this->version, $ref, $type, $this->prettyVersion);
+                    $mirrorUrl = ComposerMirror::processUrl($mirror['url'], $this->name, $this->version, $ref, $type);
                 } elseif ($urlType === 'source' && $type === 'git') {
                     $mirrorUrl = ComposerMirror::processGitUrl($mirror['url'], $this->name, $url, $type);
                 } elseif ($urlType === 'source' && $type === 'hg') {
                     $mirrorUrl = ComposerMirror::processHgUrl($mirror['url'], $this->name, $url, $type);
-                } else {
-                    continue;
                 }
-                if (!\in_array($mirrorUrl, $urls)) {
+                if (!in_array($mirrorUrl, $urls)) {
                     $func = $mirror['preferred'] ? 'array_unshift' : 'array_push';
                     $func($urls, $mirrorUrl);
                 }

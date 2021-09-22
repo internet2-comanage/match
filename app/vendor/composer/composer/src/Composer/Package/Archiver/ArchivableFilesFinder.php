@@ -89,7 +89,6 @@ class ArchivableFilesFinder extends \FilterIterator
         parent::__construct($this->finder->getIterator());
     }
 
-    #[\ReturnTypeWillChange]
     public function accept()
     {
         /** @var SplFileInfo $current */

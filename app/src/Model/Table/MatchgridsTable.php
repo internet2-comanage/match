@@ -50,7 +50,7 @@ class MatchgridsTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     // Timestamp behavior handles created/modified updates
     $this->addBehavior('Timestamp');
     
@@ -164,10 +164,10 @@ class MatchgridsTable extends Table {
    * 
    * @since  COmanage Match v1.0.0
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator  {
     $validator->add(
       'table_name',
       'length',

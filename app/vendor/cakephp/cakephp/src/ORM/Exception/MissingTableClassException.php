@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * MissingTableClassException class
  *
@@ -22,7 +24,7 @@ use Cake\Core\Exception\Exception;
 class MissingTableClassException extends Exception
 {
     /**
-     * @inheritDoc
+     * @var string
      */
     protected $_messageTemplate = 'Table class %s could not be found.';
 }

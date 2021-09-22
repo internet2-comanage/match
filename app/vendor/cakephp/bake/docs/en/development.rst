@@ -105,7 +105,7 @@ bake related event logic and provide callbacks that are easier to test.
 Bake Template Syntax
 ====================
 
-Bake template files use the `Twig <https://twig.symfony.com/doc/2.x/>`__ template syntax.
+Bake template files use the `Twig <https://twig.symfony.com/>`__ template syntax.
 
 One way to see/understand how bake templates works, especially when attempting
 to modify bake template files, is to bake a class and compare the template used
@@ -118,7 +118,7 @@ So, for example, when baking a shell like so:
 
     bin/cake bake shell Foo
 
-The template used (**vendor/cakephp/bake/src/Template/Bake/Shell/shell.twig**)
+The template used (**vendor/cakephp/bake/templates/bake/Shell/shell.twig**)
 looks like this::
 
     <?php
@@ -165,18 +165,6 @@ And the resultant baked class (**src/Shell/FooShell.php**) looks like this::
 
     }
 
-.. note::
-
-    Prior to version 1.5.0 bake used a custom erb-style tags inside .ctp template files.
-
-    * ``<%`` A Bake template php open tag
-    * ``%>`` A Bake template php close tag
-    * ``<%=`` A Bake template php short-echo tag
-    * ``<%-`` A Bake template php open tag, stripping any leading whitespace
-      before the tag
-    * ``-%>`` A Bake template php close tag, stripping trailing whitespace after
-      the tag
-
 .. _creating-a-bake-theme:
 
 Creating a Bake Theme
@@ -187,9 +175,9 @@ create your own bake 'theme' which allows you to replace some or all of the
 templates that bake uses. The best way to do this is:
 
 #. Bake a new plugin. The name of the plugin is the bake 'theme' name
-#. Create a new directory **plugins/[name]/src/Template/Bake/Template/**.
+#. Create a new directory **plugins/[name]/templates/bake**.
 #. Copy any templates you want to override from
-   **vendor/cakephp/bake/src/Template/Bake/Template** to matching files in your
+   **vendor/cakephp/bake/templates/bake** to matching files in your
    plugin.
 #. When running bake use the ``--theme`` option to specify the bake-theme you
    want to use. To avoid having to specify this option in each call, you can also
@@ -206,75 +194,76 @@ If you wish to modify the default output produced by the "bake" command, you can
 create your own bake templates in your application. This way does not use the
 ``--theme`` option in the command line when baking. The best way to do this is:
 
-#. Create a new directory **/src/Template/Bake/**.
+#. Create a new directory **/templates/plugin/Bake/**.
 #. Copy any templates you want to override from
-   **vendor/cakephp/bake/src/Template/Bake/** to matching files in your
+   **vendor/cakephp/bake/templates/bake/** to matching files in your
    application.
 
 Creating New Bake Command Options
 =================================
 
 It's possible to add new bake command options, or override the ones provided by
-CakePHP by creating tasks in your application or plugins. By extending
-``Bake\Shell\Task\BakeTask``, bake will find your new task and include it as
+CakePHP by creating command in your application or plugins. By extending
+``Bake\Command\BakeCommand``, bake will find your new command and include it as
 part of bake.
 
-As an example, we'll make a task that creates an arbitrary foo class. First,
-create the task file **src/Shell/Task/FooTask.php**. We'll extend the
-``SimpleBakeTask`` for now as our shell task will be simple. ``SimpleBakeTask``
+As an example, we'll make a command that creates an arbitrary foo class. First,
+create the command file **src/Command/FooCommand.php**. We'll extend the
+``SimpleBakeCommand`` for now as our shell task will be simple. ``SimpleBakeCommand``
 is abstract and requires us to define 3 methods that tell bake what the task is
 called, where the files it generates should go, and what template to use. Our
-FooTask.php file should look like::
+FooCommand.php file should look like::
 
     <?php
-    namespace App\Shell\Task;
+    declare(strict_types=1);
+    
+    namespace App\Command;
 
-    use Bake\Shell\Task\SimpleBakeTask;
+    use Bake\Command\SimpleBakeCommand;
 
-    class FooTask extends SimpleBakeTask
+    class FooCommand extends SimpleBakeCommand
     {
-        public $pathFragment = 'Foo/';
+        public $pathFragment = 'FooPath/';
 
-        public function name()
+        public function name(): string
         {
-            return 'foo';
+            return 'fooName';
         }
 
-        public function fileName($name)
+        public function template(): string
         {
-            return $name . 'Foo.php';
+            return 'fooTemplate';
         }
 
-        public function template()
+        public function fileName(string $name): string
         {
-            return 'foo';
+            return $name . 'FooOut.php';
         }
-
     }
 
 Once this file has been created, we need to create a template that bake can use
-when generating code. Create **src/Template/Bake/foo.twig**. In this file we'll
+when generating code. Create **templates/bake/foo_template.twig**. In this file we'll
 add the following content::
 
     <?php
-    namespace {{ namespace }}\Foo;
+    namespace {{ namespace }}\FooPath;
 
     /**
-     * {{ name }} foo
+     * {{ name }} fooOut
      */
-    class {{ name }}Foo
+    class {{ name }}FooOut
     {
         // Add code.
     }
 
-You should now see your new task in the output of ``bin/cake bake``. You can
+You should now see your new command in the output of ``bin/cake bake``. You can
 run your new task by running ``bin/cake bake foo Example``.
-This will generate a new ``ExampleFoo`` class in **src/Foo/ExampleFoo.php**
+This will generate a new ``ExampleFooOut`` class in **src/FooPath/ExampleFooOut.php**
 for your application to use.
 
 If you want the ``bake`` call to also create a test file for your
-``ExampleFoo`` class, you need to overwrite the ``bakeTest()`` method in the
-``FooTask`` class to register the class suffix and namespace for your custom
+``ExampleFooOut`` class, you need to overwrite the ``bakeTest()`` method in the
+``FooCommand`` class to register the class suffix and namespace for your custom
 command name::
 
     public function bakeTest($className)
@@ -295,10 +284,23 @@ command name::
   call. In the previous example, it would create a ``ExampleFooTest.php`` file.
 * The **class type** will be the sub-namespace used that will lead to your
   file (relative to the app or the plugin you are baking into). In the previous
-  example, it would create your test with the namespace ``App\Test\TestCase\Foo``
-  .
+  example, it would create your test with the namespace ``App\Test\TestCase\Foo``.
+
+Configuring the BakeView class
+==============================
+
+The bake commands use the ``BakeView`` class to render the templates. You can
+access the instance by listening to the ``Bake.initialize`` event. For example, here's
+how you can load your own helper so that it can be used in bake templates::
+
+    <?php
+    \Cake\Event\EventManager::instance()->on(
+        'Bake.initialize', 
+        function ($event, $view) {
+            $view->loadHelper('Foo');
+        }
+    );
 
 .. meta::
     :title lang=en: Extending Bake
-    :keywords lang=en: command line interface,development,bake view, bake template syntax,twig,erb tags,percent tags
-
+    :keywords lang=en: command line interface, development, bake view, bake template syntax, twig, erb tags, percent tags

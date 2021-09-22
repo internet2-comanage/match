@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -50,33 +52,9 @@ trait StringTemplateTrait
      * @param string|null $template String for reading a specific template, null for all.
      * @return string|array
      */
-    public function getTemplates($template = null)
+    public function getTemplates(?string $template = null)
     {
         return $this->templater()->get($template);
-    }
-
-    /**
-     * Gets/sets templates to use.
-     *
-     * @deprecated 3.4.0 Use setTemplates()/getTemplates() instead.
-     * @param string|array|null $templates null or string allow reading templates. An array
-     *   allows templates to be added.
-     * @return $this|string|array
-     */
-    public function templates($templates = null)
-    {
-        deprecationWarning(
-            'StringTemplateTrait::templates() is deprecated. ' .
-            'Use setTemplates()/getTemplates() instead.'
-        );
-
-        if ($templates === null || is_string($templates)) {
-            return $this->templater()->get($templates);
-        }
-
-        $this->templater()->add($templates);
-
-        return $this;
     }
 
     /**
@@ -86,7 +64,7 @@ trait StringTemplateTrait
      * @param array $data The data to insert.
      * @return string
      */
-    public function formatTemplate($name, $data)
+    public function formatTemplate(string $name, array $data): string
     {
         return $this->templater()->format($name, $data);
     }
@@ -96,10 +74,11 @@ trait StringTemplateTrait
      *
      * @return \Cake\View\StringTemplate
      */
-    public function templater()
+    public function templater(): StringTemplate
     {
         if ($this->_templater === null) {
-            $class = $this->getConfig('templateClass') ?: 'Cake\View\StringTemplate';
+            /** @var class-string<\Cake\View\StringTemplate> $class */
+            $class = $this->getConfig('templateClass') ?: StringTemplate::class;
             $this->_templater = new $class();
 
             $templates = $this->getConfig('templates');

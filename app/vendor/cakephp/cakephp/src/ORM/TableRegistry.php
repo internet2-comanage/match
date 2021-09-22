@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -66,37 +68,18 @@ class TableRegistry
      * Default LocatorInterface implementation class.
      *
      * @var string
+     * @psalm-var class-string<\Cake\ORM\Locator\TableLocator>
      */
-    protected static $_defaultLocatorClass = 'Cake\ORM\Locator\TableLocator';
-
-    /**
-     * Sets and returns a singleton instance of LocatorInterface implementation.
-     *
-     * @param \Cake\ORM\Locator\LocatorInterface|null $locator Instance of a locator to use.
-     * @return \Cake\ORM\Locator\LocatorInterface
-     * @deprecated 3.5.0 Use getTableLocator()/setTableLocator() instead.
-     */
-    public static function locator(LocatorInterface $locator = null)
-    {
-        deprecationWarning(
-            'TableRegistry::locator() is deprecated. ' .
-            'Use setTableLocator()/getTableLocator() instead.'
-        );
-        if ($locator) {
-            static::setTableLocator($locator);
-        }
-
-        return static::getTableLocator();
-    }
+    protected static $_defaultLocatorClass = Locator\TableLocator::class;
 
     /**
      * Returns a singleton instance of LocatorInterface implementation.
      *
      * @return \Cake\ORM\Locator\LocatorInterface
      */
-    public static function getTableLocator()
+    public static function getTableLocator(): LocatorInterface
     {
-        if (!static::$_locator) {
+        if (static::$_locator === null) {
             static::$_locator = new static::$_defaultLocatorClass();
         }
 
@@ -109,28 +92,9 @@ class TableRegistry
      * @param \Cake\ORM\Locator\LocatorInterface $tableLocator Instance of a locator to use.
      * @return void
      */
-    public static function setTableLocator(LocatorInterface $tableLocator)
+    public static function setTableLocator(LocatorInterface $tableLocator): void
     {
         static::$_locator = $tableLocator;
-    }
-
-    /**
-     * Stores a list of options to be used when instantiating an object
-     * with a matching alias.
-     *
-     * @param string|null $alias Name of the alias
-     * @param array|null $options list of options for the alias
-     * @return array The config data.
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::getConfig()/setConfig() instead.
-     */
-    public static function config($alias = null, $options = null)
-    {
-        deprecationWarning(
-            'TableRegistry::config() is deprecated. ' .
-            'Use \Cake\ORM\Locator\TableLocator::getConfig()/setConfig() instead.'
-        );
-
-        return static::getTableLocator()->config($alias, $options);
     }
 
     /**
@@ -141,9 +105,9 @@ class TableRegistry
      * @param string $alias The alias name you want to get.
      * @param array $options The options you want to build the table with.
      * @return \Cake\ORM\Table
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::get() instead.
+     * @deprecated 3.6.0 Use {@link \Cake\ORM\Locator\TableLocator::get()} instead. Will be removed in 5.0.
      */
-    public static function get($alias, array $options = [])
+    public static function get(string $alias, array $options = []): Table
     {
         return static::getTableLocator()->get($alias, $options);
     }
@@ -153,9 +117,9 @@ class TableRegistry
      *
      * @param string $alias The alias to check for.
      * @return bool
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::exists() instead.
+     * @deprecated 3.6.0 Use {@link \Cake\ORM\Locator\TableLocator::exists()} instead. Will be removed in 5.0
      */
-    public static function exists($alias)
+    public static function exists(string $alias): bool
     {
         return static::getTableLocator()->exists($alias);
     }
@@ -166,9 +130,9 @@ class TableRegistry
      * @param string $alias The alias to set.
      * @param \Cake\ORM\Table $object The table to set.
      * @return \Cake\ORM\Table
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::set() instead.
+     * @deprecated 3.6.0 Use {@link \Cake\ORM\Locator\TableLocator::set()} instead. Will be removed in 5.0
      */
-    public static function set($alias, Table $object)
+    public static function set(string $alias, Table $object): Table
     {
         return static::getTableLocator()->set($alias, $object);
     }
@@ -178,9 +142,9 @@ class TableRegistry
      *
      * @param string $alias The alias to remove.
      * @return void
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::remove() instead.
+     * @deprecated 3.6.0 Use {@link \Cake\ORM\Locator\TableLocator::remove()} instead. Will be removed in 5.0
      */
-    public static function remove($alias)
+    public static function remove(string $alias): void
     {
         static::getTableLocator()->remove($alias);
     }
@@ -189,27 +153,10 @@ class TableRegistry
      * Clears the registry of configuration and instances.
      *
      * @return void
-     * @deprecated 3.6.0 Use \Cake\ORM\Locator\TableLocator::clear() instead.
+     * @deprecated 3.6.0 Use {@link \Cake\ORM\Locator\TableLocator::clear()} instead. Will be removed in 5.0
      */
-    public static function clear()
+    public static function clear(): void
     {
         static::getTableLocator()->clear();
-    }
-
-    /**
-     * Proxy for static calls on a locator.
-     *
-     * @param string $name Method name.
-     * @param array $arguments Method arguments.
-     * @return mixed
-     */
-    public static function __callStatic($name, $arguments)
-    {
-        deprecationWarning(
-            'TableRegistry::' . $name . '() is deprecated. ' .
-            'Use \Cake\ORM\Locator\TableLocator::' . $name . '() instead.'
-        );
-
-        return static::getTableLocator()->$name(...$arguments);
     }
 }
