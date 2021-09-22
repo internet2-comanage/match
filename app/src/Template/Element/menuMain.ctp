@@ -42,7 +42,7 @@
       ['escape' => false]);
     ?>
   </li>
-  <?php if($vv_menu_permissions['gridroles']): ?>
+  <?php if($vv_menu_permissions['display']): ?>
     <li class="configMenu">
       <?= $this->Html->link(
         '<em class="material-icons" aria-hidden="true">list</em>
