@@ -48,8 +48,12 @@ $indexColumns = [
     'sortable'   => true
   ],
   'referenceid' => [
-    'type'        => 'echo',
-    'sortable'    => true
+    'type'         => 'button',
+    'buttonText'   => 'fieldVal',
+    'buttonAttrs'  => ['class' => 'btn link referenceid'],
+    'truncate'     => 8,
+    'popover'      => 'fieldVal',
+    'sortable'     => true
   ]
 ];
 
