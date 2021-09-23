@@ -239,7 +239,6 @@ function _column_key($modelsName, $c, $tz=null) {
                 $buttonAttrs['data-container'] = 'body';
                 $buttonAttrs['data-placement'] = 'top';
                 $buttonAttrs['data-animation'] = 'false';
-                $buttonAttrs['data-dismiss'] = 'popover';
               }
               print $this->Form->button($buttonText, $buttonAttrs);  
               break;
