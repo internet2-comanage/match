@@ -19,7 +19,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
@@ -30,36 +30,26 @@
 $forcePrimaryLink = true;
   
 // Turn on the search/filter box for this index view  
-// If $enableSearch is true, search input labels will be 'label' unless overridden by 'searchLabel'.
-// If $enableSearch is true, a specific field can be excluded from the search by adding 'searchSkip' => true.
 $enableSearch = true;
 
 // Note we don't need to do any special filtering, since MatchgridRecordsController will
 // force the model's table only to the one associated with the matchgrid
 $indexColumns = [
   'id' => [
-    'label'      => __('match.fd.id'),
     'type'       => 'echo',
-    'searchSkip'  => true
+    'sortable'   => true
   ],
   'sor' => [
-    'label'         => __('match.fd.sor.abbr'),
-    'type'          => 'echo',
-    'searchType'    => 'select',
-    'searchLabel'   => __('match.fd.sor'),
-    'searchEmpty'   => __('match.fd.all'),
-    'searchOptions' => $sor
+    'type'       => 'echo',
+    'sortable'   => true
   ],
   'sorid' => [
-    'label'      => __('match.fd.sorid.abbr'),
     'type'       => 'echo',
-    'searchType' => 'text',
-    'searchLabel'   => __('match.fd.sorid')
+    'sortable'   => true
   ],
   'referenceid' => [
-    'label'       => __('match.fd.referenceid'),
     'type'        => 'echo',
-    'searchType'  => 'text'
+    'sortable'    => true
   ]
 ];
 
@@ -67,9 +57,10 @@ $indexColumns = [
 foreach($attributes as $attr) {
   if($attr->index_display === true) {
     $indexColumns[$attr->name] = [
-      'label' => $attr->name,
-      'type' => 'echo',
-      'searchType'  => 'text'
+      'label'      => $attr->name,
+      'type'       => 'echo',
+      'searchType' => 'text',
+      'sortable'   => true
     ];
   }
 }

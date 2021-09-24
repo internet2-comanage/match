@@ -463,7 +463,7 @@ msgid "match.fd.select"
 msgstr "(Please select a value)"
 
 msgid "match.fd.sor"
-msgstr "System of Record"
+msgstr "System of Record (SOR)"
 
 msgid "match.fd.sor.abbr"
 msgstr "SOR"

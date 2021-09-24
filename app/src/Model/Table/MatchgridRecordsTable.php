@@ -71,15 +71,15 @@ class MatchgridRecordsTable extends Table {
     
     $mgconfig = $Matchgrid->getMatchgridConfig($config['matchgrid_id']);
     
+    // Always permit search on SOR, SORID, and Reference ID
+    $this->setSearchFilter('sor', true, null, false);
+    $this->setSearchFilter('sorid', true, null, false);
+    $this->setSearchFilter('referenceid', true, null, false);
+    
     foreach($mgconfig->attributes as $attr) {
       // XXX for now we permit substring on all fields since we don't have a better way to distinguish
-      $this->setSearchFilter($attr->name, $attr->case_sensitive, true);
+      $this->setSearchFilter($attr->name, $attr->case_sensitive, null, true);
     }
-    
-    // Also permit search on SOR, SORID, and Reference ID
-    $this->setSearchFilter('sor', true, false);
-    $this->setSearchFilter('sorid', true, false);
-    $this->setSearchFilter('referenceid', true, false);
   }
 
   /**

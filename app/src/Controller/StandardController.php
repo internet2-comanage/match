@@ -353,11 +353,13 @@ class StandardController extends AppController {
       $searchableAttributes = $table->getSearchableAttributes();
       
       if(!empty($searchableAttributes)) {
-        foreach($searchableAttributes as $attribute) {
+        foreach(array_keys($searchableAttributes) as $attribute) {
           if(!empty($this->request->getQuery($attribute))) {
             $query = $table->whereFilter($query, $attribute, $this->request->getQuery($attribute));
           }
         }
+        
+        $this->set('vv_searchable_attributes', $searchableAttributes);
       }
     }
     

@@ -123,7 +123,7 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php foreach($indexBanners as $b): ?>
     <div class="co-info-topbox">
       <em class="material-icons">info</em>
-      <?php print $b; ?>
+      <?= $b; ?>
     </div>
   <?php endforeach; // $indexBanners ?>
 <?php endif; // $indexBanners ?>
@@ -132,14 +132,14 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php foreach($banners as $b): ?>
     <div class="co-info-topbox">
       <em class="material-icons">info</em>
-      <?php print $b; ?>
+      <?= $b; ?>
     </div>
   <?php endforeach; // $banners ?>
 <?php endif; // $banners ?>
   
 <!-- Search block -->
 <?php if(!empty($enableSearch)): ?>  
-  <?= $this->element('search', ['vv_search_fields' => $indexColumns]); ?>
+  <?= $this->element('search'); ?>
 <?php endif; // $enableSearch ?>
   
 <!-- Index table -->  

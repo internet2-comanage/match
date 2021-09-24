@@ -34,14 +34,51 @@ trait SearchFilterTrait {
   private $searchFilters = array();
   
   /**
+   * Determine the UI label for the specified attribute.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  string $attribute Attribute
+   * @return string            Label
+   * @todo   Merge this with _column_key from index.ctp
+   */
+  
+  public function getLabel($attribute) {
+    if(isset($this->searchFilters[$attribute]['label'])
+       && $this->searchFilters[$attribute]['label'] !== null) {
+      return $this->searchFilters[$attribute]['label'];
+    }
+    
+    // Try to construct a label from the language key.
+    $l = __('match.fd.'.$attribute);
+    
+    if($l != 'match.fd.'.$attribute) {
+      return $l;
+    }
+    
+    // If we make it here, just return $attribute
+    return $attribute;
+  }
+  
+  /**
    * Obtain the set of permitted search attributes.
    *
    * @since  COmanage Match v1.0.0
-   * @return array Array of permitted search attributes
+   * @return array Array of permitted search attributes and configuration elements needed for display
    */
   
   public function getSearchableAttributes() {
-    return array_keys($this->searchFilters);
+    // Not every configuration element is necessary for the search form, and
+    // some need to be calculated, so we do that work here.
+    
+    $ret = [];
+    
+    foreach(array_keys($this->searchFilters) as $attr) {
+      $ret[ $attr ] = [
+        'label' => $this->getLabel($attr)
+      ];
+    }
+    
+    return $ret;
   }
   
   /**
@@ -50,14 +87,15 @@ trait SearchFilterTrait {
    * @since  COmanage Match v1.0.0
    * @param  string $attribute     Attribute that filtering is permitted on (database name)
    * @param  bool   $caseSensitive Whether this attribute is case sensitive
-   * @param  bool   $substring     Whether substring searching is permitted for this attrimute
+   * @param  string $label         Label for this search field, or null to autocalculate
+   * @param  bool   $substring     Whether substring searching is permitted for this attribute
    */
   
-  public function setSearchFilter(string $attribute, bool $caseSensitive=false, bool $substring=true) {
-    $this->searchFilters[$attribute] = [
-      'caseSensitive' => $caseSensitive,
-      'substring'     => $substring
-    ];
+  public function setSearchFilter(string $attribute,
+                                  bool   $caseSensitive=false,
+                                  string $label=null,
+                                  bool   $substring=true) {
+    $this->searchFilters[$attribute] = compact('caseSensitive', 'label', 'substring');
   }
   
   /**

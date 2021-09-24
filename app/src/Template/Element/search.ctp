@@ -19,37 +19,32 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-use \Cake\Utility\Inflector;
+// $this->name = Models
+$modelsName = $this->name;
+// $modelName = Model
+$modelName = \Cake\Utility\Inflector::singularize($modelsName);
 
-// Globals
-global $cm_lang, $cm_texts;
-
-// Get a pointer to our controller
-$controller = $this->request->getParam('controller');
-$req = Inflector::singularize($controller);
-  
 // Get the query string and separate the search params from the non-search params  
 $query = $this->request->getQueryParams();
-$non_search_params = array_diff_key($query, $vv_search_fields);
-$search_params = array_intersect_key($query, $vv_search_fields);
-     
-// Begin the form 
-print $this->Form->create($req, [
+$non_search_params = array_diff_key($query, $vv_searchable_attributes);
+$search_params = array_intersect_key($query, $vv_searchable_attributes);
+
+// Begin the form
+print $this->Form->create(null, [
   'id'   => 'top-search-form',
-  'type' => 'get',
-  'url'  => ['action' => $this->request->action]
+  'type' => 'get'
 ]);
 
 // Pass back the non-search params as hidden fields, but always exclude the page parameter
 // because we need to start new searches on page one (or we're likely to end up with a 404). 
 if(!empty($non_search_params)) {
-  foreach ($non_search_params as $param => $value) {
+  foreach($non_search_params as $param => $value) {
     if($param != 'page') {
       print $this->Form->hidden(filter_var($param, FILTER_SANITIZE_SPECIAL_CHARS), array('default' => filter_var($value, FILTER_SANITIZE_SPECIAL_CHARS))) . "\n";
     }  
@@ -57,11 +52,10 @@ if(!empty($non_search_params)) {
 }  
   
 // Boolean to distinguish between search filters and sort parameters
-// XXX may no longer need this 
 $hasActiveFilters = false;
 ?>
 
-<div id="<?php print $req . ucfirst($this->request->action); ?>Search" class="top-search">
+<div id="<?= $modelName . ucfirst($this->request->getParam('action')); ?>Search" class="top-search">
   <fieldset onclick="event.stopPropagation();">
     <legend id="top-search-toggle">
       <em class="material-icons">search</em>
@@ -71,47 +65,18 @@ $hasActiveFilters = false;
         <span id="top-search-active-filters">
         <?php foreach($search_params as $key => $params): ?>
           <?php
-          // Construct aria-controls string
-          $key_fields = explode('.', $key);
-          $aria_controls = $key_fields[0] . ucfirst($key_fields[1]);
+            // Construct aria-controls string
+            $aria_controls = $key;
 
-          // We have active filters - not just a sort.
-          $hasActiveFilters = true;
+            // We have active filters - not just a sort.
+            $hasActiveFilters = true;
           ?>
           <button class="top-search-active-filter deletebutton spin" type="button" aria-controls="<?php print $aria_controls; ?>" title="<?= __('match.op.clear.filters',[1]);?>">
-             <span class="top-search-active-filter-title"><?php print $vv_search_fields[$key]['label']; ?></span>
+             <span class="top-search-active-filter-title">
+               <?= print $vv_searchable_attributes[$key]['label']; ?>
+             </span>
              <span class="top-search-active-filter-value">
-               <?php
-                 $value = $params;
-                 // Get user friendly name from an Enumerator Class - XXX will need updating for Match if it becomes used
-                 // XXX How should we handle dynamic Enumerator lists?
-                 if(isset($vv_search_fields[$key]['enum'])
-                   && isset($cm_texts[ $cm_lang ][$vv_search_fields[$key]['enum']][$params])) {
-                   $value = $cm_texts[ $cm_lang ][$vv_search_fields[$key]['enum']][$params];
-                   print filter_var($value, FILTER_SANITIZE_SPECIAL_CHARS);
-                   continue;
-                 }
-                 // Get user friendly name from the dropdown Select List
-                 // XXX Currently we do not have a use case where the grouping name would create a namespace
-                 if (isset($vv_search_fields[$key]['options'])) {
-                   // Outside of any groups
-                   if (isset($vv_search_fields[$key]['options'][$value])) {
-                     print filter_var($vv_search_fields[$key]['options'][$value], FILTER_SANITIZE_SPECIAL_CHARS);
-                   } else {
-                     // Inside a group
-                     foreach(array_keys($vv_search_fields[$key]['options']) as $optgroup) {
-                       if( is_array($vv_search_fields[$key]['options'][$optgroup])
-                         && isset($vv_search_fields[$key]['options'][$optgroup][$value]) ) {
-                         print filter_var($vv_search_fields[$key]['options'][$optgroup][$value], FILTER_SANITIZE_SPECIAL_CHARS);
-                         print $this->Html->tag('span','(' . $optgroup . ')', array('class' => 'ml-1') );
-                         break;
-                       }
-                     }
-                   }
-                 } else {
-                   print filter_var($value, FILTER_SANITIZE_SPECIAL_CHARS);
-                 }
-               ?>
+               <?= print filter_var($search_params[$key], FILTER_SANITIZE_SPECIAL_CHARS); ?>
              </span>
           </button>
         <?php endforeach; ?>
@@ -127,33 +92,31 @@ $hasActiveFilters = false;
     <div id="top-search-fields">
       <div id="top-search-fields-subgroups">
       <?php
-        $i = 0;
         $field_subgroup_columns = array();
-        $skippedFields = 0;
-        foreach($vv_search_fields as $key => $options) {
-          // Exclude explicitly skipped fields
-          if(array_key_exists('searchSkip',$options)) {
-            $skippedFields++;
-            continue;
-          }
-          $formParams = array(
-            'label' => !empty($options['searchLabel']) ? $options['searchLabel'] : $options['label'],
-            'type' => !empty($options['searchType']) ? $options['searchType'] : 'text',
+        
+        foreach($vv_searchable_attributes as $key => $options) {
+          $formParams = [
+            'label' => $options['label'],
+            // The default type is text, but we might convert to select below
+            'type' => 'text',
             'value' => (!empty($query[$key]) ? $query[$key] : ''),
             'required' => false,
-          );
-          if(isset($options['searchEmpty'])) {
-            $formParams['empty'] = $options['searchEmpty'];
-          }
-          if(isset($options['searchOptions'])) {
-            $formParams['options'] = $options['searchOptions'];
+          ];
+          
+          if(isset($$key)) {
+            // If we have an AutoViewVar matching the name of this key,
+            // convert to a select
+            $formParams['type'] = 'select';
+            $formParams['options'] = $$key;
+            // XXX we don't have a use case yet to support empty
+            $formParams['empty'] = false;
           }
           
-          print $this->Form->input($key, $formParams);
+          print $this->Form->control($key, $formParams);
         }
       ?>
       </div>
-      <?php $rebalanceColumns = ((count($vv_search_fields)-$skippedFields) % 2 != 0) ? ' class="tss-rebalance"' : ''; ?>
+      <?php $rebalanceColumns = ((count($vv_searchable_attributes)) % 2 != 0) ? ' class="tss-rebalance"' : ''; ?>
       <div id="top-search-submit"<?php print $rebalanceColumns ?>>
         <?php
           $args = array();
@@ -175,4 +138,4 @@ $hasActiveFilters = false;
   </fieldset>
 </div>
 
-<?php print $this->Form->end();?>
+<?= $this->Form->end(); ?>
