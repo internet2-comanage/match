@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,7 +18,7 @@ namespace Cake\ORM;
 
 use Cake\Database\Statement\BufferedStatement;
 use Cake\Database\Statement\CallbackStatement;
-use Cake\Datasource\QueryInterface;
+use Cake\Database\StatementInterface;
 use Closure;
 use InvalidArgumentException;
 
@@ -81,7 +83,7 @@ class EagerLoader
     /**
      * Another EagerLoader instance that will be used for 'matching' associations.
      *
-     * @var \Cake\ORM\EagerLoader
+     * @var \Cake\ORM\EagerLoader|null
      */
     protected $_matching;
 
@@ -112,8 +114,6 @@ class EagerLoader
      * this allows this object to calculate joins or any additional queries that
      * must be executed to bring the required associated data.
      *
-     * The getter part is deprecated as of 3.6.0. Use getContain() instead.
-     *
      * Accepted options per passed association:
      *
      * - foreignKey: Used to set a different field to match both tables, if set to false
@@ -132,17 +132,8 @@ class EagerLoader
      * @return array Containments.
      * @throws \InvalidArgumentException When using $queryBuilder with an array of $associations
      */
-    public function contain($associations = [], callable $queryBuilder = null)
+    public function contain($associations, ?callable $queryBuilder = null): array
     {
-        if (empty($associations)) {
-            deprecationWarning(
-                'Using EagerLoader::contain() as getter is deprecated. ' .
-                'Use getContain() instead.'
-            );
-
-            return $this->getContain();
-        }
-
         if ($queryBuilder) {
             if (!is_string($associations)) {
                 throw new InvalidArgumentException(
@@ -174,7 +165,7 @@ class EagerLoader
      *
      * @return array Containments.
      */
-    public function getContain()
+    public function getContain(): array
     {
         return $this->_containments;
     }
@@ -187,7 +178,7 @@ class EagerLoader
      *
      * @return void
      */
-    public function clearContain()
+    public function clearContain(): void
     {
         $this->_containments = [];
         $this->_normalized = null;
@@ -201,9 +192,9 @@ class EagerLoader
      * @param bool $enable The value to set.
      * @return $this
      */
-    public function enableAutoFields($enable = true)
+    public function enableAutoFields(bool $enable = true)
     {
-        $this->_autoFields = (bool)$enable;
+        $this->_autoFields = $enable;
 
         return $this;
     }
@@ -225,29 +216,9 @@ class EagerLoader
      *
      * @return bool The current value.
      */
-    public function isAutoFieldsEnabled()
+    public function isAutoFieldsEnabled(): bool
     {
         return $this->_autoFields;
-    }
-
-    /**
-     * Sets/Gets whether or not contained associations will load fields automatically.
-     *
-     * @deprecated 3.4.0 Use enableAutoFields()/isAutoFieldsEnabled() instead.
-     * @param bool|null $enable The value to set.
-     * @return bool The current value.
-     */
-    public function autoFields($enable = null)
-    {
-        deprecationWarning(
-            'EagerLoader::autoFields() is deprecated. ' .
-            'Use enableAutoFields()/isAutoFieldsEnabled() instead.'
-        );
-        if ($enable !== null) {
-            $this->enableAutoFields($enable);
-        }
-
-        return $this->isAutoFieldsEnabled();
     }
 
     /**
@@ -258,6 +229,7 @@ class EagerLoader
      * `matching` option.
      *
      *  ### Options
+     *
      *  - 'joinType': INNER, OUTER, ...
      *  - 'fields': Fields to contain
      *
@@ -267,26 +239,27 @@ class EagerLoader
      * @param array $options Extra options for the association matching.
      * @return $this
      */
-    public function setMatching($assoc, callable $builder = null, $options = [])
+    public function setMatching(string $assoc, ?callable $builder = null, array $options = [])
     {
         if ($this->_matching === null) {
             $this->_matching = new static();
         }
 
         if (!isset($options['joinType'])) {
-            $options['joinType'] = QueryInterface::JOIN_TYPE_INNER;
+            $options['joinType'] = Query::JOIN_TYPE_INNER;
         }
 
         $assocs = explode('.', $assoc);
         $last = array_pop($assocs);
         $containments = [];
-        $pointer =& $containments;
+        $pointer = &$containments;
         $opts = ['matching' => true] + $options;
+        /** @psalm-suppress InvalidArrayOffset */
         unset($opts['negateMatch']);
 
         foreach ($assocs as $name) {
             $pointer[$name] = $opts;
-            $pointer =& $pointer[$name];
+            $pointer = &$pointer[$name];
         }
 
         $pointer[$last] = ['queryBuilder' => $builder, 'matching' => true] + $options;
@@ -301,44 +274,13 @@ class EagerLoader
      *
      * @return array The resulting containments array
      */
-    public function getMatching()
+    public function getMatching(): array
     {
         if ($this->_matching === null) {
             $this->_matching = new static();
         }
 
         return $this->_matching->getContain();
-    }
-
-    /**
-     * Adds a new association to the list that will be used to filter the results of
-     * any given query based on the results of finding records for that association.
-     * You can pass a dot separated path of associations to this method as its first
-     * parameter, this will translate in setting all those associations with the
-     * `matching` option.
-     *
-     * If called with no arguments it will return the current tree of associations to
-     * be matched.
-     *
-     * @deprecated 3.4.0 Use setMatching()/getMatching() instead.
-     * @param string|null $assoc A single association or a dot separated path of associations.
-     * @param callable|null $builder the callback function to be used for setting extra
-     * options to the filtering query
-     * @param array $options Extra options for the association matching, such as 'joinType'
-     * and 'fields'
-     * @return array The resulting containments array
-     */
-    public function matching($assoc = null, callable $builder = null, $options = [])
-    {
-        deprecationWarning(
-            'EagerLoader::matching() is deprecated. ' .
-            'Use setMatch()/getMatching() instead.'
-        );
-        if ($assoc !== null) {
-            $this->setMatching($assoc, $builder, $options);
-        }
-
-        return $this->getMatching();
     }
 
     /**
@@ -357,7 +299,7 @@ class EagerLoader
      * will be normalized
      * @return array
      */
-    public function normalized(Table $repository)
+    public function normalized(Table $repository): array
     {
         if ($this->_normalized !== null || empty($this->_containments)) {
             return (array)$this->_normalized;
@@ -390,12 +332,12 @@ class EagerLoader
      * with the new one
      * @return array
      */
-    protected function _reformatContain($associations, $original)
+    protected function _reformatContain(array $associations, array $original): array
     {
         $result = $original;
 
         foreach ((array)$associations as $table => $options) {
-            $pointer =& $result;
+            $pointer = &$result;
             if (is_int($table)) {
                 $table = $options;
                 $options = [];
@@ -417,7 +359,7 @@ class EagerLoader
                 $table = array_pop($path);
                 foreach ($path as $t) {
                     $pointer += [$t => []];
-                    $pointer =& $pointer[$t];
+                    $pointer = &$pointer[$t];
                 }
             }
 
@@ -427,7 +369,7 @@ class EagerLoader
                     $options;
                 $options = $this->_reformatContain(
                     $options,
-                    isset($pointer[$table]) ? $pointer[$table] : []
+                    $pointer[$table] ?? []
                 );
             }
 
@@ -468,7 +410,7 @@ class EagerLoader
      * per association in the containments array
      * @return void
      */
-    public function attachAssociations(Query $query, Table $repository, $includeFields)
+    public function attachAssociations(Query $query, Table $repository, bool $includeFields): void
     {
         if (empty($this->_containments) && $this->_matching === null) {
             return;
@@ -499,9 +441,9 @@ class EagerLoader
      *
      * @param \Cake\ORM\Table $repository The table containing the associations to be
      * attached
-     * @return array
+     * @return \Cake\ORM\EagerLoadable[]
      */
-    public function attachableAssociations(Table $repository)
+    public function attachableAssociations(Table $repository): array
     {
         $contain = $this->normalized($repository);
         $matching = $this->_matching ? $this->_matching->normalized($repository) : [];
@@ -519,7 +461,7 @@ class EagerLoader
      * to be loaded
      * @return \Cake\ORM\EagerLoadable[]
      */
-    public function externalAssociations(Table $repository)
+    public function externalAssociations(Table $repository): array
     {
         if ($this->_loadExternal) {
             return $this->_loadExternal;
@@ -544,15 +486,10 @@ class EagerLoader
      * @return \Cake\ORM\EagerLoadable Object with normalized associations
      * @throws \InvalidArgumentException When containments refer to associations that do not exist.
      */
-    protected function _normalizeContain(Table $parent, $alias, $options, $paths)
+    protected function _normalizeContain(Table $parent, string $alias, array $options, array $paths): EagerLoadable
     {
         $defaults = $this->_containOptions;
         $instance = $parent->getAssociation($alias);
-        if (!$instance) {
-            throw new InvalidArgumentException(
-                sprintf('%s is not associated with %s', $parent->getAlias(), $alias)
-            );
-        }
 
         $paths += ['aliasPath' => '', 'propertyPath' => '', 'root' => $alias];
         $paths['aliasPath'] .= '.' . $alias;
@@ -605,7 +542,7 @@ class EagerLoader
      *
      * @return void
      */
-    protected function _fixStrategies()
+    protected function _fixStrategies(): void
     {
         foreach ($this->_aliasList as $aliases) {
             foreach ($aliases as $configs) {
@@ -629,11 +566,10 @@ class EagerLoader
      * @param \Cake\ORM\EagerLoadable $loadable The association config
      * @return void
      */
-    protected function _correctStrategy($loadable)
+    protected function _correctStrategy(EagerLoadable $loadable): void
     {
         $config = $loadable->getConfig();
-        $currentStrategy = isset($config['strategy']) ?
-            $config['strategy'] :
+        $currentStrategy = $config['strategy'] ??
             'join';
 
         if (!$loadable->canBeJoined() || $currentStrategy !== 'join') {
@@ -649,11 +585,11 @@ class EagerLoader
      * Helper function used to compile a list of all associations that can be
      * joined in the query.
      *
-     * @param array $associations list of associations from which to obtain joins.
-     * @param array $matching list of associations that should be forcibly joined.
-     * @return array
+     * @param \Cake\ORM\EagerLoadable[] $associations list of associations from which to obtain joins.
+     * @param \Cake\ORM\EagerLoadable[] $matching list of associations that should be forcibly joined.
+     * @return \Cake\ORM\EagerLoadable[]
      */
-    protected function _resolveJoins($associations, $matching = [])
+    protected function _resolveJoins(array $associations, array $matching = []): array
     {
         $result = [];
         foreach ($matching as $table => $loadable) {
@@ -687,16 +623,24 @@ class EagerLoader
      * associations
      * @param \Cake\Database\StatementInterface $statement The statement created after executing the $query
      * @return \Cake\Database\StatementInterface statement modified statement with extra loaders
+     * @throws \RuntimeException
      */
-    public function loadExternal($query, $statement)
+    public function loadExternal(Query $query, StatementInterface $statement): StatementInterface
     {
-        $external = $this->externalAssociations($query->getRepository());
+        /** @var \Cake\ORM\Table $table */
+        $table = $query->getRepository();
+        $external = $this->externalAssociations($table);
         if (empty($external)) {
             return $statement;
         }
 
         $driver = $query->getConnection()->getDriver();
-        list($collected, $statement) = $this->_collectKeys($external, $query, $statement);
+        [$collected, $statement] = $this->_collectKeys($external, $query, $statement);
+
+        // No records found, skip trying to attach associations.
+        if (empty($collected) && $statement->count() === 0) {
+            return $statement;
+        }
 
         foreach ($external as $meta) {
             $contain = $meta->associations();
@@ -706,11 +650,26 @@ class EagerLoader
             $path = $meta->aliasPath();
 
             $requiresKeys = $instance->requiresKeys($config);
-            if ($requiresKeys && empty($collected[$path][$alias])) {
-                continue;
+            if ($requiresKeys) {
+                // If the path or alias has no key the required association load will fail.
+                // Nested paths are not subject to this condition because they could
+                // be attached to joined associations.
+                if (
+                    strpos($path, '.') === false &&
+                    (!array_key_exists($path, $collected) || !array_key_exists($alias, $collected[$path]))
+                ) {
+                    $message = "Unable to load `{$path}` association. Ensure foreign key in `{$alias}` is selected.";
+                    throw new InvalidArgumentException($message);
+                }
+
+                // If the association foreign keys are missing skip loading
+                // as the association could be optional.
+                if (empty($collected[$path][$alias])) {
+                    continue;
+                }
             }
 
-            $keys = isset($collected[$path][$alias]) ? $collected[$path][$alias] : null;
+            $keys = $collected[$path][$alias] ?? null;
             $f = $instance->eagerLoader(
                 $config + [
                     'query' => $query,
@@ -740,7 +699,7 @@ class EagerLoader
      * will be normalized
      * @return array
      */
-    public function associationsMap($table)
+    public function associationsMap(Table $table): array
     {
         $map = [];
 
@@ -748,6 +707,7 @@ class EagerLoader
             return $map;
         }
 
+        /** @psalm-suppress PossiblyNullReference */
         $map = $this->_buildAssociationsMap($map, $this->_matching->normalized($table), true);
         $map = $this->_buildAssociationsMap($map, $this->normalized($table));
         $map = $this->_buildAssociationsMap($map, $this->_joinsMap);
@@ -760,13 +720,12 @@ class EagerLoader
      * associationsMap() method.
      *
      * @param array $map An initial array for the map.
-     * @param array $level An array of EagerLoadable instances.
+     * @param \Cake\ORM\EagerLoadable[] $level An array of EagerLoadable instances.
      * @param bool $matching Whether or not it is an association loaded through `matching()`.
      * @return array
      */
-    protected function _buildAssociationsMap($map, $level, $matching = false)
+    protected function _buildAssociationsMap(array $map, array $level, bool $matching = false): array
     {
-        /** @var \Cake\ORM\EagerLoadable $meta */
         foreach ($level as $assoc => $meta) {
             $canBeJoined = $meta->canBeJoined();
             $instance = $meta->instance();
@@ -778,7 +737,7 @@ class EagerLoader
                 'canBeJoined' => $canBeJoined,
                 'entityClass' => $instance->getTarget()->getEntityClass(),
                 'nestKey' => $canBeJoined ? $assoc : $meta->aliasPath(),
-                'matching' => $forMatching !== null ? $forMatching : $matching,
+                'matching' => $forMatching ?? $matching,
                 'targetProperty' => $meta->targetProperty(),
             ];
             if ($canBeJoined && $associations) {
@@ -803,8 +762,12 @@ class EagerLoader
      * If not passed, the default property for the association will be used.
      * @return void
      */
-    public function addToJoinsMap($alias, Association $assoc, $asMatching = false, $targetProperty = null)
-    {
+    public function addToJoinsMap(
+        string $alias,
+        Association $assoc,
+        bool $asMatching = false,
+        ?string $targetProperty = null
+    ): void {
         $this->_joinsMap[$alias] = new EagerLoadable($alias, [
             'aliasPath' => $alias,
             'instance' => $assoc,
@@ -818,15 +781,14 @@ class EagerLoader
      * Helper function used to return the keys from the query records that will be used
      * to eagerly load associations.
      *
-     * @param array $external the list of external associations to be loaded
+     * @param \Cake\ORM\EagerLoadable[] $external the list of external associations to be loaded
      * @param \Cake\ORM\Query $query The query from which the results where generated
-     * @param \Cake\Database\Statement\BufferedStatement $statement The statement to work on
+     * @param \Cake\Database\StatementInterface $statement The statement to work on
      * @return array
      */
-    protected function _collectKeys($external, $query, $statement)
+    protected function _collectKeys(array $external, Query $query, $statement): array
     {
         $collectKeys = [];
-        /** @var \Cake\ORM\EagerLoadable $meta */
         foreach ($external as $meta) {
             $instance = $meta->instance();
             if (!$instance->requiresKeys($meta->getConfig())) {
@@ -845,7 +807,6 @@ class EagerLoader
             }
             $collectKeys[$meta->aliasPath()] = [$alias, $pkFields, count($pkFields) === 1];
         }
-
         if (empty($collectKeys)) {
             return [[], $statement];
         }
@@ -865,18 +826,25 @@ class EagerLoader
      * @param array $collectKeys The keys to collect
      * @return array
      */
-    protected function _groupKeys($statement, $collectKeys)
+    protected function _groupKeys(BufferedStatement $statement, array $collectKeys): array
     {
         $keys = [];
-        while ($result = $statement->fetch('assoc')) {
+        foreach (($statement->fetchAll('assoc') ?: []) as $result) {
             foreach ($collectKeys as $nestKey => $parts) {
-                // Missed joins will have null in the results.
-                if ($parts[2] === true && !isset($result[$parts[1][0]])) {
-                    continue;
-                }
                 if ($parts[2] === true) {
-                    $value = $result[$parts[1][0]];
-                    $keys[$nestKey][$parts[0]][$value] = $value;
+                    // Missed joins will have null in the results.
+                    if (!array_key_exists($parts[1][0], $result)) {
+                        continue;
+                    }
+                    // Assign empty array to avoid not found association when optional.
+                    if (!isset($result[$parts[1][0]])) {
+                        if (!isset($keys[$nestKey][$parts[0]])) {
+                            $keys[$nestKey][$parts[0]] = [];
+                        }
+                    } else {
+                        $value = $result[$parts[1][0]];
+                        $keys[$nestKey][$parts[0]][$value] = $value;
+                    }
                     continue;
                 }
 
@@ -888,7 +856,6 @@ class EagerLoader
                 $keys[$nestKey][$parts[0]][implode(';', $collected)] = $collected;
             }
         }
-
         $statement->rewind();
 
         return $keys;

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -13,7 +15,7 @@
  */
 namespace Cake\TestSuite\Constraint\Response;
 
-use Cake\Http\Response;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * BodyContains
@@ -30,10 +32,10 @@ class BodyContains extends ResponseBase
     /**
      * Constructor.
      *
-     * @param Response $response Response
+     * @param \Psr\Http\Message\ResponseInterface $response A response instance.
      * @param bool $ignoreCase Ignore case
      */
-    public function __construct(Response $response, $ignoreCase = false)
+    public function __construct(ResponseInterface $response, bool $ignoreCase = false)
     {
         parent::__construct($response);
 
@@ -46,7 +48,7 @@ class BodyContains extends ResponseBase
      * @param mixed $other Expected type
      * @return bool
      */
-    public function matches($other)
+    public function matches($other): bool
     {
         $method = 'mb_strpos';
         if ($this->ignoreCase) {
@@ -61,7 +63,7 @@ class BodyContains extends ResponseBase
      *
      * @return string
      */
-    public function toString()
+    public function toString(): string
     {
         return 'is in response body';
     }

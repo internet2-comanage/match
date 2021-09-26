@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -17,7 +19,7 @@ namespace Cake\Console;
 use Cake\Core\App;
 use Cake\Core\Configure;
 use Cake\Core\Plugin;
-use Cake\Filesystem\Folder;
+use Cake\Filesystem\Filesystem;
 use Cake\Utility\Inflector;
 
 /**
@@ -33,7 +35,7 @@ class CommandScanner
      *
      * @return array A list of command metadata.
      */
-    public function scanCore()
+    public function scanCore(): array
     {
         $coreShells = $this->scanDir(
             dirname(__DIR__) . DIRECTORY_SEPARATOR . 'Shell' . DIRECTORY_SEPARATOR,
@@ -56,17 +58,17 @@ class CommandScanner
      *
      * @return array A list of command metadata.
      */
-    public function scanApp()
+    public function scanApp(): array
     {
         $appNamespace = Configure::read('App.namespace');
         $appShells = $this->scanDir(
-            App::path('Shell')[0],
+            App::classPath('Shell')[0],
             $appNamespace . '\Shell\\',
             '',
             []
         );
         $appCommands = $this->scanDir(
-            App::path('Command')[0],
+            App::classPath('Command')[0],
             $appNamespace . '\Command\\',
             '',
             []
@@ -81,7 +83,7 @@ class CommandScanner
      * @param string $plugin The named plugin.
      * @return array A list of command metadata.
      */
-    public function scanPlugin($plugin)
+    public function scanPlugin(string $plugin): array
     {
         if (!Plugin::isLoaded($plugin)) {
             return [];
@@ -106,39 +108,41 @@ class CommandScanner
      * @param string[] $hide A list of command names to hide as they are internal commands.
      * @return array The list of shell info arrays based on scanning the filesystem and inflection.
      */
-    protected function scanDir($path, $namespace, $prefix, array $hide)
+    protected function scanDir(string $path, string $namespace, string $prefix, array $hide): array
     {
-        $dir = new Folder($path);
-        $contents = $dir->read(true, true);
-        if (empty($contents[1])) {
+        if (!is_dir($path)) {
             return [];
         }
 
-        $classPattern = '/(Shell|Command)$/';
-        $shells = [];
-        foreach ($contents[1] as $file) {
-            if (substr($file, -4) !== '.php') {
-                continue;
-            }
-            $shell = substr($file, 0, -4);
-            if (!preg_match($classPattern, $shell)) {
-                continue;
-            }
+        // This ensures `Command` class is not added to the list.
+        $hide[] = '';
 
-            $name = Inflector::underscore(preg_replace($classPattern, '', $shell));
+        $classPattern = '/(Shell|Command)\.php$/';
+        $fs = new Filesystem();
+        /** @var \SplFileInfo[] $files */
+        $files = $fs->find($path, $classPattern);
+
+        $shells = [];
+        foreach ($files as $fileInfo) {
+            $file = $fileInfo->getFilename();
+
+            $name = Inflector::underscore(preg_replace($classPattern, '', $file));
             if (in_array($name, $hide, true)) {
                 continue;
             }
 
-            $class = $namespace . $shell;
-            if (!is_subclass_of($class, Shell::class) && !is_subclass_of($class, Command::class)) {
+            $class = $namespace . $fileInfo->getBasename('.php');
+            /** @psalm-suppress DeprecatedClass */
+            if (
+                !is_subclass_of($class, Shell::class)
+                && !is_subclass_of($class, CommandInterface::class)
+            ) {
                 continue;
             }
-
-            if (is_subclass_of($class, Command::class)) {
+            if (is_subclass_of($class, BaseCommand::class)) {
                 $name = $class::defaultName();
             }
-            $shells[] = [
+            $shells[$path . $file] = [
                 'file' => $path . $file,
                 'fullName' => $prefix . $name,
                 'name' => $name,
@@ -146,6 +150,8 @@ class CommandScanner
             ];
         }
 
-        return $shells;
+        ksort($shells);
+
+        return array_values($shells);
     }
 }

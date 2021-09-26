@@ -15,6 +15,7 @@
 namespace App\Controller;
 
 use Cake\Core\Configure;
+use Cake\Event\EventInterface;
 use Cake\Network\Exception\ForbiddenException;
 use Cake\Network\Exception\NotFoundException;
 use Cake\View\Exception\MissingTemplateException;
@@ -32,10 +33,10 @@ class PagesController extends AppController
    * Callback run prior to the request action.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
   
-  public function beforeFilter(\Cake\Event\Event $event) {
+  public function beforeFilter(EventInterface $event) {
     parent::beforeFilter($event);
     
     $param = $this->request->getParam('pass.0');

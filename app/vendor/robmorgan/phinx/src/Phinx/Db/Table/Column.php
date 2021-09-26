@@ -1,78 +1,102 @@
 <?php
+
 /**
- * Phinx
- *
- * (The MIT license)
- * Copyright (c) 2015 Rob Morgan
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated * documentation files (the "Software"), to
- * deal in the Software without restriction, including without limitation the
- * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
- * sell copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
- * IN THE SOFTWARE.
- *
- * @package    Phinx
- * @subpackage Phinx\Db
+ * MIT License
+ * For full license information, please view the LICENSE file that was distributed with this source code.
  */
+
 namespace Phinx\Db\Table;
 
 use Phinx\Db\Adapter\AdapterInterface;
+use RuntimeException;
 
 /**
- *
  * This object is based loosely on: http://api.rubyonrails.org/classes/ActiveRecord/ConnectionAdapters/Table.html.
  */
 class Column
 {
+    public const BIGINTEGER = AdapterInterface::PHINX_TYPE_BIG_INTEGER;
+    public const SMALLINTEGER = AdapterInterface::PHINX_TYPE_SMALL_INTEGER;
+    public const TINYINTEGER = AdapterInterface::PHINX_TYPE_TINY_INTEGER;
+    public const BINARY = AdapterInterface::PHINX_TYPE_BINARY;
+    public const BOOLEAN = AdapterInterface::PHINX_TYPE_BOOLEAN;
+    public const CHAR = AdapterInterface::PHINX_TYPE_CHAR;
+    public const DATE = AdapterInterface::PHINX_TYPE_DATE;
+    public const DATETIME = AdapterInterface::PHINX_TYPE_DATETIME;
+    public const DECIMAL = AdapterInterface::PHINX_TYPE_DECIMAL;
+    public const FLOAT = AdapterInterface::PHINX_TYPE_FLOAT;
+    public const INTEGER = AdapterInterface::PHINX_TYPE_INTEGER;
+    public const STRING = AdapterInterface::PHINX_TYPE_STRING;
+    public const TEXT = AdapterInterface::PHINX_TYPE_TEXT;
+    public const TIME = AdapterInterface::PHINX_TYPE_TIME;
+    public const TIMESTAMP = AdapterInterface::PHINX_TYPE_TIMESTAMP;
+    public const UUID = AdapterInterface::PHINX_TYPE_UUID;
+    public const BINARYUUID = AdapterInterface::PHINX_TYPE_BINARYUUID;
+    /** MySQL-only column type */
+    public const MEDIUMINTEGER = AdapterInterface::PHINX_TYPE_MEDIUM_INTEGER;
+    /** MySQL-only column type */
+    public const ENUM = AdapterInterface::PHINX_TYPE_ENUM;
+    /** MySQL-only column type */
+    public const SET = AdapterInterface::PHINX_TYPE_STRING;
+    /** MySQL-only column type */
+    public const BLOB = AdapterInterface::PHINX_TYPE_BLOB;
+    /** MySQL-only column type */
+    public const YEAR = AdapterInterface::PHINX_TYPE_YEAR;
+    /** MySQL/Postgres-only column type */
+    public const JSON = AdapterInterface::PHINX_TYPE_JSON;
+    /** Postgres-only column type */
+    public const JSONB = AdapterInterface::PHINX_TYPE_JSONB;
+    /** Postgres-only column type */
+    public const CIDR = AdapterInterface::PHINX_TYPE_CIDR;
+    /** Postgres-only column type */
+    public const INET = AdapterInterface::PHINX_TYPE_INET;
+    /** Postgres-only column type */
+    public const MACADDR = AdapterInterface::PHINX_TYPE_MACADDR;
+    /** Postgres-only column type */
+    public const INTERVAL = AdapterInterface::PHINX_TYPE_INTERVAL;
+
     /**
      * @var string
      */
     protected $name;
 
     /**
-     * @var string
+     * @var string|\Phinx\Util\Literal
      */
     protected $type;
 
     /**
-     * @var integer
+     * @var int
      */
-    protected $limit = null;
+    protected $limit;
 
     /**
-     * @var boolean
+     * @var bool
      */
     protected $null = false;
 
     /**
-     * @var mixed
+     * @var mixed|null
      */
-    protected $default = null;
+    protected $default;
 
     /**
-     * @var boolean
+     * @var bool
      */
     protected $identity = false;
 
     /**
-     * @var integer
+     * @var int
      */
-    protected $precision;
+    protected $seed;
 
     /**
-     * @var integer
+     * @var int
+     */
+    protected $increment;
+
+    /**
+     * @var int
      */
     protected $scale;
 
@@ -92,19 +116,19 @@ class Column
     protected $comment;
 
     /**
-     * @var boolean
+     * @var bool
      */
     protected $signed = true;
 
     /**
-     * @var boolean
+     * @var bool
      */
     protected $timezone = false;
 
     /**
      * @var array
      */
-    protected $properties = array();
+    protected $properties = [];
 
     /**
      * @var string
@@ -117,6 +141,11 @@ class Column
     protected $encoding;
 
     /**
+     * @var int|null
+     */
+    protected $srid;
+
+    /**
      * @var array
      */
     protected $values;
@@ -124,19 +153,20 @@ class Column
     /**
      * Sets the column name.
      *
-     * @param string $name
-     * @return Column
+     * @param string $name Name
+     * @return $this
      */
     public function setName($name)
     {
         $this->name = $name;
+
         return $this;
     }
 
     /**
      * Gets the column name.
      *
-     * @return string
+     * @return string|null
      */
     public function getName()
     {
@@ -146,19 +176,20 @@ class Column
     /**
      * Sets the column type.
      *
-     * @param string $type
-     * @return Column
+     * @param string|\Phinx\Util\Literal $type Column type
+     * @return $this
      */
     public function setType($type)
     {
         $this->type = $type;
+
         return $this;
     }
 
     /**
      * Gets the column type.
      *
-     * @return string
+     * @return string|\Phinx\Util\Literal
      */
     public function getType()
     {
@@ -168,19 +199,20 @@ class Column
     /**
      * Sets the column limit.
      *
-     * @param integer $limit
-     * @return Column
+     * @param int $limit Limit
+     * @return $this
      */
     public function setLimit($limit)
     {
         $this->limit = $limit;
+
         return $this;
     }
 
     /**
      * Gets the column limit.
      *
-     * @return integer
+     * @return int
      */
     public function getLimit()
     {
@@ -190,19 +222,20 @@ class Column
     /**
      * Sets whether the column allows nulls.
      *
-     * @param boolean $null
-     * @return Column
+     * @param bool $null Null
+     * @return $this
      */
     public function setNull($null)
     {
-        $this->null = (bool) $null;
+        $this->null = (bool)$null;
+
         return $this;
     }
 
     /**
      * Gets whether the column allows nulls.
      *
-     * @return boolean
+     * @return bool
      */
     public function getNull()
     {
@@ -212,7 +245,7 @@ class Column
     /**
      * Does the column allow nulls?
      *
-     * @return boolean
+     * @return bool
      */
     public function isNull()
     {
@@ -222,12 +255,13 @@ class Column
     /**
      * Sets the default column value.
      *
-     * @param mixed $default
-     * @return Column
+     * @param mixed $default Default
+     * @return $this
      */
     public function setDefault($default)
     {
         $this->default = $default;
+
         return $this;
     }
 
@@ -244,19 +278,20 @@ class Column
     /**
      * Sets whether or not the column is an identity column.
      *
-     * @param boolean $identity
-     * @return Column
+     * @param bool $identity Identity
+     * @return $this
      */
     public function setIdentity($identity)
     {
         $this->identity = $identity;
+
         return $this;
     }
 
     /**
      * Gets whether or not the column is an identity column.
      *
-     * @return boolean
+     * @return bool
      */
     public function getIdentity()
     {
@@ -266,7 +301,7 @@ class Column
     /**
      * Is the column an identity column?
      *
-     * @return boolean
+     * @return bool
      */
     public function isIdentity()
     {
@@ -277,11 +312,12 @@ class Column
      * Sets the name of the column to add this column after.
      *
      * @param string $after After
-     * @return Column
+     * @return $this
      */
     public function setAfter($after)
     {
         $this->after = $after;
+
         return $this;
     }
 
@@ -298,12 +334,13 @@ class Column
     /**
      * Sets the 'ON UPDATE' mysql column function.
      *
-     * @param  string $update On Update function
-     * @return Column
+     * @param string $update On Update function
+     * @return $this
      */
     public function setUpdate($update)
     {
         $this->update = $update;
+
         return $this;
     }
 
@@ -318,43 +355,103 @@ class Column
     }
 
     /**
-     * Sets the column precision for decimal.
+     * Sets the number precision for decimal or float column.
      *
-     * @param integer $precision
-     * @return Column
+     * For example `DECIMAL(5,2)`, 5 is the precision and 2 is the scale,
+     * and the column could store value from -999.99 to 999.99.
+     *
+     * @param int $precision Number precision
+     * @return $this
      */
     public function setPrecision($precision)
     {
-        $this->precision = $precision;
+        $this->setLimit($precision);
+
         return $this;
     }
 
     /**
-     * Gets the column precision for decimal.
+     * Gets the number precision for decimal or float column.
      *
-     * @return integer
+     * For example `DECIMAL(5,2)`, 5 is the precision and 2 is the scale,
+     * and the column could store value from -999.99 to 999.99.
+     *
+     * @return int
      */
     public function getPrecision()
     {
-        return $this->precision;
+        return $this->limit;
     }
 
     /**
-     * Sets the column scale for decimal.
+     * Gets the column identity seed.
      *
-     * @param integer $scale
-     * @return Column
+     * @return int
+     */
+    public function getSeed()
+    {
+        return $this->seed;
+    }
+
+    /**
+     * Gets the column identity increment.
+     *
+     * @return int
+     */
+    public function getIncrement()
+    {
+        return $this->increment;
+    }
+
+    /**
+     * Sets the column identity seed.
+     *
+     * @param int $seed Number seed
+     * @return $this
+     */
+    public function setSeed($seed)
+    {
+        $this->seed = $seed;
+
+        return $this;
+    }
+
+    /**
+     * Sets the column identity increment.
+     *
+     * @param int $increment Number increment
+     * @return $this
+     */
+    public function setIncrement($increment)
+    {
+        $this->increment = $increment;
+
+        return $this;
+    }
+
+    /**
+     * Sets the number scale for decimal or float column.
+     *
+     * For example `DECIMAL(5,2)`, 5 is the precision and 2 is the scale,
+     * and the column could store value from -999.99 to 999.99.
+     *
+     * @param int $scale Number scale
+     * @return $this
      */
     public function setScale($scale)
     {
         $this->scale = $scale;
+
         return $this;
     }
 
     /**
-     * Gets the column scale for decimal.
+     * Gets the number scale for decimal or float column.
      *
-     * @return integer
+     * For example `DECIMAL(5,2)`, 5 is the precision and 2 is the scale,
+     * and the column could store value from -999.99 to 999.99.
+     *
+     * @return int
      */
     public function getScale()
     {
@@ -362,14 +459,33 @@ class Column
     }
 
     /**
+     * Sets the number precision and scale for decimal or float column.
+     *
+     * For example `DECIMAL(5,2)`, 5 is the precision and 2 is the scale,
+     * and the column could store value from -999.99 to 999.99.
+     *
+     * @param int $precision Number precision
+     * @param int $scale Number scale
+     * @return $this
+     */
+    public function setPrecisionAndScale($precision, $scale)
+    {
+        $this->setLimit($precision);
+        $this->scale = $scale;
+
+        return $this;
+    }
+
+    /**
      * Sets the column comment.
      *
-     * @param string $comment
-     * @return Column
+     * @param string $comment Comment
+     * @return $this
      */
     public function setComment($comment)
     {
         $this->comment = $comment;
+
         return $this;
     }
 
@@ -386,19 +502,20 @@ class Column
     /**
      * Sets whether field should be signed.
      *
-     * @param bool $signed
-     * @return Column
+     * @param bool $signed Signed
+     * @return $this
      */
     public function setSigned($signed)
     {
-        $this->signed = (bool) $signed;
+        $this->signed = (bool)$signed;
+
         return $this;
     }
 
     /**
      * Gets whether field should be signed.
      *
-     * @return boolean
+     * @return bool
      */
     public function getSigned()
     {
@@ -408,7 +525,7 @@ class Column
     /**
      * Should the column be signed?
      *
-     * @return boolean
+     * @return bool
      */
     public function isSigned()
     {
@@ -419,19 +536,20 @@ class Column
      * Sets whether the field should have a timezone identifier.
      * Used for date/time columns only!
      *
-     * @param bool $timezone
-     * @return Column
+     * @param bool $timezone Timezone
+     * @return $this
      */
     public function setTimezone($timezone)
     {
-        $this->timezone = (bool) $timezone;
+        $this->timezone = (bool)$timezone;
+
         return $this;
     }
 
     /**
      * Gets whether field has a timezone identifier.
      *
-     * @return boolean
+     * @return bool
      */
     public function getTimezone()
     {
@@ -441,7 +559,7 @@ class Column
     /**
      * Should the column have a timezone?
      *
-     * @return boolean
+     * @return bool
      */
     public function isTimezone()
     {
@@ -451,13 +569,13 @@ class Column
     /**
      * Sets field properties.
      *
-     * @param array $properties
-     *
-     * @return Column
+     * @param array $properties Properties
+     * @return $this
      */
     public function setProperties($properties)
     {
         $this->properties = $properties;
+
         return $this;
     }
 
@@ -474,9 +592,8 @@ class Column
     /**
      * Sets field values.
      *
-     * @param mixed (array|string) $values
-     *
-     * @return Column
+     * @param string[]|string $values Value(s)
+     * @return $this
      */
     public function setValues($values)
     {
@@ -484,6 +601,7 @@ class Column
             $values = preg_split('/,\s*/', $values);
         }
         $this->values = $values;
+
         return $this;
     }
 
@@ -500,21 +618,11 @@ class Column
     /**
      * Sets the column collation.
      *
-     * @param string $collation
-     *
-     * @throws \UnexpectedValueException If collation not allowed for type
+     * @param string $collation Collation
      * @return $this
      */
     public function setCollation($collation)
     {
-        $allowedTypes = array(
-            AdapterInterface::PHINX_TYPE_CHAR,
-            AdapterInterface::PHINX_TYPE_STRING,
-            AdapterInterface::PHINX_TYPE_TEXT,
-        );
-        if (!in_array($this->getType(), $allowedTypes))
-            throw new \UnexpectedValueException('Collation may be set only for types: ' . implode(', ', $allowedTypes));
-
         $this->collation = $collation;
 
         return $this;
@@ -533,21 +641,11 @@ class Column
     /**
      * Sets the column character set.
      *
-     * @param string $encoding
-     *
-     * @throws \UnexpectedValueException If character set not allowed for type
+     * @param string $encoding Encoding
      * @return $this
      */
     public function setEncoding($encoding)
     {
-        $allowedTypes = array(
-            AdapterInterface::PHINX_TYPE_CHAR,
-            AdapterInterface::PHINX_TYPE_STRING,
-            AdapterInterface::PHINX_TYPE_TEXT,
-        );
-        if (!in_array($this->getType(), $allowedTypes))
-            throw new \UnexpectedValueException('Character set may be set only for types: ' . implode(', ', $allowedTypes));
-
         $this->encoding = $encoding;
 
         return $this;
@@ -564,18 +662,40 @@ class Column
     }
 
     /**
+     * Sets the column SRID.
+     *
+     * @param int $srid SRID
+     * @return \Phinx\Db\Table\Column
+     */
+    public function setSrid($srid)
+    {
+        $this->srid = $srid;
+
+        return $this;
+    }
+
+    /**
+     * Gets the column SRID.
+     *
+     * @return int|null
+     */
+    public function getSrid()
+    {
+        return $this->srid;
+    }
+
+    /**
      * Gets all allowed options. Each option must have a corresponding `setFoo` method.
      *
      * @return array
      */
     protected function getValidOptions()
     {
-        return array(
+        return [
             'limit',
             'default',
             'null',
             'identity',
-            'precision',
             'scale',
             'after',
             'update',
@@ -586,7 +706,10 @@ class Column
             'values',
             'collation',
             'encoding',
-        );
+            'srid',
+            'seed',
+            'increment',
+        ];
     }
 
     /**
@@ -596,16 +719,18 @@ class Column
      */
     protected function getAliasedOptions()
     {
-        return array(
+        return [
             'length' => 'limit',
-        );
+            'precision' => 'limit',
+        ];
     }
 
     /**
      * Utility method that maps an array of column options to this objects methods.
      *
      * @param array $options Options
-     * @return Column
+     * @throws \RuntimeException
+     * @return $this
      */
     public function setOptions($options)
     {
@@ -619,12 +744,13 @@ class Column
             }
 
             if (!in_array($option, $validOptions, true)) {
-                throw new \RuntimeException(sprintf('"%s" is not a valid column option.', $option));
+                throw new RuntimeException(sprintf('"%s" is not a valid column option.', $option));
             }
 
             $method = 'set' . ucfirst($option);
             $this->$method($value);
         }
+
         return $this;
     }
 }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -21,18 +23,21 @@ use Cake\Http\Exception\NotFoundException;
 class ToolbarController extends DebugKitController
 {
     /**
-     * components
-     *
-     * @var array
-     */
-    public $components = ['RequestHandler'];
-
-    /**
      * View class
      *
      * @var string
      */
     public $viewClass = 'Cake\View\JsonView';
+
+    /**
+     * Initialize controller
+     *
+     * @return void
+     */
+    public function initialize(): void
+    {
+        $this->loadComponent('RequestHandler');
+    }
 
     /**
      * Clear a named cache.
@@ -46,10 +51,8 @@ class ToolbarController extends DebugKitController
         if (!$this->request->getData('name')) {
             throw new NotFoundException(__d('debug_kit', 'Invalid cache engine name.'));
         }
-        $result = Cache::clear(false, $this->request->getData('name'));
-        $this->set([
-            '_serialize' => ['success'],
-            'success' => $result,
-        ]);
+        $result = Cache::clear($this->request->getData('name'));
+        $this->set('success', $result);
+        $this->viewBuilder()->setOption('serialize', ['success']);
     }
 }

@@ -32,6 +32,7 @@ namespace App\Controller;
 use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
+use Cake\Event\EventInterface;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Match\AttributeManager;
@@ -51,7 +52,7 @@ class MatchgridRecordsController extends StandardController {
    * @since  COmanage Match v1.0.0
    */
   
-  public function initialize() {
+  public function initialize(): void {
     parent::initialize();
     
     // In order to configure MatchgridRecords with the correct table name, we
@@ -131,7 +132,7 @@ class MatchgridRecordsController extends StandardController {
         // We could coerce validation errors into a newEntity, but we probably don't have them
         //        $this->set('vv_obj', $this->MatchgridRecords->newEntity($this->request->getData()));
         // Create an empty entity for FormHelper
-        $this->set('vv_obj', $this->MatchgridRecords->newEntity());
+        $this->set('vv_obj', $this->MatchgridRecords->newEmptyEntity());
         
         // We can't call parent::add, since it will try to reprocess the save, so we have
         // to manually make some calls.
@@ -156,10 +157,10 @@ class MatchgridRecordsController extends StandardController {
    * Callback run prior to the view rendering.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
 
-  public function beforeRender(\Cake\Event\Event $event) {
+  public function beforeRender(EventInterface $event) {
     parent::beforeRender($event);
     
     // Pull the Matchgrid configuration in order to pass the attribute configuration.
@@ -304,7 +305,7 @@ class MatchgridRecordsController extends StandardController {
         return $this->redirect([
           'action' => 'edit',
           $id,
-          'matchgrid_id' => $this->cur_mg->id
+          '?' => ['matchgrid_id' => $this->cur_mg->id]
         ]);
       }
       catch(\Exception $e) {
@@ -412,7 +413,7 @@ class MatchgridRecordsController extends StandardController {
         'controller' => 'matchgrids',
         'action'     => 'reconcile',
         $this->cur_mg->id,
-        'rowid'      => $matchRequest
+        '?' => ['rowid'      => $matchRequest]
       ]);
     }
     
@@ -421,7 +422,7 @@ class MatchgridRecordsController extends StandardController {
     return $this->redirect([
       'action' => 'edit',
       $id,
-      'matchgrid_id' => $this->cur_mg->id
+      '?' => ['matchgrid_id' => $this->cur_mg->id]
     ]);
   }
 }

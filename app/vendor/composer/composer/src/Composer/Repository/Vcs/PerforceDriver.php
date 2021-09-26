@@ -23,12 +23,10 @@ use Composer\Util\Perforce;
  */
 class PerforceDriver extends VcsDriver
 {
-    /** @var string */
     protected $depot;
-    /** @var string */
     protected $branch;
-    /** @var ?Perforce */
-    protected $perforce = null;
+    /** @var Perforce */
+    protected $perforce;
 
     /**
      * {@inheritDoc}
@@ -118,12 +116,14 @@ class PerforceDriver extends VcsDriver
      */
     public function getSource($identifier)
     {
-        return array(
+        $source = array(
             'type' => 'perforce',
             'url' => $this->repoConfig['url'],
             'reference' => $identifier,
             'p4user' => $this->perforce->getUser(),
         );
+
+        return $source;
     }
 
     /**
@@ -140,6 +140,7 @@ class PerforceDriver extends VcsDriver
     public function hasComposerFile($identifier)
     {
         $composerInfo = $this->perforce->getComposerInformation('//' . $this->depot . '/' . $identifier);
+        $composerInfoIdentifier = $identifier;
 
         return !empty($composerInfo);
     }
@@ -149,7 +150,7 @@ class PerforceDriver extends VcsDriver
      */
     public function getContents($url)
     {
-        throw new \BadMethodCallException('Not implemented/used in PerforceDriver');
+        return false;
     }
 
     /**

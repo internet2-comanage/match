@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -14,7 +16,7 @@ namespace DebugKit\Panel;
 
 use Cake\Collection\Collection;
 use Cake\Datasource\EntityInterface;
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\Form\Form;
 use Cake\ORM\Query;
 use Cake\ORM\ResultSet;
@@ -29,23 +31,20 @@ use SimpleXMLElement;
 
 /**
  * Provides debug information on the View variables.
- *
  */
 class VariablesPanel extends DebugPanel
 {
-
     /**
      * Extracts nested validation errors
      *
-     * @param EntityInterface $entity Entity to extract
-     *
+     * @param \Cake\Datasource\EntityInterface $entity Entity to extract
      * @return array
      */
     protected function _getErrors(EntityInterface $entity)
     {
-        $errors = $entity->errors();
+        $errors = $entity->getErrors();
 
-        foreach ($entity->visibleProperties() as $property) {
+        foreach ($entity->getVisible() as $property) {
             $v = $entity[$property];
             if ($v instanceof EntityInterface) {
                 $errors[$property] = $this->_getErrors($v);
@@ -67,7 +66,6 @@ class VariablesPanel extends DebugPanel
      *
      * @param callable $walker The walker to apply on the debug info array.
      * @param object $item The item whose debug info to retrieve.
-     *
      * @return array|string
      */
     protected function _walkDebugInfo(callable $walker, $item)
@@ -75,7 +73,14 @@ class VariablesPanel extends DebugPanel
         try {
             $info = $item->__debugInfo();
         } catch (\Exception $exception) {
-            return __d('debug_kit', 'Could not retrieve debug info - {0}. Error: {1} in {2}, line {3}', get_class($item), $exception->getMessage(), $exception->getFile(), $exception->getLine());
+            return __d(
+                'debug_kit',
+                'Could not retrieve debug info - {0}. Error: {1} in {2}, line {3}',
+                get_class($item),
+                $exception->getMessage(),
+                $exception->getFile(),
+                $exception->getLine()
+            );
         }
 
         return array_map($walker, $info);
@@ -84,12 +89,12 @@ class VariablesPanel extends DebugPanel
     /**
      * Shutdown event
      *
-     * @param \Cake\Event\Event $event The event
+     * @param \Cake\Event\EventInterface $event The event
      * @return void
      */
-    public function shutdown(Event $event)
+    public function shutdown(EventInterface $event)
     {
-        /* @var \Cake\Controller\Controller $controller */
+        /** @var \Cake\Controller\Controller $controller */
         $controller = $event->getSubject();
         $errors = [];
 
@@ -138,7 +143,7 @@ class VariablesPanel extends DebugPanel
             return $this->trySerialize($item);
         };
         // Copy so viewVars is not mutated.
-        $vars = $controller->viewVars;
+        $vars = $controller->viewBuilder()->getVars();
         array_walk_recursive($vars, $walker);
 
         foreach ($vars as $k => $v) {
@@ -146,9 +151,9 @@ class VariablesPanel extends DebugPanel
             if ($v instanceof EntityInterface) {
                 $errors[$k] = $this->_getErrors($v);
             } elseif ($v instanceof Form) {
-                $formError = $v->getErrors();
-                if (!empty($formError)) {
-                    $errors[$k] = $formError;
+                $formErrors = $v->getErrors();
+                if ($formErrors) {
+                    $errors[$k] = $formErrors;
                 }
             }
         }
@@ -173,10 +178,23 @@ class VariablesPanel extends DebugPanel
             return $item;
         } catch (\Exception $e) {
             if (is_object($item)) {
-                return __d('debug_kit', 'Unserializable object - {0}. Error: {1} in {2}, line {3}', get_class($item), $e->getMessage(), $e->getFile(), $e->getLine());
+                return __d(
+                    'debug_kit',
+                    'Unserializable object - {0}. Error: {1} in {2}, line {3}',
+                    get_class($item),
+                    $e->getMessage(),
+                    $e->getFile(),
+                    $e->getLine()
+                );
             }
 
-            return __d('debug_kit', 'Unserializable Error: {1} in {2}, line {3}', $e->getMessage(), $e->getFile(), $e->getLine());
+            return __d(
+                'debug_kit',
+                'Unserializable Error: {1} in {2}, line {3}',
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine()
+            );
         }
     }
 

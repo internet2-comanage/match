@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,15 +18,19 @@ namespace Cake\Http;
 use Cake\Core\App;
 use Cake\Core\Exception\Exception;
 use Cake\Core\InstanceConfigTrait;
-use Cake\Http\Client\AdapterInterface;
 use Cake\Http\Client\Adapter\Curl;
 use Cake\Http\Client\Adapter\Stream;
+use Cake\Http\Client\AdapterInterface;
 use Cake\Http\Client\Request;
+use Cake\Http\Client\Response;
 use Cake\Http\Cookie\CookieCollection;
 use Cake\Http\Cookie\CookieInterface;
 use Cake\Utility\Hash;
 use InvalidArgumentException;
 use Laminas\Diactoros\Uri;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * The end user interface for doing HTTP requests.
@@ -94,7 +100,7 @@ use Laminas\Diactoros\Uri;
  * specify which authentication strategy you want to use.
  * CakePHP comes with built-in support for basic authentication.
  */
-class Client
+class Client implements ClientInterface
 {
     use InstanceConfigTrait;
 
@@ -162,7 +168,7 @@ class Client
      * @param array $config Config options for scoped clients.
      * @throws \InvalidArgumentException
      */
-    public function __construct($config = [])
+    public function __construct(array $config = [])
     {
         $this->setConfig($config);
 
@@ -199,7 +205,7 @@ class Client
      *
      * @return \Cake\Http\Cookie\CookieCollection
      */
-    public function cookies()
+    public function cookies(): CookieCollection
     {
         return $this->_cookies;
     }
@@ -230,15 +236,15 @@ class Client
      * this feature.
      *
      * @param string $url The url or path you want to request.
-     * @param array $data The query data you want to send.
+     * @param array|string $data The query data you want to send.
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function get($url, $data = [], array $options = [])
+    public function get(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $body = null;
-        if (isset($data['_content'])) {
+        if (is_array($data) && isset($data['_content'])) {
             $body = $data['_content'];
             unset($data['_content']);
         }
@@ -260,7 +266,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function post($url, $data = [], array $options = [])
+    public function post(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -276,7 +282,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function put($url, $data = [], array $options = [])
+    public function put(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -292,7 +298,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function patch($url, $data = [], array $options = [])
+    public function patch(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -308,7 +314,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function options($url, $data = [], array $options = [])
+    public function options(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -324,7 +330,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function trace($url, $data = [], array $options = [])
+    public function trace(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -340,7 +346,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function delete($url, $data = [], array $options = [])
+    public function delete(string $url, $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, [], $options);
@@ -356,7 +362,7 @@ class Client
      * @param array $options Additional options for the request.
      * @return \Cake\Http\Client\Response
      */
-    public function head($url, array $data = [], array $options = [])
+    public function head(string $url, array $data = [], array $options = []): Response
     {
         $options = $this->_mergeOptions($options);
         $url = $this->buildUrl($url, $data, $options);
@@ -373,7 +379,7 @@ class Client
      * @param array $options The options to use. Contains auth, proxy, etc.
      * @return \Cake\Http\Client\Response
      */
-    protected function _doRequest($method, $url, $data, $options)
+    protected function _doRequest(string $method, string $url, $data, $options): Response
     {
         $request = $this->_createRequest(
             $method,
@@ -391,9 +397,21 @@ class Client
      * @param array $options Options to merge.
      * @return array Options merged with set config.
      */
-    protected function _mergeOptions($options)
+    protected function _mergeOptions(array $options): array
     {
         return Hash::merge($this->_config, $options);
+    }
+
+    /**
+     * Sends a PSR-7 request and returns a PSR-7 response.
+     *
+     * @param \Psr\Http\Message\RequestInterface $request Request instance.
+     * @return \Psr\Http\Message\ResponseInterface Response instance.
+     * @throws \Psr\Http\Client\ClientExceptionInterface If an error happens while processing the request.
+     */
+    public function sendRequest(RequestInterface $request): ResponseInterface
+    {
+        return $this->send($request, $this->_config);
     }
 
     /**
@@ -402,11 +420,11 @@ class Client
      * Used internally by other methods, but can also be used to send
      * handcrafted Request objects.
      *
-     * @param \Cake\Http\Client\Request $request The request to send.
+     * @param \Psr\Http\Message\RequestInterface $request The request to send.
      * @param array $options Additional options to use.
      * @return \Cake\Http\Client\Response
      */
-    public function send(Request $request, $options = [])
+    public function send(RequestInterface $request, array $options = []): Response
     {
         $redirects = 0;
         if (isset($options['redirect'])) {
@@ -439,14 +457,13 @@ class Client
     /**
      * Send a request without redirection.
      *
-     * @param \Cake\Http\Client\Request $request The request to send.
+     * @param \Psr\Http\Message\RequestInterface $request The request to send.
      * @param array $options Additional options to use.
      * @return \Cake\Http\Client\Response
      */
-    protected function _sendRequest(Request $request, $options)
+    protected function _sendRequest(RequestInterface $request, array $options): Response
     {
         $responses = $this->_adapter->send($request, $options);
-        $url = $request->getUri();
         foreach ($responses as $response) {
             $this->_cookies = $this->_cookies->addFromResponse($response, $request);
         }
@@ -462,13 +479,13 @@ class Client
      * @param array $options The config options stored with Client::config()
      * @return string A complete url with scheme, port, host, and path.
      */
-    public function buildUrl($url, $query = [], $options = [])
+    public function buildUrl(string $url, $query = [], array $options = []): string
     {
         if (empty($options) && empty($query)) {
             return $url;
         }
         if ($query) {
-            $q = (strpos($url, '?') === false) ? '?' : '&';
+            $q = strpos($url, '?') === false ? '?' : '&';
             $url .= $q;
             $url .= is_string($query) ? $query : http_build_query($query);
         }
@@ -492,7 +509,7 @@ class Client
             'https' => 443,
         ];
         $out = $options['scheme'] . '://' . $options['host'];
-        if ($options['port'] && $options['port'] != $defaultPorts[$options['scheme']]) {
+        if ($options['port'] && (int)$options['port'] !== $defaultPorts[$options['scheme']]) {
             $out .= ':' . $options['port'];
         }
         $out .= '/' . ltrim($url, '/');
@@ -509,9 +526,9 @@ class Client
      * @param array $options The options to use. Contains auth, proxy, etc.
      * @return \Cake\Http\Client\Request
      */
-    protected function _createRequest($method, $url, $data, $options)
+    protected function _createRequest(string $method, string $url, $data, $options): Request
     {
-        $headers = isset($options['headers']) ? (array)$options['headers'] : [];
+        $headers = (array)($options['headers'] ?? []);
         if (isset($options['type'])) {
             $headers = array_merge($headers, $this->_typeHeaders($options['type']));
         }
@@ -520,9 +537,9 @@ class Client
         }
 
         $request = new Request($url, $method, $headers, $data);
+        /** @var \Cake\Http\Client\Request $request */
         $request = $request->withProtocolVersion($this->getConfig('protocolVersion'));
-
-        $cookies = isset($options['cookies']) ? $options['cookies'] : [];
+        $cookies = $options['cookies'] ?? [];
         /** @var \Cake\Http\Client\Request $request */
         $request = $this->_cookies->addToRequest($request, $cookies);
         if (isset($options['auth'])) {
@@ -542,8 +559,9 @@ class Client
      * @param string $type short type alias or full mimetype.
      * @return string[] Headers to set on the request.
      * @throws \Cake\Core\Exception\Exception When an unknown type alias is used.
+     * @psalm-return array{Accept: string, Content-Type: string}
      */
-    protected function _typeHeaders($type)
+    protected function _typeHeaders(string $type): array
     {
         if (strpos($type, '/') !== false) {
             return [
@@ -575,14 +593,13 @@ class Client
      * @param array $options Array of options containing the 'auth' key.
      * @return \Cake\Http\Client\Request The updated request object.
      */
-    protected function _addAuthentication(Request $request, $options)
+    protected function _addAuthentication(Request $request, array $options): Request
     {
         $auth = $options['auth'];
         /** @var \Cake\Http\Client\Auth\Basic $adapter */
         $adapter = $this->_createAuth($auth, $options);
-        $result = $adapter->authentication($request, $options['auth']);
 
-        return $result ?: $request;
+        return $adapter->authentication($request, $options['auth']);
     }
 
     /**
@@ -595,14 +612,13 @@ class Client
      * @param array $options Array of options containing the 'proxy' key.
      * @return \Cake\Http\Client\Request The updated request object.
      */
-    protected function _addProxy(Request $request, $options)
+    protected function _addProxy(Request $request, array $options): Request
     {
         $auth = $options['proxy'];
         /** @var \Cake\Http\Client\Auth\Basic $adapter */
         $adapter = $this->_createAuth($auth, $options);
-        $result = $adapter->proxyAuthentication($request, $options['proxy']);
 
-        return $result ?: $request;
+        return $adapter->proxyAuthentication($request, $options['proxy']);
     }
 
     /**
@@ -616,7 +632,7 @@ class Client
      * @return object Authentication strategy instance.
      * @throws \Cake\Core\Exception\Exception when an invalid strategy is chosen.
      */
-    protected function _createAuth($auth, $options)
+    protected function _createAuth(array $auth, array $options)
     {
         if (empty($auth['type'])) {
             $auth['type'] = 'basic';
@@ -632,5 +648,3 @@ class Client
         return new $class($this, $options);
     }
 }
-// @deprecated 3.4.0 Backwards compatibility with earler 3.x versions.
-class_alias('Cake\Http\Client', 'Cake\Network\Http\Client');

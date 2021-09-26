@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,6 +16,7 @@
  */
 namespace Cake\Database;
 
+use Cake\Cache\Cache;
 use Cake\Core\App;
 use Cake\Core\Retry\CommandRetry;
 use Cake\Database\Exception\MissingConnectionException;
@@ -26,9 +29,12 @@ use Cake\Database\Log\QueryLogger;
 use Cake\Database\Retry\ReconnectStrategy;
 use Cake\Database\Schema\CachedCollection;
 use Cake\Database\Schema\Collection as SchemaCollection;
+use Cake\Database\Schema\CollectionInterface as SchemaCollectionInterface;
 use Cake\Datasource\ConnectionInterface;
 use Cake\Log\Log;
-use Exception;
+use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -49,7 +55,7 @@ class Connection implements ConnectionInterface
      * Driver object, responsible for creating the real connection
      * and provide specific SQL dialect.
      *
-     * @var \Cake\Database\Driver
+     * @var \Cake\Database\DriverInterface
      */
     protected $_driver;
 
@@ -85,14 +91,21 @@ class Connection implements ConnectionInterface
     /**
      * Logger object instance.
      *
-     * @var \Cake\Database\Log\QueryLogger|null
+     * @var \Psr\Log\LoggerInterface|null
      */
     protected $_logger;
 
     /**
+     * Cacher object instance.
+     *
+     * @var \Psr\SimpleCache\CacheInterface|null
+     */
+    protected $cacher;
+
+    /**
      * The schema collection object
      *
-     * @var \Cake\Database\Schema\Collection|null
+     * @var \Cake\Database\Schema\CollectionInterface|null
      */
     protected $_schemaCollection;
 
@@ -108,6 +121,7 @@ class Connection implements ConnectionInterface
      * Constructor.
      *
      * ### Available options:
+     *
      * - `driver` Sort name or FCQN for driver.
      * - `log` Boolean indicating whether to use query logging.
      * - `name` Connection name.
@@ -117,7 +131,7 @@ class Connection implements ConnectionInterface
      *
      * @param array $config Configuration array.
      */
-    public function __construct($config)
+    public function __construct(array $config)
     {
         $this->_config = $config;
 
@@ -128,7 +142,7 @@ class Connection implements ConnectionInterface
         $this->setDriver($driver, $config);
 
         if (!empty($config['log'])) {
-            $this->enableQueryLogging($config['log']);
+            $this->enableQueryLogging((bool)$config['log']);
         }
     }
 
@@ -139,23 +153,23 @@ class Connection implements ConnectionInterface
      */
     public function __destruct()
     {
-        if ($this->_transactionStarted && class_exists('Cake\Log\Log')) {
+        if ($this->_transactionStarted && class_exists(Log::class)) {
             Log::warning('The connection is going to be closed but there is an active transaction.');
         }
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function config()
+    public function config(): array
     {
         return $this->_config;
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function configName()
+    public function configName(): string
     {
         if (empty($this->_config['name'])) {
             return '';
@@ -168,7 +182,7 @@ class Connection implements ConnectionInterface
      * Sets the driver instance. If a string is passed it will be treated
      * as a class name and will be instantiated.
      *
-     * @param \Cake\Database\Driver|string $driver The driver instance to use.
+     * @param \Cake\Database\DriverInterface|string $driver The driver instance to use.
      * @param array $config Config for a new driver.
      * @throws \Cake\Database\Exception\MissingDriverException When a driver class is missing.
      * @throws \Cake\Database\Exception\MissingExtensionException When a driver's PHP extension is missing.
@@ -177,8 +191,9 @@ class Connection implements ConnectionInterface
     public function setDriver($driver, $config = [])
     {
         if (is_string($driver)) {
+            /** @psalm-var class-string<\Cake\Database\DriverInterface>|null $className */
             $className = App::className($driver, 'Database/Driver');
-            if (!$className || !class_exists($className)) {
+            if ($className === null) {
                 throw new MissingDriverException(['driver' => $driver]);
             }
             $driver = new $className($config);
@@ -198,7 +213,7 @@ class Connection implements ConnectionInterface
      *
      * @return \Cake\Core\Retry\CommandRetry The retry wrapper
      */
-    public function getDisconnectRetry()
+    public function getDisconnectRetry(): CommandRetry
     {
         return new CommandRetry(new ReconnectStrategy($this));
     }
@@ -206,48 +221,34 @@ class Connection implements ConnectionInterface
     /**
      * Gets the driver instance.
      *
-     * @return \Cake\Database\Driver
+     * @return \Cake\Database\DriverInterface
      */
-    public function getDriver()
+    public function getDriver(): DriverInterface
     {
         return $this->_driver;
     }
 
     /**
-     * Sets the driver instance. If a string is passed it will be treated
-     * as a class name and will be instantiated.
-     *
-     * If no params are passed it will return the current driver instance.
-     *
-     * @deprecated 3.4.0 Use setDriver()/getDriver() instead.
-     * @param \Cake\Database\Driver|string|null $driver The driver instance to use.
-     * @param array $config Either config for a new driver or null.
-     * @throws \Cake\Database\Exception\MissingDriverException When a driver class is missing.
-     * @throws \Cake\Database\Exception\MissingExtensionException When a driver's PHP extension is missing.
-     * @return \Cake\Database\Driver
-     */
-    public function driver($driver = null, $config = [])
-    {
-        deprecationWarning('Connection::driver() is deprecated. Use Connection::setDriver()/getDriver() instead.');
-        if ($driver !== null) {
-            $this->setDriver($driver, $config);
-        }
-
-        return $this->getDriver();
-    }
-
-    /**
      * Connects to the configured database.
      *
-     * @throws \Cake\Database\Exception\MissingConnectionException if credentials are invalid.
+     * @throws \Cake\Database\Exception\MissingConnectionException If database connection could not be established.
      * @return bool true, if the connection was already established or the attempt was successful.
      */
-    public function connect()
+    public function connect(): bool
     {
         try {
             return $this->_driver->connect();
-        } catch (Exception $e) {
-            throw new MissingConnectionException(['reason' => $e->getMessage()], null, $e);
+        } catch (MissingConnectionException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw new MissingConnectionException(
+                [
+                    'driver' => App::shortName(get_class($this->_driver), 'Database/Driver'),
+                    'reason' => $e->getMessage(),
+                ],
+                null,
+                $e
+            );
         }
     }
 
@@ -256,7 +257,7 @@ class Connection implements ConnectionInterface
      *
      * @return void
      */
-    public function disconnect()
+    public function disconnect(): void
     {
         $this->_driver->disconnect();
     }
@@ -266,7 +267,7 @@ class Connection implements ConnectionInterface
      *
      * @return bool
      */
-    public function isConnected()
+    public function isConnected(): bool
     {
         return $this->_driver->isConnected();
     }
@@ -277,7 +278,7 @@ class Connection implements ConnectionInterface
      * @param string|\Cake\Database\Query $sql The SQL to convert into a prepared statement.
      * @return \Cake\Database\StatementInterface
      */
-    public function prepare($sql)
+    public function prepare($sql): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($sql) {
             $statement = $this->_driver->prepare($sql);
@@ -299,7 +300,7 @@ class Connection implements ConnectionInterface
      * @param array $types list or associative array of types to be used for casting values in query
      * @return \Cake\Database\StatementInterface executed statement
      */
-    public function execute($query, array $params = [], array $types = [])
+    public function execute(string $query, array $params = [], array $types = []): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($query, $params, $types) {
             if (!empty($params)) {
@@ -322,7 +323,7 @@ class Connection implements ConnectionInterface
      * @param \Cake\Database\ValueBinder $generator The placeholder generator to use
      * @return string
      */
-    public function compileQuery(Query $query, ValueBinder $generator)
+    public function compileQuery(Query $query, ValueBinder $generator): string
     {
         return $this->getDriver()->compileQuery($query, $generator)[1];
     }
@@ -334,7 +335,7 @@ class Connection implements ConnectionInterface
      * @param \Cake\Database\Query $query The query to be executed
      * @return \Cake\Database\StatementInterface executed statement
      */
-    public function run(Query $query)
+    public function run(Query $query): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($query) {
             $statement = $this->prepare($query);
@@ -351,7 +352,7 @@ class Connection implements ConnectionInterface
      * @param string $sql The SQL query to execute.
      * @return \Cake\Database\StatementInterface
      */
-    public function query($sql)
+    public function query(string $sql): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($sql) {
             $statement = $this->prepare($sql);
@@ -366,7 +367,7 @@ class Connection implements ConnectionInterface
      *
      * @return \Cake\Database\Query
      */
-    public function newQuery()
+    public function newQuery(): Query
     {
         return new Query($this);
     }
@@ -374,10 +375,10 @@ class Connection implements ConnectionInterface
     /**
      * Sets a Schema\Collection object for this connection.
      *
-     * @param \Cake\Database\Schema\Collection $collection The schema collection object
+     * @param \Cake\Database\Schema\CollectionInterface $collection The schema collection object
      * @return $this
      */
-    public function setSchemaCollection(SchemaCollection $collection)
+    public function setSchemaCollection(SchemaCollectionInterface $collection)
     {
         $this->_schemaCollection = $collection;
 
@@ -387,39 +388,23 @@ class Connection implements ConnectionInterface
     /**
      * Gets a Schema\Collection object for this connection.
      *
-     * @return \Cake\Database\Schema\Collection
+     * @return \Cake\Database\Schema\CollectionInterface
      */
-    public function getSchemaCollection()
+    public function getSchemaCollection(): SchemaCollectionInterface
     {
         if ($this->_schemaCollection !== null) {
             return $this->_schemaCollection;
         }
 
         if (!empty($this->_config['cacheMetadata'])) {
-            return $this->_schemaCollection = new CachedCollection($this, $this->_config['cacheMetadata']);
+            return $this->_schemaCollection = new CachedCollection(
+                new SchemaCollection($this),
+                empty($this->_config['cacheKeyPrefix']) ? $this->configName() : $this->_config['cacheKeyPrefix'],
+                $this->getCacher()
+            );
         }
 
         return $this->_schemaCollection = new SchemaCollection($this);
-    }
-
-    /**
-     * Gets or sets a Schema\Collection object for this connection.
-     *
-     * @deprecated 3.4.0 Use setSchemaCollection()/getSchemaCollection()
-     * @param \Cake\Database\Schema\Collection|null $collection The schema collection object
-     * @return \Cake\Database\Schema\Collection
-     */
-    public function schemaCollection(SchemaCollection $collection = null)
-    {
-        deprecationWarning(
-            'Connection::schemaCollection() is deprecated. ' .
-            'Use Connection::setSchemaCollection()/getSchemaCollection() instead.'
-        );
-        if ($collection !== null) {
-            $this->setSchemaCollection($collection);
-        }
-
-        return $this->getSchemaCollection();
     }
 
     /**
@@ -430,7 +415,7 @@ class Connection implements ConnectionInterface
      * @param array $types list of associative array containing the types to be used for casting
      * @return \Cake\Database\StatementInterface
      */
-    public function insert($table, array $data, array $types = [])
+    public function insert(string $table, array $data, array $types = []): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($table, $data, $types) {
             $columns = array_keys($data);
@@ -451,7 +436,7 @@ class Connection implements ConnectionInterface
      * @param array $types list of associative array containing the types to be used for casting
      * @return \Cake\Database\StatementInterface
      */
-    public function update($table, array $data, array $conditions = [], $types = [])
+    public function update(string $table, array $data, array $conditions = [], array $types = []): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($table, $data, $conditions, $types) {
             return $this->newQuery()->update($table)
@@ -469,7 +454,7 @@ class Connection implements ConnectionInterface
      * @param array $types list of associative array containing the types to be used for casting
      * @return \Cake\Database\StatementInterface
      */
-    public function delete($table, $conditions = [], $types = [])
+    public function delete(string $table, array $conditions = [], array $types = []): StatementInterface
     {
         return $this->getDisconnectRetry()->run(function () use ($table, $conditions, $types) {
             return $this->newQuery()->delete($table)
@@ -483,14 +468,14 @@ class Connection implements ConnectionInterface
      *
      * @return void
      */
-    public function begin()
+    public function begin(): void
     {
         if (!$this->_transactionStarted) {
             if ($this->_logQueries) {
                 $this->log('BEGIN');
             }
 
-            $this->getDisconnectRetry()->run(function () {
+            $this->getDisconnectRetry()->run(function (): void {
                 $this->_driver->beginTransaction();
             });
 
@@ -512,7 +497,7 @@ class Connection implements ConnectionInterface
      *
      * @return bool true on success, false otherwise
      */
-    public function commit()
+    public function commit(): bool
     {
         if (!$this->_transactionStarted) {
             return false;
@@ -520,6 +505,7 @@ class Connection implements ConnectionInterface
 
         if ($this->_transactionLevel === 0) {
             if ($this->wasNestedTransactionRolledback()) {
+                /** @var \Cake\Database\Exception\NestedTransactionRollbackException $e */
                 $e = $this->nestedTransactionRollbackException;
                 $this->nestedTransactionRollbackException = null;
                 throw $e;
@@ -549,7 +535,7 @@ class Connection implements ConnectionInterface
      * beginning of it. Defaults to false if using savepoints, or true if not.
      * @return bool
      */
-    public function rollback($toBeginning = null)
+    public function rollback(?bool $toBeginning = null): bool
     {
         if (!$this->_transactionStarted) {
             return false;
@@ -584,13 +570,18 @@ class Connection implements ConnectionInterface
     /**
      * Enables/disables the usage of savepoints, enables only if driver the allows it.
      *
-     * If you are trying to enable this feature, make sure you check
-     * `isSavePointsEnabled()` to verify that savepoints were enabled successfully.
+     * If you are trying to enable this feature, make sure you check the return value of this
+     * function to verify it was enabled successfully.
+     *
+     * ### Example:
+     *
+     * `$connection->enableSavePoints(true)` Returns true if drivers supports save points, false otherwise
+     * `$connection->enableSavePoints(false)` Disables usage of savepoints and returns false
      *
      * @param bool $enable Whether or not save points should be used.
      * @return $this
      */
-    public function enableSavePoints($enable)
+    public function enableSavePoints(bool $enable = true)
     {
         if ($enable === false) {
             $this->_useSavePoints = false;
@@ -618,40 +609,9 @@ class Connection implements ConnectionInterface
      *
      * @return bool true if enabled, false otherwise
      */
-    public function isSavePointsEnabled()
+    public function isSavePointsEnabled(): bool
     {
         return $this->_useSavePoints;
-    }
-
-    /**
-     * Returns whether this connection is using savepoints for nested transactions
-     * If a boolean is passed as argument it will enable/disable the usage of savepoints
-     * only if driver the allows it.
-     *
-     * If you are trying to enable this feature, make sure you check the return value of this
-     * function to verify it was enabled successfully.
-     *
-     * ### Example:
-     *
-     * `$connection->useSavePoints(true)` Returns true if drivers supports save points, false otherwise
-     * `$connection->useSavePoints(false)` Disables usage of savepoints and returns false
-     * `$connection->useSavePoints()` Returns current status
-     *
-     * @deprecated 3.4.0 Use enableSavePoints()/isSavePointsEnabled() instead.
-     * @param bool|null $enable Whether or not save points should be used.
-     * @return bool true if enabled, false otherwise
-     */
-    public function useSavePoints($enable = null)
-    {
-        deprecationWarning(
-            'Connection::useSavePoints() is deprecated. ' .
-            'Use Connection::enableSavePoints()/isSavePointsEnabled() instead.'
-        );
-        if ($enable !== null) {
-            $this->enableSavePoints($enable);
-        }
-
-        return $this->isSavePointsEnabled();
     }
 
     /**
@@ -660,7 +620,7 @@ class Connection implements ConnectionInterface
      * @param string|int $name The save point name.
      * @return void
      */
-    public function createSavePoint($name)
+    public function createSavePoint($name): void
     {
         $this->execute($this->_driver->savePointSQL($name))->closeCursor();
     }
@@ -671,7 +631,7 @@ class Connection implements ConnectionInterface
      * @param string|int $name The save point name.
      * @return void
      */
-    public function releaseSavePoint($name)
+    public function releaseSavePoint($name): void
     {
         $this->execute($this->_driver->releaseSavePointSQL($name))->closeCursor();
     }
@@ -682,7 +642,7 @@ class Connection implements ConnectionInterface
      * @param string|int $name The save point name.
      * @return void
      */
-    public function rollbackSavepoint($name)
+    public function rollbackSavepoint($name): void
     {
         $this->execute($this->_driver->rollbackSavePointSQL($name))->closeCursor();
     }
@@ -692,9 +652,9 @@ class Connection implements ConnectionInterface
      *
      * @return void
      */
-    public function disableForeignKeys()
+    public function disableForeignKeys(): void
     {
-        $this->getDisconnectRetry()->run(function () {
+        $this->getDisconnectRetry()->run(function (): void {
             $this->execute($this->_driver->disableForeignKeySQL())->closeCursor();
         });
     }
@@ -704,9 +664,9 @@ class Connection implements ConnectionInterface
      *
      * @return void
      */
-    public function enableForeignKeys()
+    public function enableForeignKeys(): void
     {
-        $this->getDisconnectRetry()->run(function () {
+        $this->getDisconnectRetry()->run(function (): void {
             $this->execute($this->_driver->enableForeignKeySQL())->closeCursor();
         });
     }
@@ -717,21 +677,13 @@ class Connection implements ConnectionInterface
      *
      * @return bool true if driver supports dynamic constraints
      */
-    public function supportsDynamicConstraints()
+    public function supportsDynamicConstraints(): bool
     {
         return $this->_driver->supportsDynamicConstraints();
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * ### Example:
-     *
-     * ```
-     * $connection->transactional(function ($connection) {
-     *   $connection->newQuery()->delete('users')->execute();
-     * });
-     * ```
+     * @inheritDoc
      */
     public function transactional(callable $transaction)
     {
@@ -740,9 +692,6 @@ class Connection implements ConnectionInterface
         try {
             $result = $transaction($this);
         } catch (Throwable $e) {
-            $this->rollback(false);
-            throw $e;
-        } catch (Exception $e) {
             $this->rollback(false);
             throw $e;
         }
@@ -768,21 +717,13 @@ class Connection implements ConnectionInterface
      *
      * @return bool
      */
-    protected function wasNestedTransactionRolledback()
+    protected function wasNestedTransactionRolledback(): bool
     {
         return $this->nestedTransactionRollbackException instanceof NestedTransactionRollbackException;
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * ### Example:
-     *
-     * ```
-     * $connection->disableConstraints(function ($connection) {
-     *   $connection->newQuery()->delete('users')->execute();
-     * });
-     * ```
+     * @inheritDoc
      */
     public function disableConstraints(callable $operation)
     {
@@ -791,12 +732,9 @@ class Connection implements ConnectionInterface
 
             try {
                 $result = $operation($this);
-            } catch (Exception $e) {
+            } finally {
                 $this->enableForeignKeys();
-                throw $e;
             }
-
-            $this->enableForeignKeys();
 
             return $result;
         });
@@ -807,7 +745,7 @@ class Connection implements ConnectionInterface
      *
      * @return bool True if a transaction is running else false.
      */
-    public function inTransaction()
+    public function inTransaction(): bool
     {
         return $this->_transactionStarted;
     }
@@ -816,12 +754,12 @@ class Connection implements ConnectionInterface
      * Quotes value to be used safely in database query.
      *
      * @param mixed $value The value to quote.
-     * @param string|null $type Type to be used for determining kind of quoting to perform
+     * @param string|int|\Cake\Database\TypeInterface $type Type to be used for determining kind of quoting to perform
      * @return string Quoted value
      */
-    public function quote($value, $type = null)
+    public function quote($value, $type = 'string'): string
     {
-        list($value, $type) = $this->cast($value, $type);
+        [$value, $type] = $this->cast($value, $type);
 
         return $this->_driver->quote($value, $type);
     }
@@ -831,7 +769,7 @@ class Connection implements ConnectionInterface
      *
      * @return bool
      */
-    public function supportsQuoting()
+    public function supportsQuoting(): bool
     {
         return $this->_driver->supportsQuoting();
     }
@@ -843,7 +781,7 @@ class Connection implements ConnectionInterface
      * @param string $identifier The identifier to quote.
      * @return string
      */
-    public function quoteIdentifier($identifier)
+    public function quoteIdentifier(string $identifier): string
     {
         return $this->_driver->quoteIdentifier($identifier);
     }
@@ -857,27 +795,47 @@ class Connection implements ConnectionInterface
      *   true to use `_cake_model_` or the name of the cache config to use.
      * @return void
      */
-    public function cacheMetadata($cache)
+    public function cacheMetadata($cache): void
     {
         $this->_schemaCollection = null;
         $this->_config['cacheMetadata'] = $cache;
+        if (is_string($cache)) {
+            $this->cacher = null;
+        }
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * @deprecated 3.7.0 Use enableQueryLogging() and isQueryLoggingEnabled() instead.
+     * @inheritDoc
      */
-    public function logQueries($enable = null)
+    public function setCacher(CacheInterface $cacher)
     {
-        deprecationWarning(
-            'Connection::logQueries() is deprecated. ' .
-            'Use enableQueryLogging() and isQueryLoggingEnabled() instead.'
-        );
-        if ($enable === null) {
-            return $this->_logQueries;
+        $this->cacher = $cacher;
+
+        return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getCacher(): CacheInterface
+    {
+        if ($this->cacher !== null) {
+            return $this->cacher;
         }
-        $this->_logQueries = $enable;
+
+        $configName = $this->_config['cacheMetadata'] ?? '_cake_model_';
+        if (!is_string($configName)) {
+            $configName = '_cake_model_';
+        }
+
+        if (!class_exists(Cache::class)) {
+            throw new RuntimeException(
+                'To use caching you must either set a cacher using Connection::setCacher()' .
+                ' or require the cakephp/cache package in your composer config.'
+            );
+        }
+
+        return $this->cacher = Cache::pool($configName);
     }
 
     /**
@@ -886,9 +844,9 @@ class Connection implements ConnectionInterface
      * @param bool $value Enable/disable query logging
      * @return $this
      */
-    public function enableQueryLogging($value)
+    public function enableQueryLogging(bool $value = true)
     {
-        $this->_logQueries = (bool)$value;
+        $this->_logQueries = $value;
 
         return $this;
     }
@@ -910,36 +868,19 @@ class Connection implements ConnectionInterface
      *
      * @return bool
      */
-    public function isQueryLoggingEnabled()
+    public function isQueryLoggingEnabled(): bool
     {
         return $this->_logQueries;
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * @deprecated 3.5.0 Use getLogger() and setLogger() instead.
-     */
-    public function logger($instance = null)
-    {
-        deprecationWarning(
-            'Connection::logger() is deprecated. ' .
-            'Use Connection::setLogger()/getLogger() instead.'
-        );
-        if ($instance === null) {
-            return $this->getLogger();
-        }
-
-        $this->setLogger($instance);
-    }
-
-    /**
      * Sets a logger
      *
-     * @param \Cake\Database\Log\QueryLogger $logger Logger object
+     * @param \Psr\Log\LoggerInterface $logger Logger object
      * @return $this
+     * @psalm-suppress ImplementedReturnTypeMismatch
      */
-    public function setLogger($logger)
+    public function setLogger(LoggerInterface $logger)
     {
         $this->_logger = $logger;
 
@@ -949,15 +890,22 @@ class Connection implements ConnectionInterface
     /**
      * Gets the logger object
      *
-     * @return \Cake\Database\Log\QueryLogger logger instance
+     * @return \Psr\Log\LoggerInterface logger instance
      */
-    public function getLogger()
+    public function getLogger(): LoggerInterface
     {
-        if ($this->_logger === null) {
-            $this->_logger = new QueryLogger();
+        if ($this->_logger !== null) {
+            return $this->_logger;
         }
 
-        return $this->_logger;
+        if (!class_exists(QueryLogger::class)) {
+            throw new RuntimeException(
+                'For logging you must either set a logger using Connection::setLogger()' .
+                ' or require the cakephp/log package in your composer config.'
+            );
+        }
+
+        return $this->_logger = new QueryLogger();
     }
 
     /**
@@ -966,11 +914,11 @@ class Connection implements ConnectionInterface
      * @param string $sql string to be logged
      * @return void
      */
-    public function log($sql)
+    public function log(string $sql): void
     {
         $query = new LoggedQuery();
         $query->query = $sql;
-        $this->getLogger()->log($query);
+        $this->getLogger()->debug((string)$query, ['query' => $query]);
     }
 
     /**
@@ -980,7 +928,7 @@ class Connection implements ConnectionInterface
      * @param \Cake\Database\StatementInterface $statement the instance to be decorated
      * @return \Cake\Database\Log\LoggingStatement
      */
-    protected function _newLogger(StatementInterface $statement)
+    protected function _newLogger(StatementInterface $statement): LoggingStatement
     {
         $log = new LoggingStatement($statement, $this->_driver);
         $log->setLogger($this->getLogger());
@@ -994,7 +942,7 @@ class Connection implements ConnectionInterface
      *
      * @return array
      */
-    public function __debugInfo()
+    public function __debugInfo(): array
     {
         $secrets = [
             'password' => '*****',

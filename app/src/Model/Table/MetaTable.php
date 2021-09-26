@@ -46,7 +46,7 @@ class MetaTable extends Table {
   public function setUpgradeVersion($version) {
 // XXX log this?    print "Setting version to " . $version . "\n";
     
-    $meta = $this->newEntity();
+    $meta = $this->newEmptyEntity();
     $meta->id = 1;
     $meta->upgrade_version = $version;
 
@@ -62,10 +62,10 @@ class MetaTable extends Table {
    * 
    * @since  COmanage Match v1.0.0
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     $validator->add(
       'upgrade_version',
       'length',

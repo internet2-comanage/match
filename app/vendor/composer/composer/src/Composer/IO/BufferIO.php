@@ -24,11 +24,6 @@ use Symfony\Component\Console\Helper\HelperSet;
  */
 class BufferIO extends ConsoleIO
 {
-    /** @var StringInput */
-    protected $input;
-    /** @var StreamOutput */
-    protected $output;
-
     /**
      * @param string                        $input
      * @param int                           $verbosity
@@ -78,7 +73,7 @@ class BufferIO extends ConsoleIO
 
     private function createStream(array $inputs)
     {
-        $stream = fopen('php://memory', 'r+');
+        $stream = fopen('php://memory', 'r+', false);
 
         foreach ($inputs as $input) {
             fwrite($stream, $input.PHP_EOL);

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,9 +16,11 @@
  */
 namespace Cake\I18n;
 
-use Cake\Chronos\Date as ChronosDate;
-use Cake\Chronos\MutableDate;
+use Cake\Chronos\DifferenceFormatterInterface;
+use DateTime;
+use DateTimeZone;
 use IntlDateFormatter;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -29,19 +33,11 @@ trait DateFormatTrait
     /**
      * The default locale to be used for displaying formatted date strings.
      *
+     * Use static::setDefaultLocale() and static::getDefaultLocale() instead.
+     *
      * @var string
-     * @deprecated 3.2.9 Use static::setDefaultLocale() and static::getDefaultLocale() instead.
      */
-    public static $defaultLocale;
-
-    /**
-     * Whether lenient parsing is enabled for IntlDateFormatter.
-     *
-     * Defaults to true which is the default for IntlDateFormatter.
-     *
-     * @var bool
-     */
-    protected static $lenientParsing = true;
+    protected static $defaultLocale;
 
     /**
      * In-memory cache of date formatters
@@ -51,34 +47,11 @@ trait DateFormatTrait
     protected static $_formatters = [];
 
     /**
-     * The format to use when when converting this object to json
-     *
-     * The format should be either the formatting constants from IntlDateFormatter as
-     * described in (https://secure.php.net/manual/en/class.intldateformatter.php) or a pattern
-     * as specified in (http://www.icu-project.org/apiref/icu4c/classSimpleDateFormat.html#details)
-     *
-     * It is possible to provide an array of 2 constants. In this case, the first position
-     * will be used for formatting the date part of the object and the second position
-     * will be used to format the time part.
-     *
-     * @var string|array|int|\Closure
-     * @see \Cake\I18n\Time::i18nFormat()
-     */
-    protected static $_jsonEncodeFormat = "yyyy-MM-dd'T'HH':'mm':'ssxxx";
-
-    /**
-     * Caches whether or not this class is a subclass of a Date or MutableDate
-     *
-     * @var bool
-     */
-    protected static $_isDateInstance;
-
-    /**
      * Gets the default locale.
      *
      * @return string|null The default locale string to be used or null.
      */
-    public static function getDefaultLocale()
+    public static function getDefaultLocale(): ?string
     {
         return static::$defaultLocale;
     }
@@ -86,44 +59,12 @@ trait DateFormatTrait
     /**
      * Sets the default locale.
      *
-     * Set to null to use IntlDateFormatter default.
-     *
      * @param string|null $locale The default locale string to be used or null.
      * @return void
      */
-    public static function setDefaultLocale($locale = null)
+    public static function setDefaultLocale(?string $locale = null): void
     {
         static::$defaultLocale = $locale;
-    }
-
-    /**
-     * Gets whether locale format parsing is set to lenient.
-     *
-     * @return bool
-     */
-    public static function lenientParsingEnabled()
-    {
-        return static::$lenientParsing;
-    }
-
-    /**
-     * Enables lenient parsing for locale formats.
-     *
-     * @return void
-     */
-    public static function enableLenientParsing()
-    {
-        static::$lenientParsing = true;
-    }
-
-    /**
-     * Enables lenient parsing for locale formats.
-     *
-     * @return void
-     */
-    public static function disableLenientParsing()
-    {
-        static::$lenientParsing = false;
     }
 
     /**
@@ -137,7 +78,7 @@ trait DateFormatTrait
      * @param string|null $locale The locale name in which the date should be displayed (e.g. pt-BR)
      * @return string Formatted date string
      */
-    public function nice($timezone = null, $locale = null)
+    public function nice($timezone = null, $locale = null): string
     {
         return (string)$this->i18nFormat(static::$niceFormat, $timezone, $locale);
     }
@@ -209,7 +150,7 @@ trait DateFormatTrait
             $time = $time->timezone($timezone);
         }
 
-        $format = $format !== null ? $format : static::$_toStringFormat;
+        $format = $format ?? static::$_toStringFormat;
         $locale = $locale ?: static::$defaultLocale;
 
         return $this->_formatObject($time, $format, $locale);
@@ -224,12 +165,12 @@ trait DateFormatTrait
      * @param string|null $locale The locale name in which the date should be displayed.
      * @return string
      */
-    protected function _formatObject($date, $format, $locale)
+    protected function _formatObject($date, $format, ?string $locale): string
     {
-        $pattern = $dateFormat = $timeFormat = $calendar = null;
+        $pattern = $timeFormat = null;
 
         if (is_array($format)) {
-            list($dateFormat, $timeFormat) = $format;
+            [$dateFormat, $timeFormat] = $format;
         } elseif (is_numeric($format)) {
             $dateFormat = $format;
         } else {
@@ -237,14 +178,15 @@ trait DateFormatTrait
             $pattern = $format;
         }
 
+        if ($locale === null) {
+            $locale = I18n::getLocale();
+        }
+
+        // phpcs:ignore Generic.Files.LineLength
         if (preg_match('/@calendar=(japanese|buddhist|chinese|persian|indian|islamic|hebrew|coptic|ethiopic)/', $locale)) {
             $calendar = IntlDateFormatter::TRADITIONAL;
         } else {
             $calendar = IntlDateFormatter::GREGORIAN;
-        }
-
-        if ($locale === null) {
-            $locale = I18n::getLocale();
         }
 
         $timezone = $date->getTimezone()->getName();
@@ -264,7 +206,7 @@ trait DateFormatTrait
                 $calendar,
                 (string)$pattern
             );
-            if (!$formatter) {
+            if ($formatter === false) {
                 throw new RuntimeException(
                     'Your version of icu does not support creating a date formatter for ' .
                     "`$key`. You should try to upgrade libicu and the intl extension."
@@ -277,9 +219,9 @@ trait DateFormatTrait
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->i18nFormat();
     }
@@ -290,7 +232,7 @@ trait DateFormatTrait
      *
      * @return void
      */
-    public static function resetToStringFormat()
+    public static function resetToStringFormat(): void
     {
         static::setToStringFormat([IntlDateFormatter::SHORT, IntlDateFormatter::SHORT]);
     }
@@ -309,7 +251,7 @@ trait DateFormatTrait
      * @param string|array|int $format Format.
      * @return void
      */
-    public static function setToStringFormat($format)
+    public static function setToStringFormat($format): void
     {
         static::$_toStringFormat = $format;
     }
@@ -325,14 +267,11 @@ trait DateFormatTrait
      * will be used for formatting the date part of the object and the second position
      * will be used to format the time part.
      *
-     * Alternatively, the format can provide a callback. In this case, the callback
-     * can receive this datetime object and return a formatted string.
-     *
      * @see \Cake\I18n\Time::i18nFormat()
-     * @param string|array|int|\Closure $format Format.
+     * @param string|array|int $format Format.
      * @return void
      */
-    public static function setJsonEncodeFormat($format)
+    public static function setJsonEncodeFormat($format): void
     {
         static::$_jsonEncodeFormat = $format;
     }
@@ -345,6 +284,10 @@ trait DateFormatTrait
      *
      * When no $format is provided, the `toString` format will be used.
      *
+     * Unlike DateTime, the time zone of the returned instance is always converted
+     * to `$tz` (default time zone if null) even if the `$time` string specified a
+     * time zone. This is a limitation of IntlDateFormatter.
+     *
      * If it was impossible to parse the provided time, null will be returned.
      *
      * Example:
@@ -356,44 +299,48 @@ trait DateFormatTrait
      * ```
      *
      * @param string $time The time string to parse.
-     * @param string|array|null $format Any format accepted by IntlDateFormatter.
+     * @param string|int[]|null $format Any format accepted by IntlDateFormatter.
+     * @param \DateTimeZone|string|null $tz The timezone for the instance
      * @return static|null
+     * @throws \InvalidArgumentException If $format is a single int instead of array of constants
      */
-    public static function parseDateTime($time, $format = null)
+    public static function parseDateTime(string $time, $format = null, $tz = null)
     {
         $dateFormat = $format ?: static::$_toStringFormat;
         $timeFormat = $pattern = null;
 
         if (is_array($dateFormat)) {
-            list($newDateFormat, $timeFormat) = $dateFormat;
+            [$newDateFormat, $timeFormat] = $dateFormat;
             $dateFormat = $newDateFormat;
         } else {
             $pattern = $dateFormat;
             $dateFormat = null;
+
+            if (is_int($pattern)) {
+                throw new InvalidArgumentException(
+                    'If $format is an IntlDateFormatter constant, must be an array.'
+                );
+            }
         }
 
-        if (static::$_isDateInstance === null) {
-            static::$_isDateInstance =
-                is_subclass_of(static::class, ChronosDate::class) ||
-                is_subclass_of(static::class, MutableDate::class);
-        }
-
-        $defaultTimezone = static::$_isDateInstance ? 'UTC' : date_default_timezone_get();
         $formatter = datefmt_create(
-            static::$defaultLocale,
-            $dateFormat,
-            $timeFormat,
-            $defaultTimezone,
+            (string)static::$defaultLocale,
+            $dateFormat ?? 0,
+            $timeFormat ?? 0,
+            $tz,
             null,
-            $pattern
+            $pattern ?? ''
         );
-        $formatter->setLenient(static::$lenientParsing);
-
         $time = $formatter->parse($time);
         if ($time !== false) {
-            $result = new static('@' . $time);
+            $dateTime = new DateTime('@' . $time);
 
-            return static::$_isDateInstance ? $result : $result->setTimezone($defaultTimezone);
+            if (!($tz instanceof DateTimeZone)) {
+                $tz = new DateTimeZone($tz ?? date_default_timezone_get());
+            }
+            $dateTime->setTimezone($tz);
+
+            return new static($dateTime);
         }
 
         return null;
@@ -418,10 +365,10 @@ trait DateFormatTrait
      * ```
      *
      * @param string $date The date string to parse.
-     * @param string|int|null $format Any format accepted by IntlDateFormatter.
+     * @param string|int|array|null $format Any format accepted by IntlDateFormatter.
      * @return static|null
      */
-    public static function parseDate($date, $format = null)
+    public static function parseDate(string $date, $format = null)
     {
         if (is_int($format)) {
             $format = [$format, -1];
@@ -451,7 +398,7 @@ trait DateFormatTrait
      * @param string|int|null $format Any format accepted by IntlDateFormatter.
      * @return static|null
      */
-    public static function parseTime($time, $format = null)
+    public static function parseTime(string $time, $format = null)
     {
         if (is_int($format)) {
             $format = [-1, $format];
@@ -464,35 +411,37 @@ trait DateFormatTrait
     /**
      * Returns a string that should be serialized when converting this object to json
      *
-     * @return string
+     * @return string|int
      */
     public function jsonSerialize()
     {
-        if (is_callable(static::$_jsonEncodeFormat)) {
-            return call_user_func(static::$_jsonEncodeFormat, $this);
-        }
-
         return $this->i18nFormat(static::$_jsonEncodeFormat);
     }
 
     /**
-     * Get the difference formatter instance or overwrite the current one.
+     * Get the difference formatter instance.
      *
-     * @param \Cake\I18n\RelativeTimeFormatter|null $formatter The formatter instance when setting.
-     * @return \Cake\I18n\RelativeTimeFormatter The formatter instance.
+     * @return \Cake\Chronos\DifferenceFormatterInterface
      */
-    public static function diffFormatter($formatter = null)
+    public static function getDiffFormatter(): DifferenceFormatterInterface
     {
-        if ($formatter === null) {
-            // Use the static property defined in chronos.
-            if (static::$diffFormatter === null) {
-                static::$diffFormatter = new RelativeTimeFormatter();
-            }
-
-            return static::$diffFormatter;
+        // Use the static property defined in chronos.
+        if (static::$diffFormatter === null) {
+            static::$diffFormatter = new RelativeTimeFormatter();
         }
 
-        return static::$diffFormatter = $formatter;
+        return static::$diffFormatter;
+    }
+
+    /**
+     * Set the difference formatter instance.
+     *
+     * @param \Cake\Chronos\DifferenceFormatterInterface $formatter The formatter instance when setting.
+     * @return void
+     */
+    public static function setDiffFormatter(DifferenceFormatterInterface $formatter): void
+    {
+        static::$diffFormatter = $formatter;
     }
 
     /**
@@ -500,8 +449,9 @@ trait DateFormatTrait
      *
      * @return array
      */
-    public function __debugInfo()
+    public function __debugInfo(): array
     {
+        /** @psalm-suppress PossiblyNullReference */
         return [
             'time' => $this->format('Y-m-d H:i:s.uP'),
             'timezone' => $this->getTimezone()->getName(),

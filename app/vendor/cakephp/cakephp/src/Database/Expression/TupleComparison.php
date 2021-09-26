@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,6 +18,7 @@ namespace Cake\Database\Expression;
 
 use Cake\Database\ExpressionInterface;
 use Cake\Database\ValueBinder;
+use Closure;
 
 /**
  * This expression represents SQL fragments that are used for comparing one tuple
@@ -39,20 +42,23 @@ class TupleComparison extends Comparison
      * one type per position in the value array in needed
      * @param string $conjunction the operator used for comparing field and value
      */
-    public function __construct($fields, $values, $types = [], $conjunction = '=')
+    public function __construct($fields, $values, array $types = [], string $conjunction = '=')
     {
-        parent::__construct($fields, $values, $types, $conjunction);
-        $this->_type = (array)$types;
+        $this->_type = $types;
+        $this->setField($fields);
+        $this->setValue($values);
+        $this->_operator = $conjunction;
     }
 
     /**
-     * Returns the type to be used for casting the value to a database representation
+     * Sets the value
      *
-     * @return array
+     * @param mixed $value The value to compare
+     * @return void
      */
-    public function getType()
+    public function setValue($value): void
     {
-        return $this->_type;
+        $this->_value = $value;
     }
 
     /**
@@ -61,7 +67,7 @@ class TupleComparison extends Comparison
      * @param \Cake\Database\ValueBinder $generator Placeholder generator object
      * @return string
      */
-    public function sql(ValueBinder $generator)
+    public function sql(ValueBinder $generator): string
     {
         $template = '(%s) %s (%s)';
         $fields = [];
@@ -89,7 +95,7 @@ class TupleComparison extends Comparison
      * @param \Cake\Database\ValueBinder $generator The value binder to convert expressions with.
      * @return string
      */
-    protected function _stringifyValues($generator)
+    protected function _stringifyValues(ValueBinder $generator): string
     {
         $values = [];
         $parts = $this->getValue();
@@ -105,39 +111,35 @@ class TupleComparison extends Comparison
             }
 
             $type = $this->_type;
-            $multiType = is_array($type);
-            $isMulti = $this->isMulti();
-            $type = $multiType ? $type : str_replace('[]', '', $type);
-            $type = $type ?: null;
+            $isMultiOperation = $this->isMulti();
+            if (empty($type)) {
+                $type = null;
+            }
 
-            if ($isMulti) {
+            if ($isMultiOperation) {
                 $bound = [];
                 foreach ($value as $k => $val) {
-                    $valType = $multiType && isset($type[$k]) ? $type[$k] : $type;
-                    $bound[] = $this->_bindValue($generator, $val, $valType);
+                    /** @var string $valType */
+                    $valType = $type && isset($type[$k]) ? $type[$k] : $type;
+                    $bound[] = $this->_bindValue($val, $generator, $valType);
                 }
 
                 $values[] = sprintf('(%s)', implode(',', $bound));
                 continue;
             }
 
-            $valType = $multiType && isset($type[$i]) ? $type[$i] : $type;
-            $values[] = $this->_bindValue($generator, $value, $valType);
+            /** @var string $valType */
+            $valType = $type && isset($type[$i]) ? $type[$i] : $type;
+            $values[] = $this->_bindValue($value, $generator, $valType);
         }
 
         return implode(', ', $values);
     }
 
     /**
-     * Registers a value in the placeholder generator and returns the generated
-     * placeholder
-     *
-     * @param \Cake\Database\ValueBinder $generator The value binder
-     * @param mixed $value The value to bind
-     * @param string $type The type to use
-     * @return string generated placeholder
+     * @inheritDoc
      */
-    protected function _bindValue($generator, $value, $type)
+    protected function _bindValue($value, ValueBinder $generator, ?string $type = null): string
     {
         $placeholder = $generator->placeholder('tuple');
         $generator->bind($placeholder, $value, $type);
@@ -151,12 +153,14 @@ class TupleComparison extends Comparison
      *
      * Callback function receives as its only argument an instance of an ExpressionInterface
      *
-     * @param callable $visitor The callable to apply to sub-expressions
-     * @return void
+     * @param \Closure $visitor The callable to apply to sub-expressions
+     * @return $this
      */
-    public function traverse(callable $visitor)
+    public function traverse(Closure $visitor)
     {
-        foreach ($this->getField() as $field) {
+        /** @var string[] $fields */
+        $fields = $this->getField();
+        foreach ($fields as $field) {
             $this->_traverseValue($field, $visitor);
         }
 
@@ -165,10 +169,10 @@ class TupleComparison extends Comparison
             $visitor($value);
             $value->traverse($visitor);
 
-            return;
+            return $this;
         }
 
-        foreach ($value as $i => $val) {
+        foreach ($value as $val) {
             if ($this->isMulti()) {
                 foreach ($val as $v) {
                     $this->_traverseValue($v, $visitor);
@@ -177,6 +181,8 @@ class TupleComparison extends Comparison
                 $this->_traverseValue($val, $visitor);
             }
         }
+
+        return $this;
     }
 
     /**
@@ -184,10 +190,10 @@ class TupleComparison extends Comparison
      * it is an ExpressionInterface
      *
      * @param mixed $value The value to traverse
-     * @param callable $callable The callable to use when traversing
+     * @param \Closure $callable The callable to use when traversing
      * @return void
      */
-    protected function _traverseValue($value, $callable)
+    protected function _traverseValue($value, Closure $callable): void
     {
         if ($value instanceof ExpressionInterface) {
             $callable($value);
@@ -201,7 +207,7 @@ class TupleComparison extends Comparison
      *
      * @return bool
      */
-    public function isMulti()
+    public function isMulti(): bool
     {
         return in_array(strtolower($this->_operator), ['in', 'not in']);
     }

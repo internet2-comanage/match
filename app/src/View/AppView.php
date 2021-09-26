@@ -38,7 +38,7 @@ class AppView extends View {
    * @since  COmanage Match v1.0.0
    */
   
-  public function initialize() {
+  public function initialize(): void {
     parent::initialize();
     $this->loadHelper('Field');
   }

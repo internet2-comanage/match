@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -18,8 +20,7 @@ use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
 use Cake\Routing\Exception\MissingRouteException;
 use Cake\Utility\Inflector;
-use Exception;
-use Psr\Http\Message\ServerRequestInterface;
+use InvalidArgumentException;
 use ReflectionFunction;
 use ReflectionMethod;
 use RuntimeException;
@@ -40,19 +41,11 @@ use Throwable;
 class Router
 {
     /**
-     * Have routes been loaded
-     *
-     * @var bool
-     * @deprecated 3.5.0 Routes will be loaded via the Application::routes() hook in 4.0.0
-     */
-    public static $initialized = false;
-
-    /**
      * Default route class.
      *
      * @var string
      */
-    protected static $_defaultRouteClass = 'Cake\Routing\Route\Route';
+    protected static $_defaultRouteClass = Route\Route::class;
 
     /**
      * Contains the base string that will be applied to all generated URLs
@@ -67,42 +60,42 @@ class Router
      *
      * @var string
      */
-    const ACTION = 'index|show|add|create|edit|update|remove|del|delete|view|item';
+    public const ACTION = 'index|show|add|create|edit|update|remove|del|delete|view|item';
 
     /**
      * Regular expression for years
      *
      * @var string
      */
-    const YEAR = '[12][0-9]{3}';
+    public const YEAR = '[12][0-9]{3}';
 
     /**
      * Regular expression for months
      *
      * @var string
      */
-    const MONTH = '0[1-9]|1[012]';
+    public const MONTH = '0[1-9]|1[012]';
 
     /**
      * Regular expression for days
      *
      * @var string
      */
-    const DAY = '0[1-9]|[12][0-9]|3[01]';
+    public const DAY = '0[1-9]|[12][0-9]|3[01]';
 
     /**
      * Regular expression for auto increment IDs
      *
      * @var string
      */
-    const ID = '[0-9]+';
+    public const ID = '[0-9]+';
 
     /**
      * Regular expression for UUIDs
      *
      * @var string
      */
-    const UUID = '[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}';
+    public const UUID = '[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}';
 
     /**
      * The route collection routes would be added to.
@@ -133,12 +126,11 @@ class Router
     ];
 
     /**
-     * Maintains the request object stack for the current request.
-     * This will contain more than one request object when requestAction is used.
+     * Maintains the request object reference.
      *
-     * @var array
+     * @var \Cake\Http\ServerRequest
      */
-    protected static $_requests = [];
+    protected static $_request;
 
     /**
      * Initial state is populated the first time reload() is called which is at the bottom
@@ -154,6 +146,7 @@ class Router
      * parameters to the route collection.
      *
      * @var callable[]
+     * @psalm-var array<int, (\Closure|callable-string)>
      */
     protected static $_urlFilters = [];
 
@@ -165,17 +158,26 @@ class Router
     protected static $_defaultExtensions = [];
 
     /**
+     * Cache of parsed route paths
+     *
+     * @var array
+     */
+    protected static $_routePaths = [];
+
+    /**
      * Get or set default route class.
      *
      * @param string|null $routeClass Class name.
      * @return string|null
      */
-    public static function defaultRouteClass($routeClass = null)
+    public static function defaultRouteClass(?string $routeClass = null): ?string
     {
         if ($routeClass === null) {
             return static::$_defaultRouteClass;
         }
         static::$_defaultRouteClass = $routeClass;
+
+        return null;
     }
 
     /**
@@ -184,7 +186,7 @@ class Router
      * @return array Named route elements
      * @see \Cake\Routing\Router::$_namedExpressions
      */
-    public static function getNamedExpressions()
+    public static function getNamedExpressions(): array
     {
         return static::$_namedExpressions;
     }
@@ -194,9 +196,9 @@ class Router
      *
      * Compatibility proxy to \Cake\Routing\RouteBuilder::connect() in the `/` scope.
      *
-     * @param string $route A string describing the template of the route
-     * @param array|string $defaults An array describing the default route parameters. These parameters will be used by default
-     *   and can supply routing parameters that are not dynamic. See above.
+     * @param string|\Cake\Routing\Route\Route $route A string describing the template of the route
+     * @param array|string $defaults An array describing the default route parameters.
+     *   These parameters will be used by default and can supply routing parameters that are not dynamic. See above.
      * @param array $options An array matching the named elements in the route to regular expressions which that
      *   element should match. Also contains additional parameters such as which routed parameters should be
      *   shifted into the passed arguments, supplying patterns for routing parameters and supplying the name of a
@@ -206,296 +208,55 @@ class Router
      * @see \Cake\Routing\RouteBuilder::connect()
      * @see \Cake\Routing\Router::scope()
      */
-    public static function connect($route, $defaults = [], $options = [])
+    public static function connect($route, $defaults = [], $options = []): void
     {
-        static::$initialized = true;
-        static::scope('/', function ($routes) use ($route, $defaults, $options) {
+        static::scope('/', function ($routes) use ($route, $defaults, $options): void {
             /** @var \Cake\Routing\RouteBuilder $routes */
             $routes->connect($route, $defaults, $options);
         });
     }
 
     /**
-     * Connects a new redirection Route in the router.
-     *
-     * Compatibility proxy to \Cake\Routing\RouteBuilder::redirect() in the `/` scope.
-     *
-     * @param string $route A string describing the template of the route
-     * @param array|string $url A URL to redirect to. Can be a string or a Cake array-based URL
-     * @param array $options An array matching the named elements in the route to regular expressions which that
-     *   element should match. Also contains additional parameters such as which routed parameters should be
-     *   shifted into the passed arguments. As well as supplying patterns for routing parameters.
-     * @return void
-     * @see \Cake\Routing\RouteBuilder::redirect()
-     * @deprecated 3.3.0 Use Router::scope() and RouteBuilder::redirect() instead.
-     */
-    public static function redirect($route, $url, $options = [])
-    {
-        deprecationWarning(
-            'Router::redirect() is deprecated. ' .
-            'Use Router::scope() and RouteBuilder::redirect() instead.'
-        );
-        if (is_string($url)) {
-            $url = ['redirect' => $url];
-        }
-        if (!isset($options['routeClass'])) {
-            $options['routeClass'] = 'Cake\Routing\Route\RedirectRoute';
-        }
-        static::connect($route, $url, $options);
-    }
-
-    /**
-     * Generate REST resource routes for the given controller(s).
-     *
-     * Compatibility proxy to \Cake\Routing\RouteBuilder::resources(). Additional, compatibility
-     * around prefixes and plugins and prefixes is handled by this method.
-     *
-     * A quick way to generate a default routes to a set of REST resources (controller(s)).
-     *
-     * ### Usage
-     *
-     * Connect resource routes for an app controller:
-     *
-     * ```
-     * Router::mapResources('Posts');
-     * ```
-     *
-     * Connect resource routes for the Comment controller in the
-     * Comments plugin:
-     *
-     * ```
-     * Router::mapResources('Comments.Comment');
-     * ```
-     *
-     * Plugins will create lower_case underscored resource routes. e.g
-     * `/comments/comment`
-     *
-     * Connect resource routes for the Posts controller in the
-     * Admin prefix:
-     *
-     * ```
-     * Router::mapResources('Posts', ['prefix' => 'admin']);
-     * ```
-     *
-     * Prefixes will create lower_case underscored resource routes. e.g
-     * `/admin/posts`
-     *
-     * ### Options:
-     *
-     * - 'id' - The regular expression fragment to use when matching IDs. By default, matches
-     *    integer values and UUIDs.
-     * - 'prefix' - Routing prefix to use for the generated routes. Defaults to ''.
-     *   Using this option will create prefixed routes, similar to using Routing.prefixes.
-     * - 'only' - Only connect the specific list of actions.
-     * - 'actions' - Override the method names used for connecting actions.
-     * - 'map' - Additional resource routes that should be connected. If you define 'only' and 'map',
-     *   make sure that your mapped methods are also in the 'only' list.
-     * - 'path' - Change the path so it doesn't match the resource name. E.g ArticlesController
-     *   is available at `/posts`
-     *
-     * @param string|array $controller A controller name or array of controller names (i.e. "Posts" or "ListItems")
-     * @param array $options Options to use when generating REST routes
-     * @see \Cake\Routing\RouteBuilder::resources()
-     * @deprecated 3.3.0 Use Router::scope() and RouteBuilder::resources() instead.
-     * @return void
-     */
-    public static function mapResources($controller, $options = [])
-    {
-        deprecationWarning(
-            'Router::mapResources() is deprecated. ' .
-            'Use Router::scope() and RouteBuilder::resources() instead.'
-        );
-        foreach ((array)$controller as $name) {
-            list($plugin, $name) = pluginSplit($name);
-
-            $prefix = $pluginUrl = false;
-            if (!empty($options['prefix'])) {
-                $prefix = $options['prefix'];
-                unset($options['prefix']);
-            }
-            if ($plugin) {
-                $pluginUrl = Inflector::underscore($plugin);
-            }
-
-            $callback = function ($routes) use ($name, $options) {
-                /** @var \Cake\Routing\RouteBuilder $routes */
-                $routes->resources($name, $options);
-            };
-
-            if ($plugin && $prefix) {
-                $path = '/' . implode('/', [$prefix, $pluginUrl]);
-                $params = ['prefix' => $prefix, 'plugin' => $plugin];
-                static::scope($path, $params, $callback);
-
-                return;
-            }
-
-            if ($prefix) {
-                static::prefix($prefix, $callback);
-
-                return;
-            }
-
-            if ($plugin) {
-                static::plugin($plugin, $callback);
-
-                return;
-            }
-
-            static::scope('/', $callback);
-
-            return;
-        }
-    }
-
-    /**
-     * Parses given URL string. Returns 'routing' parameters for that URL.
-     *
-     * @param string $url URL to be parsed.
-     * @param string $method The HTTP method being used.
-     * @return array Parsed elements from URL.
-     * @throws \Cake\Routing\Exception\MissingRouteException When a route cannot be handled
-     * @deprecated 3.4.0 Use Router::parseRequest() instead.
-     */
-    public static function parse($url, $method = '')
-    {
-        deprecationWarning(
-            'Router::parse() is deprecated. ' .
-            'Use Router::parseRequest() instead. This will require adopting the Http\Server library.'
-        );
-        if (!static::$initialized) {
-            static::_loadRoutes();
-        }
-        if (strpos($url, '/') !== 0) {
-            $url = '/' . $url;
-        }
-
-        return static::$_collection->parse($url, $method);
-    }
-
-    /**
      * Get the routing parameters for the request is possible.
      *
-     * @param \Psr\Http\Message\ServerRequestInterface $request The request to parse request data from.
+     * @param \Cake\Http\ServerRequest $request The request to parse request data from.
      * @return array Parsed elements from URL.
      * @throws \Cake\Routing\Exception\MissingRouteException When a route cannot be handled
      */
-    public static function parseRequest(ServerRequestInterface $request)
+    public static function parseRequest(ServerRequest $request): array
     {
-        if (!static::$initialized) {
-            static::_loadRoutes();
-        }
-
         return static::$_collection->parseRequest($request);
     }
 
     /**
-     * Takes parameter and path information back from the Dispatcher, sets these
-     * parameters as the current request parameters that are merged with URL arrays
-     * created later in the request.
+     * Set current request instance.
      *
-     * Nested requests will create a stack of requests. You can remove requests using
-     * Router::popRequest(). This is done automatically when using Object::requestAction().
-     *
-     * Will accept either a Cake\Http\ServerRequest object or an array of arrays. Support for
-     * accepting arrays may be removed in the future.
-     *
-     * @param \Cake\Http\ServerRequest|array $request Parameters and path information or a Cake\Http\ServerRequest object.
-     * @return void
-     * @deprecatd 3.6.0 Support for arrays will be removed in 4.0.0
-     */
-    public static function setRequestInfo($request)
-    {
-        if ($request instanceof ServerRequest) {
-            static::pushRequest($request);
-        } else {
-            deprecationWarning(
-                'Passing an array into Router::setRequestInfo() is deprecated. ' .
-                'Pass an instance of ServerRequest instead.'
-            );
-
-            $requestData = $request;
-            $requestData += [[], []];
-            $requestData[0] += [
-                'controller' => false,
-                'action' => false,
-                'plugin' => null,
-            ];
-            $request = new ServerRequest([
-                'params' => $requestData[0],
-                'url' => isset($requestData[1]['here']) ? $requestData[1]['here'] : '/',
-                'base' => isset($requestData[1]['base']) ? $requestData[1]['base'] : '',
-                'webroot' => isset($requestData[1]['webroot']) ? $requestData[1]['webroot'] : '/',
-            ]);
-            static::pushRequest($request);
-        }
-    }
-
-    /**
-     * Push a request onto the request stack. Pushing a request
-     * sets the request context used when generating URLs.
-     *
-     * @param \Cake\Http\ServerRequest $request Request instance.
+     * @param \Cake\Http\ServerRequest $request request object.
      * @return void
      */
-    public static function pushRequest(ServerRequest $request)
+    public static function setRequest(ServerRequest $request): void
     {
-        static::$_requests[] = $request;
-        static::setRequestContext($request);
-    }
+        static::$_request = $request;
 
-    /**
-     * Store the request context for a given request.
-     *
-     * @param \Psr\Http\Message\ServerRequestInterface $request The request instance.
-     * @return void
-     * @throws \InvalidArgumentException When parameter is an incorrect type.
-     */
-    public static function setRequestContext(ServerRequestInterface $request)
-    {
+        static::$_requestContext['_base'] = $request->getAttribute('base');
+        static::$_requestContext['params'] = $request->getAttribute('params', []);
+
         $uri = $request->getUri();
-        static::$_requestContext = [
-            '_base' => $request->getAttribute('base'),
-            '_port' => $uri->getPort(),
+        static::$_requestContext += [
             '_scheme' => $uri->getScheme(),
             '_host' => $uri->getHost(),
+            '_port' => $uri->getPort(),
         ];
     }
 
     /**
-     * Pops a request off of the request stack. Used when doing requestAction
+     * Get the current request object.
      *
-     * @return \Cake\Http\ServerRequest The request removed from the stack.
-     * @see \Cake\Routing\Router::pushRequest()
-     * @see \Cake\Routing\RequestActionTrait::requestAction()
-     */
-    public static function popRequest()
-    {
-        $removed = array_pop(static::$_requests);
-        $last = end(static::$_requests);
-        if ($last) {
-            static::setRequestContext($last);
-            reset(static::$_requests);
-        }
-
-        return $removed;
-    }
-
-    /**
-     * Get the current request object, or the first one.
-     *
-     * @param bool $current True to get the current request, or false to get the first one.
      * @return \Cake\Http\ServerRequest|null
      */
-    public static function getRequest($current = false)
+    public static function getRequest(): ?ServerRequest
     {
-        if ($current) {
-            $request = end(static::$_requests);
-
-            return $request ?: null;
-        }
-
-        return isset(static::$_requests[0]) ? static::$_requests[0] : null;
+        return static::$_request;
     }
 
     /**
@@ -504,11 +265,11 @@ class Router
      *
      * @return void
      */
-    public static function reload()
+    public static function reload(): void
     {
         if (empty(static::$_initialState)) {
             static::$_collection = new RouteCollection();
-            static::$_initialState = get_class_vars(get_called_class());
+            static::$_initialState = get_class_vars(static::class);
 
             return;
         }
@@ -537,11 +298,10 @@ class Router
      * @internal
      * @return void
      */
-    public static function resetRoutes()
+    public static function resetRoutes(): void
     {
         static::$_collection = new RouteCollection();
         static::$_urlFilters = [];
-        static::$initialized = false;
     }
 
     /**
@@ -572,8 +332,9 @@ class Router
      *
      * @param callable $function The function to add
      * @return void
+     * @psalm-param \Closure|callable-string $function
      */
-    public static function addUrlFilter(callable $function)
+    public static function addUrlFilter(callable $function): void
     {
         static::$_urlFilters[] = $function;
     }
@@ -586,19 +347,13 @@ class Router
      * @see \Cake\Routing\Router::url()
      * @see \Cake\Routing\Router::addUrlFilter()
      */
-    protected static function _applyUrlFilters($url)
+    protected static function _applyUrlFilters(array $url): array
     {
-        $request = static::getRequest(true);
-        $e = null;
+        $request = static::getRequest();
         foreach (static::$_urlFilters as $filter) {
             try {
                 $url = $filter($url, $request);
-            } catch (Exception $e) {
-                // fall through
             } catch (Throwable $e) {
-                // fall through
-            }
-            if ($e !== null) {
                 if (is_array($filter)) {
                     $ref = new ReflectionMethod($filter[0], $filter[1]);
                 } else {
@@ -610,7 +365,7 @@ class Router
                     $ref->getStartLine(),
                     $e->getMessage()
                 );
-                throw new RuntimeException($message, $e->getCode(), $e);
+                throw new RuntimeException($message, (int)$e->getCode(), $e);
             }
         }
 
@@ -655,10 +410,23 @@ class Router
      * @return string Full translated URL with base path.
      * @throws \Cake\Core\Exception\Exception When the route name is not found
      */
-    public static function url($url = null, $full = false)
+    public static function url($url = null, bool $full = false): string
     {
-        if (!static::$initialized) {
-            static::_loadRoutes();
+        $context = static::$_requestContext;
+        $request = static::getRequest();
+
+        if (!isset($context['_base'])) {
+            $context['_base'] = Configure::read('App.base') ?: '';
+        }
+
+        if (empty($url)) {
+            $here = $request ? $request->getRequestTarget() : '/';
+            $output = $context['_base'] . $here;
+            if ($full) {
+                $output = static::fullBaseUrl() . $output;
+            }
+
+            return $output;
         }
 
         $params = [
@@ -667,30 +435,19 @@ class Router
             'action' => 'index',
             '_ext' => null,
         ];
-        $here = $output = $frag = null;
-
-        $context = static::$_requestContext;
-        // In 4.x this should be replaced with state injected via setRequestContext
-        $request = static::getRequest(true);
-        if ($request) {
-            $params = $request->getAttribute('params');
-            $here = $request->getRequestTarget();
-            $context['_base'] = $request->getAttribute('base');
-        } elseif (!isset($context['_base'])) {
-            $context['_base'] = Configure::read('App.base');
+        if (!empty($context['params'])) {
+            $params = $context['params'];
         }
 
-        if (empty($url)) {
-            $output = $context['_base'] . (isset($here) ? $here : '/');
-            if ($full) {
-                $output = static::fullBaseUrl() . $output;
+        $frag = '';
+
+        if (is_array($url)) {
+            if (isset($url['_path'])) {
+                $url = self::unwrapShortString($url);
             }
 
-            return $output;
-        }
-        if (is_array($url)) {
             if (isset($url['_ssl'])) {
-                $url['_scheme'] = ($url['_ssl'] === true) ? 'https' : 'http';
+                $url['_scheme'] = $url['_ssl'] === true ? 'https' : 'http';
             }
 
             if (isset($url['_full']) && $url['_full'] === true) {
@@ -707,7 +464,10 @@ class Router
                 // Copy the current action if the controller is the current one.
                 if (
                     empty($url['action']) &&
-                    (empty($url['controller']) || $params['controller'] === $url['controller'])
+                    (
+                        empty($url['controller']) ||
+                        $params['controller'] === $url['controller']
+                    )
                 ) {
                     $url['action'] = $params['action'];
                 }
@@ -728,7 +488,7 @@ class Router
             // If a full URL is requested with a scheme the host should default
             // to App.fullBaseUrl to avoid corrupt URLs
             if ($full && isset($url['_scheme']) && !isset($url['_host'])) {
-                $url['_host'] = parse_url(static::fullBaseUrl(), PHP_URL_HOST);
+                $url['_host'] = $context['_host'];
             }
             $context['params'] = $params;
 
@@ -752,6 +512,7 @@ class Router
             }
             $output = $context['_base'] . $url;
         }
+
         $protocol = preg_match('#^[a-z][a-z0-9+\-.]*\://#i', $output);
         if ($protocol === 0) {
             $output = str_replace('//', '/', '/' . $output);
@@ -761,6 +522,27 @@ class Router
         }
 
         return $output . $frag;
+    }
+
+    /**
+     * Generate URL for route path.
+     *
+     * Route path examples:
+     * - Bookmarks::view
+     * - Admin/Bookmarks::view
+     * - Cms.Articles::edit
+     * - Vendor/Cms.Management/Admin/Articles::view
+     *
+     * @param string $path Route path specifying controller and action, optionally with plugin and prefix.
+     * @param array $params An array specifying any additional parameters.
+     *   Can be also any special parameters supported by `Router::url()`.
+     * @param bool $full If true, the full base URL will be prepended to the result.
+     *   Default is false.
+     * @return string Full translated URL with base path.
+     */
+    public static function pathUrl(string $path, array $params = [], bool $full = false): string
+    {
+        return static::url(['_path' => $path] + $params, $full);
     }
 
     /**
@@ -779,10 +561,10 @@ class Router
      *   Default is false.
      * @return bool
      */
-    public static function routeExists($url = null, $full = false)
+    public static function routeExists($url = null, bool $full = false): bool
     {
         try {
-            $route = static::url($url, $full);
+            static::url($url, $full);
 
             return true;
         } catch (MissingRouteException $e) {
@@ -805,15 +587,43 @@ class Router
      * For example: `http://example.com`
      * @return string
      */
-    public static function fullBaseUrl($base = null)
+    public static function fullBaseUrl(?string $base = null): string
     {
+        if ($base === null && static::$_fullBaseUrl !== null) {
+            return static::$_fullBaseUrl;
+        }
+
         if ($base !== null) {
             static::$_fullBaseUrl = $base;
             Configure::write('App.fullBaseUrl', $base);
+        } else {
+            $base = (string)Configure::read('App.fullBaseUrl');
+
+            // If App.fullBaseUrl is empty but context is set from request through setRequest()
+            if (!$base && !empty(static::$_requestContext['_host'])) {
+                $base = sprintf(
+                    '%s://%s',
+                    static::$_requestContext['_scheme'],
+                    static::$_requestContext['_host']
+                );
+                if (!empty(static::$_requestContext['_port'])) {
+                    $base .= ':' . static::$_requestContext['_port'];
+                }
+
+                Configure::write('App.fullBaseUrl', $base);
+
+                return static::$_fullBaseUrl = $base;
+            }
+
+            static::$_fullBaseUrl = $base;
         }
-        if (empty(static::$_fullBaseUrl)) {
-            static::$_fullBaseUrl = Configure::read('App.fullBaseUrl');
-        }
+
+        $parts = parse_url(static::$_fullBaseUrl);
+        static::$_requestContext = [
+            '_scheme' => $parts['scheme'] ?? null,
+            '_host' => $parts['host'] ?? null,
+            '_port' => $parts['port'] ?? null,
+        ] + static::$_requestContext;
 
         return static::$_fullBaseUrl;
     }
@@ -822,47 +632,28 @@ class Router
      * Reverses a parsed parameter array into an array.
      *
      * Works similarly to Router::url(), but since parsed URL's contain additional
-     * 'pass' as well as 'url.url' keys. Those keys need to be specially
+     * keys like 'pass', '_matchedRoute' etc. those keys need to be specially
      * handled in order to reverse a params array into a string URL.
-     *
-     * This will strip out 'autoRender', 'bare', 'requested', and 'return' param names as those
-     * are used for CakePHP internals and should not normally be part of an output URL.
      *
      * @param \Cake\Http\ServerRequest|array $params The params array or
      *     Cake\Http\ServerRequest object that needs to be reversed.
      * @return array The URL array ready to be used for redirect or HTML link.
      */
-    public static function reverseToArray($params)
+    public static function reverseToArray($params): array
     {
-        $url = [];
         if ($params instanceof ServerRequest) {
-            $url = $params->getQueryParams();
+            $queryString = $params->getQueryParams();
             $params = $params->getAttribute('params');
-        } elseif (isset($params['url'])) {
-            $url = $params['url'];
+            $params['?'] = $queryString;
         }
-        $pass = isset($params['pass']) ? $params['pass'] : [];
+        $pass = $params['pass'] ?? [];
 
         unset(
             $params['pass'],
-            $params['paging'],
-            $params['models'],
-            $params['url'],
-            $url['url'],
-            $params['autoRender'],
-            $params['bare'],
-            $params['requested'],
-            $params['return'],
-            $params['isAjax'],
-            $params['_Token'],
-            $params['_csrfToken'],
             $params['_matchedRoute'],
             $params['_name']
         );
         $params = array_merge($params, $pass);
-        if (!empty($url)) {
-            $params['?'] = $url;
-        }
 
         return $params;
     }
@@ -871,11 +662,8 @@ class Router
      * Reverses a parsed parameter array into a string.
      *
      * Works similarly to Router::url(), but since parsed URL's contain additional
-     * 'pass' as well as 'url.url' keys. Those keys need to be specially
+     * keys like 'pass', '_matchedRoute' etc. those keys need to be specially
      * handled in order to reverse a params array into a string URL.
-     *
-     * This will strip out 'autoRender', 'bare', 'requested', and 'return' param names as those
-     * are used for CakePHP internals and should not normally be part of an output URL.
      *
      * @param \Cake\Http\ServerRequest|array $params The params array or
      *     Cake\Http\ServerRequest object that needs to be reversed.
@@ -883,7 +671,7 @@ class Router
      *     protocol when reversing the URL.
      * @return string The string that is the reversed result of the array
      */
-    public static function reverse($params, $full = false)
+    public static function reverse($params, $full = false): string
     {
         $params = static::reverseToArray($params);
 
@@ -899,7 +687,7 @@ class Router
      * @param array|string $url URL to normalize Either an array or a string URL.
      * @return string Normalized URL
      */
-    public static function normalize($url = '/')
+    public static function normalize($url = '/'): string
     {
         if (is_array($url)) {
             $url = static::url($url);
@@ -949,14 +737,10 @@ class Router
      *   Defaults to `true`.
      * @return string[] Array of extensions Router is configured to parse.
      */
-    public static function extensions($extensions = null, $merge = true)
+    public static function extensions($extensions = null, $merge = true): array
     {
         $collection = static::$_collection;
         if ($extensions === null) {
-            if (!static::$initialized) {
-                static::_loadRoutes();
-            }
-
             return array_unique(array_merge(static::$_defaultExtensions, $collection->getExtensions()));
         }
         $extensions = (array)$extensions;
@@ -968,73 +752,13 @@ class Router
     }
 
     /**
-     * Provides legacy support for named parameters on incoming URLs.
-     *
-     * Checks the passed parameters for elements containing `$options['separator']`
-     * Those parameters are split and parsed as if they were old style named parameters.
-     *
-     * The parsed parameters will be moved from params['pass'] to params['named'].
-     *
-     * ### Options
-     *
-     * - `separator` The string to use as a separator. Defaults to `:`.
-     *
-     * @param \Cake\Http\ServerRequest $request The request object to modify.
-     * @param array $options The array of options.
-     * @return \Cake\Http\ServerRequest The modified request
-     * @deprecated 3.3.0 Named parameter backwards compatibility will be removed in 4.0.
-     */
-    public static function parseNamedParams(ServerRequest $request, array $options = [])
-    {
-        deprecationWarning(
-            'Router::parseNamedParams() is deprecated. ' .
-            '2.x backwards compatible named parameter support will be removed in 4.0'
-        );
-        $options += ['separator' => ':'];
-        if (!$request->getParam('pass')) {
-            return $request->withParam('named', []);
-        }
-        $named = [];
-        $pass = $request->getParam('pass');
-        foreach ((array)$pass as $key => $value) {
-            if (strpos($value, $options['separator']) === false) {
-                continue;
-            }
-            unset($pass[$key]);
-            list($key, $value) = explode($options['separator'], $value, 2);
-
-            if (preg_match_all('/\[([A-Za-z0-9_-]+)?\]/', $key, $matches, PREG_SET_ORDER)) {
-                $matches = array_reverse($matches);
-                $parts = explode('[', $key);
-                $key = array_shift($parts);
-                $arr = $value;
-                foreach ($matches as $match) {
-                    if (empty($match[1])) {
-                        $arr = [$arr];
-                    } else {
-                        $arr = [
-                            $match[1] => $arr,
-                        ];
-                    }
-                }
-                $value = $arr;
-            }
-            $named = array_merge_recursive($named, [$key => $value]);
-        }
-
-        return $request
-            ->withParam('pass', $pass)
-            ->withParam('named', $named);
-    }
-
-    /**
      * Create a RouteBuilder for the provided path.
      *
      * @param string $path The path to set the builder to.
      * @param array $options The options for the builder
      * @return \Cake\Routing\RouteBuilder
      */
-    public static function createRouteBuilder($path, array $options = [])
+    public static function createRouteBuilder(string $path, array $options = []): RouteBuilder
     {
         $defaults = [
             'routeClass' => static::defaultRouteClass(),
@@ -1090,7 +814,7 @@ class Router
      * @throws \InvalidArgumentException When an invalid callable is provided.
      * @return void
      */
-    public static function scope($path, $params = [], $callback = null)
+    public static function scope(string $path, $params = [], $callback = null): void
     {
         $options = [];
         if (is_array($params)) {
@@ -1108,14 +832,14 @@ class Router
      * relevant prefix information.
      *
      * The path parameter is used to generate the routing parameter name.
-     * For example a path of `admin` would result in `'prefix' => 'admin'` being
+     * For example a path of `admin` would result in `'prefix' => 'Admin'` being
      * applied to all connected routes.
      *
-     * The prefix name will be inflected to the underscore version to create
+     * The prefix name will be inflected to the dasherized version to create
      * the routing path. If you want a custom path name, use the `path` option.
      *
      * You can re-open a prefix as many times as necessary, as well as nest prefixes.
-     * Nested prefixes will result in prefix values like `admin/api` which translates
+     * Nested prefixes will result in prefix values like `Admin/Api` which translates
      * to the `Controller\Admin\Api\` namespace.
      *
      * @param string $name The prefix name to use.
@@ -1124,22 +848,17 @@ class Router
      * @param callable|null $callback The callback to invoke that builds the prefixed routes.
      * @return void
      */
-    public static function prefix($name, $params = [], $callback = null)
+    public static function prefix(string $name, $params = [], $callback = null): void
     {
-        if ($callback === null) {
+        if (!is_array($params)) {
             $callback = $params;
             $params = [];
         }
-        $name = Inflector::underscore($name);
 
-        if (empty($params['path'])) {
-            $path = '/' . $name;
-        } else {
-            $path = $params['path'];
-            unset($params['path']);
-        }
+        $path = $params['path'] ?? '/' . Inflector::dasherize($name);
+        unset($params['path']);
 
-        $params = array_merge($params, ['prefix' => $name]);
+        $params = array_merge($params, ['prefix' => Inflector::camelize($name)]);
         static::scope($path, $params, $callback);
     }
 
@@ -1149,7 +868,7 @@ class Router
      * This method creates a scoped route collection that includes
      * relevant plugin information.
      *
-     * The plugin name will be inflected to the underscore version to create
+     * The plugin name will be inflected to the dasherized version to create
      * the routing path. If you want a custom path name, use the `path` option.
      *
      * Routes connected in the scoped collection will have the correct path segment
@@ -1161,20 +880,18 @@ class Router
      *   Only required when $options is defined
      * @return void
      */
-    public static function plugin($name, $options = [], $callback = null)
+    public static function plugin(string $name, $options = [], $callback = null): void
     {
-        if ($callback === null) {
+        if (!is_array($options)) {
             $callback = $options;
             $options = [];
         }
         $params = ['plugin' => $name];
-        if (empty($options['path'])) {
-            $options['path'] = '/' . Inflector::underscore($name);
-        }
+        $path = $options['path'] ?? '/' . Inflector::dasherize($name);
         if (isset($options['_namePrefix'])) {
             $params['_namePrefix'] = $options['_namePrefix'];
         }
-        static::scope($options['path'], $params, $callback);
+        static::scope($path, $params, $callback);
     }
 
     /**
@@ -1182,12 +899,8 @@ class Router
      *
      * @return \Cake\Routing\Route\Route[]
      */
-    public static function routes()
+    public static function routes(): array
     {
-        if (!static::$initialized) {
-            static::_loadRoutes();
-        }
-
         return static::$_collection->routes();
     }
 
@@ -1196,7 +909,7 @@ class Router
      *
      * @return \Cake\Routing\RouteCollection
      */
-    public static function getRouteCollection()
+    public static function getRouteCollection(): RouteCollection
     {
         return static::$_collection;
     }
@@ -1204,24 +917,82 @@ class Router
     /**
      * Set the RouteCollection inside the Router
      *
-     * @param RouteCollection $routeCollection route collection
+     * @param \Cake\Routing\RouteCollection $routeCollection route collection
      * @return void
      */
-    public static function setRouteCollection($routeCollection)
+    public static function setRouteCollection(RouteCollection $routeCollection): void
     {
         static::$_collection = $routeCollection;
-        static::$initialized = true;
     }
 
     /**
-     * Loads route configuration
+     * Inject route defaults from `_path` key
      *
-     * @deprecated 3.5.0 Routes will be loaded via the Application::routes() hook in 4.0.0
-     * @return void
+     * @param array $url Route array with `_path` key
+     * @return array
      */
-    protected static function _loadRoutes()
+    protected static function unwrapShortString(array $url)
     {
-        static::$initialized = true;
-        include CONFIG . 'routes.php';
+        foreach (['plugin', 'prefix', 'controller', 'action'] as $key) {
+            if (array_key_exists($key, $url)) {
+                throw new InvalidArgumentException(
+                    "`$key` cannot be used when defining route targets with a string route path."
+                );
+            }
+        }
+        $url += static::parseRoutePath($url['_path']);
+        $url += [
+            'plugin' => false,
+            'prefix' => false,
+        ];
+        unset($url['_path']);
+
+        return $url;
+    }
+
+    /**
+     * Parse a string route path
+     *
+     * String examples:
+     * - Bookmarks::view
+     * - Admin/Bookmarks::view
+     * - Cms.Articles::edit
+     * - Vendor/Cms.Management/Admin/Articles::view
+     *
+     * @param string $url Route path in [Plugin.][Prefix/]Controller::action format
+     * @return string[]
+     */
+    public static function parseRoutePath(string $url): array
+    {
+        if (isset(static::$_routePaths[$url])) {
+            return static::$_routePaths[$url];
+        }
+
+        $regex = '#^
+            (?:(?<plugin>[a-z0-9]+(?:/[a-z0-9]+)*)\.)?
+            (?:(?<prefix>[a-z0-9]+(?:/[a-z0-9]+)*)/)?
+            (?<controller>[a-z0-9]+)
+            ::
+            (?<action>[a-z0-9_]+)
+            $#ix';
+
+        if (!preg_match($regex, $url, $matches)) {
+            throw new InvalidArgumentException("Could not parse a string route path `{$url}`.");
+        }
+
+        $defaults = [];
+
+        if ($matches['plugin'] !== '') {
+            $defaults['plugin'] = $matches['plugin'];
+        }
+        if ($matches['prefix'] !== '') {
+            $defaults['prefix'] = $matches['prefix'];
+        }
+        $defaults['controller'] = $matches['controller'];
+        $defaults['action'] = $matches['action'];
+
+        static::$_routePaths[$url] = $defaults;
+
+        return $defaults;
     }
 }

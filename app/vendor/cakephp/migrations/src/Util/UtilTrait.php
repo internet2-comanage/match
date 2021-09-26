@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -11,7 +13,7 @@
  */
 namespace Migrations\Util;
 
-use Cake\Core\Plugin;
+use Cake\Core\Plugin as CorePlugin;
 use Cake\Utility\Inflector;
 use Symfony\Component\Console\Input\InputInterface;
 
@@ -20,19 +22,19 @@ use Symfony\Component\Console\Input\InputInterface;
  */
 trait UtilTrait
 {
-
     /**
      * Get the plugin name based on the current InputInterface
      *
      * @param \Symfony\Component\Console\Input\InputInterface $input Input of the current command.
      * @return string|null
      */
-    protected function getPlugin(InputInterface $input)
+    protected function getPlugin(InputInterface $input): ?string
     {
         $plugin = $input->getOption('plugin') ?: null;
 
         return $plugin;
     }
+
     /**
      * Get the phinx table name used to store migrations data
      *
@@ -65,10 +67,15 @@ trait UtilTrait
         $folder = $input->getOption('source') ?: $default;
 
         $dir = ROOT . DS . 'config' . DS . $folder;
+
+        if (defined('CONFIG')) {
+            $dir = CONFIG . $folder;
+        }
+
         $plugin = $this->getPlugin($input);
 
         if ($plugin !== null) {
-            $dir = Plugin::path($plugin) . 'config' . DS . $folder;
+            $dir = CorePlugin::path($plugin) . 'config' . DS . $folder;
         }
 
         return $dir;

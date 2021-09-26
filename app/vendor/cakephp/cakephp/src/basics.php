@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -12,19 +14,18 @@
  * @since         0.2.9
  * @license       https://opensource.org/licenses/mit-license.php MIT License
  */
+
 use Cake\Core\Configure;
 use Cake\Error\Debugger;
+use Psy\Shell as PsyShell;
 
-    /**
-     * Basic defines for timing functions.
-     */
-    define('SECOND', 1);
-    define('MINUTE', 60);
-    define('HOUR', 3600);
-    define('DAY', 86400);
-    define('WEEK', 604800);
-    define('MONTH', 2592000);
-    define('YEAR', 31536000);
+define('SECOND', 1);
+define('MINUTE', 60);
+define('HOUR', 3600);
+define('DAY', 86400);
+define('WEEK', 604800);
+define('MONTH', 2592000);
+define('YEAR', 31536000);
 
 if (!function_exists('debug')) {
     /**
@@ -37,8 +38,8 @@ if (!function_exists('debug')) {
      * @param bool|null $showHtml If set to true, the method prints the debug data in a browser-friendly way.
      * @param bool $showFrom If set to true, the method prints from where the function was called.
      * @return mixed The same $var that was passed
-     * @link https://book.cakephp.org/3/en/development/debugging.html#basic-debugging
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#debug
+     * @link https://book.cakephp.org/4/en/development/debugging.html#basic-debugging
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#debug
      */
     function debug($var, $showHtml = null, $showFrom = true)
     {
@@ -49,6 +50,7 @@ if (!function_exists('debug')) {
         $location = [];
         if ($showFrom) {
             $trace = Debugger::trace(['start' => 1, 'depth' => 2, 'format' => 'array']);
+            /** @psalm-suppress PossiblyInvalidArrayOffset */
             $location = [
                 'line' => $trace[0]['line'],
                 'file' => $trace[0]['file'],
@@ -76,7 +78,7 @@ if (!function_exists('stackTrace')) {
      * @param array $options Format for outputting stack trace
      * @return void
      */
-    function stackTrace(array $options = [])
+    function stackTrace(array $options = []): void
     {
         if (!Configure::read('debug')) {
             return;
@@ -98,16 +100,15 @@ if (!function_exists('breakpoint')) {
      * Works the same way as eval(\Psy\sh());
      * psy/psysh must be loaded in your project
      *
+     * @link http://psysh.org/
      * ```
      * eval(breakpoint());
      * ```
-     *
      * @return string|null
-     * @link http://psysh.org/
      */
-    function breakpoint()
+    function breakpoint(): ?string
     {
-        if ((PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') && class_exists('\Psy\Shell')) {
+        if ((PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') && class_exists(PsyShell::class)) {
             return 'extract(\Psy\Shell::debug(get_defined_vars(), isset($this) ? $this : null));';
         }
         trigger_error(
@@ -129,15 +130,16 @@ if (!function_exists('dd')) {
      * @param mixed $var Variable to show debug information for.
      * @param bool|null $showHtml If set to true, the method prints the debug data in a browser-friendly way.
      * @return void
-     * @link https://book.cakephp.org/3/en/development/debugging.html#basic-debugging
+     * @link https://book.cakephp.org/4/en/development/debugging.html#basic-debugging
      */
-    function dd($var, $showHtml = null)
+    function dd($var, $showHtml = null): void
     {
         if (!Configure::read('debug')) {
             return;
         }
 
         $trace = Debugger::trace(['start' => 1, 'depth' => 2, 'format' => 'array']);
+        /** @psalm-suppress PossiblyInvalidArrayOffset */
         $location = [
             'line' => $trace[0]['line'],
             'file' => $trace[0]['file'],
@@ -145,20 +147,5 @@ if (!function_exists('dd')) {
 
         Debugger::printVar($var, $location, $showHtml);
         die(1);
-    }
-}
-
-if (!function_exists('loadPHPUnitAliases')) {
-    /**
-     * Loads PHPUnit aliases
-     *
-     * This is an internal function used for backwards compatibility during
-     * fixture related tests.
-     *
-     * @return void
-     */
-    function loadPHPUnitAliases()
-    {
-        require_once dirname(__DIR__) . DS . 'tests' . DS . 'phpunit_aliases.php';
     }
 }

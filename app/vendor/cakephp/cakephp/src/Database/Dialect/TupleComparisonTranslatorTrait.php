@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -45,7 +47,7 @@ trait TupleComparisonTranslatorTrait
      * @param \Cake\Database\Query $query The query to update.
      * @return void
      */
-    protected function _transformTupleComparison(TupleComparison $expression, $query)
+    protected function _transformTupleComparison(TupleComparison $expression, Query $query): void
     {
         $fields = $expression->getField();
 
@@ -69,13 +71,6 @@ trait TupleComparisonTranslatorTrait
             return;
         }
 
-        $type = $expression->getType();
-        if ($type) {
-            $typeMap = array_combine($fields, $type);
-        } else {
-            $typeMap = [];
-        }
-
         $surrogate = $query->getConnection()
             ->newQuery()
             ->select($true);
@@ -87,12 +82,12 @@ trait TupleComparisonTranslatorTrait
         $conditions = ['OR' => []];
         foreach ($value as $tuple) {
             $item = [];
-            foreach (array_values($tuple) as $i => $value) {
-                $item[] = [$fields[$i] => $value];
+            foreach (array_values($tuple) as $i => $value2) {
+                $item[] = [$fields[$i] => $value2];
             }
             $conditions['OR'][] = $item;
         }
-        $surrogate->where($conditions, $typeMap);
+        $surrogate->where($conditions);
 
         $expression->setField($true);
         $expression->setValue($surrogate);

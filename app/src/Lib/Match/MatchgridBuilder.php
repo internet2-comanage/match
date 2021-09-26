@@ -105,7 +105,6 @@ class MatchgridBuilder {
     
     // Track which attributes need case insensitive indexes
     $ciAttrs = [];
-    
     if($indexes) {
       // Since index names need to be unique across the schema, we'll use the
       // matchgrid ID to make the names unique.
@@ -128,9 +127,9 @@ class MatchgridBuilder {
       foreach($attributes as $attr) {
         // We use the Entity ID to provide some level of reproducibility
         $indexName = 'matchgrid_' . $Matchgrid->id . '_attr_id' . $attr->id;
-        
+
         $table->addIndex([$attr->name], $indexName, $flags, $options);
-        
+
         if(!$attr->case_sensitive) {
           $ciAttrs[$indexName] = $attr->name;
         }
@@ -167,12 +166,10 @@ class MatchgridBuilder {
         $sql = rtrim($sql, ")") . " NULLS FIRST)";
       } elseif(preg_match("/^CREATE INDEX (\w+) ON .*/", $sql, $matches)) {
         $attr = $ciAttrs[ $matches[1] ];
-        
         // Not ideal to hardcode SQL, but this should be pretty portable.
         // Note the validation rule for table_name and attr is pretty restrictive,
         // so we don't need to SQL escape them. Similarly, we create the index
         // name above.
-        
         // We use IF NOT EXISTS to avoid errors on rebuilding the matchgrid,
         // however a better long term solution would be to add native support to
         // DBAL for expression in index creation (CO-2217).

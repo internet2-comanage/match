@@ -52,7 +52,7 @@ class BulkLoadCommand extends Command {
    * @return ConsoleOptionParser         Console Option Parser
    */
   
-  public function buildOptionParser(ConsoleOptionParser $parser) {
+  public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser {
     $parser->addOption('matchgrid-id', [
                         'help' => __('match.fd.matchgrid_id')
                       ])

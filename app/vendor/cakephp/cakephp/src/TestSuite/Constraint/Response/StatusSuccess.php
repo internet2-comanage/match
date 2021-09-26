@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -21,7 +23,7 @@ namespace Cake\TestSuite\Constraint\Response;
 class StatusSuccess extends StatusCodeBase
 {
     /**
-     * @inheritDoc
+     * @var int[]
      */
     protected $code = [200, 308];
 
@@ -30,7 +32,7 @@ class StatusSuccess extends StatusCodeBase
      *
      * @return string
      */
-    public function toString()
+    public function toString(): string
     {
         return sprintf('%d is between 200 and 308', $this->response->getStatusCode());
     }

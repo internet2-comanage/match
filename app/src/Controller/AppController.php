@@ -32,7 +32,7 @@ namespace App\Controller;
 use Cake\Controller\Controller;
 use Cake\Datasource\Exception;
 use Cake\Datasource\Exception\RecordNotFoundException;
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\ORM\TableRegistry;
 use InvalidArgumentException;
 
@@ -50,7 +50,7 @@ class AppController extends Controller {
    * @since  COmanage Match v1.0.0
    */
   
-  public function initialize() {
+  public function initialize(): void {
     parent::initialize();
     
     // Load Components used by most or all controllers
@@ -92,10 +92,10 @@ class AppController extends Controller {
    * Callback run prior to the request action.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
   
-  public function beforeFilter(\Cake\Event\Event $event) {
+  public function beforeFilter(EventInterface $event) {
     parent::beforeFilter($event);
 
     // Determine the timezone
@@ -109,10 +109,10 @@ class AppController extends Controller {
    * Callback run prior to the view rendering.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
     
-  public function beforeRender(\Cake\Event\Event $event) {
+  public function beforeRender(EventInterface $event) {
     parent::beforeRender($event);
     
     // The current user, if authenticated

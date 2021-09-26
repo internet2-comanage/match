@@ -16,37 +16,28 @@ use Composer\Cache;
 use Composer\Downloader\TransportException;
 use Composer\Json\JsonFile;
 use Composer\Util\Bitbucket;
-use Composer\Util\Http\Response;
 
 abstract class BitbucketDriver extends VcsDriver
 {
-    /** @var string */
+    /** @var Cache */
+    protected $cache;
     protected $owner;
-    /** @var string */
     protected $repository;
-    /** @var bool */
-    protected $hasIssues = false;
-    /** @var ?string */
+    protected $hasIssues;
     protected $rootIdentifier;
-    /** @var array<string, string> Map of tag name to identifier */
     protected $tags;
-    /** @var array<string, string> Map of branch name to identifier */
     protected $branches;
-    /** @var string */
+    protected $infoCache = array();
     protected $branchesUrl = '';
-    /** @var string */
     protected $tagsUrl = '';
-    /** @var string */
     protected $homeUrl = '';
-    /** @var string */
     protected $website = '';
-    /** @var string */
     protected $cloneHttpsUrl = '';
 
     /**
-     * @var ?VcsDriver
+     * @var VcsDriver
      */
-    protected $fallbackDriver = null;
+    protected $fallbackDriver;
     /** @var string|null if set either git or hg */
     protected $vcsType;
 
@@ -68,7 +59,6 @@ abstract class BitbucketDriver extends VcsDriver
                 $this->repository,
             ))
         );
-        $this->cache->setReadOnly($this->config->get('cache-read-only'));
     }
 
     /**
@@ -88,7 +78,6 @@ abstract class BitbucketDriver extends VcsDriver
      * sets some parameters which are used in other methods
      *
      * @return bool
-     * @phpstan-impure
      */
     protected function getRepoData()
     {
@@ -98,12 +87,12 @@ abstract class BitbucketDriver extends VcsDriver
             $this->repository,
             http_build_query(
                 array('fields' => '-project,-owner'),
-                '',
+                null,
                 '&'
             )
         );
 
-        $repoData = $this->fetchWithOAuthCredentials($resource, true)->decodeJson();
+        $repoData = JsonFile::parseJson($this->getContentsWithOAuthCredentials($resource, true), $resource);
         if ($this->fallbackDriver) {
             return false;
         }
@@ -156,7 +145,7 @@ abstract class BitbucketDriver extends VcsDriver
                         $hash = $branches[$label];
                     }
 
-                    if (!isset($hash)) {
+                    if (! isset($hash)) {
                         $composer['support']['source'] = sprintf(
                             'https://%s/%s/%s/src',
                             $this->originUrl,
@@ -217,7 +206,7 @@ abstract class BitbucketDriver extends VcsDriver
             $file
         );
 
-        return $this->fetchWithOAuthCredentials($resource)->getBody();
+        return $this->getContentsWithOAuthCredentials($resource);
     }
 
     /**
@@ -242,7 +231,7 @@ abstract class BitbucketDriver extends VcsDriver
             $this->repository,
             $identifier
         );
-        $commit = $this->fetchWithOAuthCredentials($resource)->decodeJson();
+        $commit = JsonFile::parseJson($this->getContentsWithOAuthCredentials($resource), $resource);
 
         return new \DateTime($commit['date']);
     }
@@ -298,13 +287,13 @@ abstract class BitbucketDriver extends VcsDriver
                         'fields' => 'values.name,values.target.hash,next',
                         'sort' => '-target.date',
                     ),
-                    '',
+                    null,
                     '&'
                 )
             );
             $hasNext = true;
             while ($hasNext) {
-                $tagsData = $this->fetchWithOAuthCredentials($resource)->decodeJson();
+                $tagsData = JsonFile::parseJson($this->getContentsWithOAuthCredentials($resource), $resource);
                 foreach ($tagsData['values'] as $data) {
                     $this->tags[$data['name']] = $data['target']['hash'];
                 }
@@ -342,13 +331,13 @@ abstract class BitbucketDriver extends VcsDriver
                         'fields' => 'values.name,values.target.hash,values.heads,next',
                         'sort' => '-target.date',
                     ),
-                    '',
+                    null,
                     '&'
                 )
             );
             $hasNext = true;
             while ($hasNext) {
-                $branchData = $this->fetchWithOAuthCredentials($resource)->decodeJson();
+                $branchData = JsonFile::parseJson($this->getContentsWithOAuthCredentials($resource), $resource);
                 foreach ($branchData['values'] as $data) {
                     // skip headless branches which seem to be deleted branches that bitbucket nevertheless returns in the API
                     if ($this->vcsType === 'hg' && empty($data['heads'])) {
@@ -374,16 +363,14 @@ abstract class BitbucketDriver extends VcsDriver
      * @param string $url              The URL of content
      * @param bool   $fetchingRepoData
      *
-     * @return Response The result
-     *
-     * @phpstan-impure
+     * @return mixed The result
      */
-    protected function fetchWithOAuthCredentials($url, $fetchingRepoData = false)
+    protected function getContentsWithOAuthCredentials($url, $fetchingRepoData = false)
     {
         try {
             return parent::getContents($url);
         } catch (TransportException $e) {
-            $bitbucketUtil = new Bitbucket($this->io, $this->config, $this->process, $this->httpDownloader);
+            $bitbucketUtil = new Bitbucket($this->io, $this->config, $this->process, $this->remoteFilesystem);
 
             if (403 === $e->getCode() || (401 === $e->getCode() && strpos($e->getMessage(), 'Could not authenticate against') === 0)) {
                 if (!$this->io->hasAuthentication($this->originUrl)
@@ -393,9 +380,7 @@ abstract class BitbucketDriver extends VcsDriver
                 }
 
                 if (!$this->io->isInteractive() && $fetchingRepoData) {
-                    if ($this->attemptCloneFallback()) {
-                        return new Response(array('url' => 'dummy'), 200, array(), 'null');
-                    }
+                    return $this->attemptCloneFallback();
                 }
             }
 
@@ -410,15 +395,10 @@ abstract class BitbucketDriver extends VcsDriver
      */
     abstract protected function generateSshUrl();
 
-    /**
-     * @phpstan-impure
-     */
     protected function attemptCloneFallback()
     {
         try {
             $this->setupFallbackDriver($this->generateSshUrl());
-
-            return true;
         } catch (\RuntimeException $e) {
             $this->fallbackDriver = null;
 
@@ -462,7 +442,7 @@ abstract class BitbucketDriver extends VcsDriver
             $this->repository
         );
 
-        $data = $this->fetchWithOAuthCredentials($resource)->decodeJson();
+        $data = JsonFile::parseJson($this->getContentsWithOAuthCredentials($resource), $resource);
         if (isset($data['mainbranch'])) {
             return $data['mainbranch'];
         }

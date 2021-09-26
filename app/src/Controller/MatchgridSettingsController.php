@@ -29,6 +29,8 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
+use Cake\Event\EventInterface;
+
 class MatchgridSettingsController extends StandardController {
   public $pagination = [
     'order' => [
@@ -40,10 +42,10 @@ class MatchgridSettingsController extends StandardController {
    * Callback run prior to the view rendering.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Event $event Cake Event
+   * @param \Cake\Event\EventInterface $event Cake Event
    */
 
-  public function beforeRender(\Cake\Event\Event $event) {
+  public function beforeRender(EventInterface $event) {
     parent::beforeRender($event);
     
     // Override page title

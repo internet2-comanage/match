@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -14,14 +16,13 @@ namespace DebugKit;
 use Cake\Core\Configure;
 use Cake\Core\InstanceConfigTrait;
 use Cake\Core\Plugin as CorePlugin;
-use Cake\Event\Event;
 use Cake\Event\EventManager;
-use Cake\Http\Response;
 use Cake\Http\ServerRequest;
 use Cake\Log\Log;
-use Cake\ORM\TableRegistry;
+use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Routing\Router;
 use DebugKit\Panel\PanelRegistry;
+use PDOException;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -33,6 +34,7 @@ use Psr\Http\Message\ResponseInterface;
 class ToolbarService
 {
     use InstanceConfigTrait;
+    use LocatorAwareTrait;
 
     /**
      * The panel registry.
@@ -65,6 +67,7 @@ class ToolbarService
         ],
         'forceEnable' => false,
         'safeTld' => [],
+        'ignorePathsPattern' => null,
     ];
 
     /**
@@ -117,7 +120,12 @@ class ToolbarService
      */
     protected function isSuspiciouslyProduction()
     {
-        $host = explode('.', parse_url('http://' . env('HTTP_HOST'), PHP_URL_HOST));
+        $url = parse_url('http://' . env('HTTP_HOST'), PHP_URL_HOST);
+        if ($url === false) {
+            return false;
+        }
+
+        $host = explode('.', $url);
         $first = current($host);
         $isIP = is_numeric(implode('', $host));
 
@@ -140,7 +148,7 @@ class ToolbarService
             Log::warning(
                 "DebugKit is disabling itself as your host `{$host}` " .
                 "is not in the known safe list of top-level-domains ({$safeList}). " .
-                "If you would like to force DebugKit on use the `DebugKit.forceEnable` Configure option."
+                'If you would like to force DebugKit on use the `DebugKit.forceEnable` Configure option.'
             );
 
             return true;
@@ -178,7 +186,7 @@ class ToolbarService
     public function loadPanels()
     {
         foreach ($this->getConfig('panels') as $panel => $enabled) {
-            list($panel, $enabled) = (is_numeric($panel)) ? [$enabled, true] : [$panel, $enabled];
+            [$panel, $enabled] = is_numeric($panel) ? [$enabled, true] : [$panel, $enabled];
             if ($enabled) {
                 $this->registry->load($panel);
             }
@@ -202,19 +210,27 @@ class ToolbarService
      *
      * @param \Cake\Http\ServerRequest $request The request
      * @param \Psr\Http\Message\ResponseInterface $response The response
-     * @return null|\DebugKit\Model\Entity\Request Saved request data.
+     * @return false|\DebugKit\Model\Entity\Request Saved request data.
      */
     public function saveData(ServerRequest $request, ResponseInterface $response)
     {
-        // Skip debugkit requests and requestAction()
+        $ignorePathsPattern = $this->getConfig('ignorePathsPattern');
         $path = $request->getUri()->getPath();
+        $statusCode = $response->getStatusCode();
+
         if (
             strpos($path, 'debug_kit') !== false ||
             strpos($path, 'debug-kit') !== false ||
-            $request->is('requested')
+            (
+                $ignorePathsPattern &&
+                $statusCode >= 200 &&
+                $statusCode <= 299 &&
+                preg_match($ignorePathsPattern, $path)
+            )
         ) {
-            return null;
+            return false;
         }
+
         $data = [
             'url' => $request->getUri()->getPath(),
             'content_type' => $response->getHeaderLine('Content-Type'),
@@ -223,12 +239,12 @@ class ToolbarService
             'requested_at' => $request->getEnv('REQUEST_TIME'),
             'panels' => [],
         ];
-        /* @var \DebugKit\Model\Table\RequestsTable $requests */
-        $requests = TableRegistry::get('DebugKit.Requests');
+        /** @var \DebugKit\Model\Table\RequestsTable $requests */
+        $requests = $this->getTableLocator()->get('DebugKit.Requests');
         $requests->gc();
 
         $row = $requests->newEntity($data);
-        $row->isNew(true);
+        $row->setNew(true);
 
         foreach ($this->registry->loaded() as $name) {
             $panel = $this->registry->{$name};
@@ -248,7 +264,14 @@ class ToolbarService
             ]);
         }
 
-        return $requests->save($row);
+        try {
+            return $requests->save($row);
+        } catch (PDOException $e) {
+            Log::warning('Unable to save request. This is probably due to concurrent requests.');
+            Log::warning((string)$e);
+        }
+
+        return false;
     }
 
     /**

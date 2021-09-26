@@ -17,15 +17,13 @@ use Composer\Json\JsonFile;
 use Composer\IO\IOInterface;
 use Composer\Package\Archiver;
 use Composer\Package\Version\VersionGuesser;
-use Composer\Package\RootPackageInterface;
 use Composer\Repository\RepositoryManager;
 use Composer\Repository\RepositoryFactory;
 use Composer\Repository\WritableRepositoryInterface;
 use Composer\Util\Filesystem;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;
-use Composer\Util\HttpDownloader;
-use Composer\Util\Loop;
+use Composer\Util\RemoteFilesystem;
 use Composer\Util\Silencer;
 use Composer\Plugin\PluginEvents;
 use Composer\EventDispatcher\Event;
@@ -37,8 +35,6 @@ use Composer\EventDispatcher\EventDispatcher;
 use Composer\Autoload\AutoloadGenerator;
 use Composer\Package\Version\VersionParser;
 use Composer\Downloader\TransportException;
-use Composer\Json\JsonValidationException;
-use Composer\Repository\InstalledRepositoryInterface;
 use Seld\JsonLint\JsonParser;
 
 /**
@@ -71,29 +67,18 @@ class Factory
         }
 
         $userDir = self::getUserDir();
-        $dirs = array();
+        if (is_dir($userDir . '/.composer')) {
+            return $userDir . '/.composer';
+        }
 
         if (self::useXdg()) {
             // XDG Base Directory Specifications
-            $xdgConfig = getenv('XDG_CONFIG_HOME');
-            if (!$xdgConfig) {
-                $xdgConfig = $userDir . '/.config';
-            }
+            $xdgConfig = getenv('XDG_CONFIG_HOME') ?: $userDir . '/.config';
 
-            $dirs[] = $xdgConfig . '/composer';
+            return $xdgConfig . '/composer';
         }
 
-        $dirs[] = $userDir . '/.composer';
-
-        // select first dir which exists of: $XDG_CONFIG_HOME/composer or ~/.composer
-        foreach ($dirs as $dir) {
-            if (Silencer::call('is_dir', $dir)) {
-                return $dir;
-            }
-        }
-
-        // if none exists, we default to first defined one (XDG one if system uses it, or ~/.composer otherwise)
-        return $dirs[0];
+        return $userDir . '/.composer';
     }
 
     /**
@@ -123,15 +108,6 @@ class Factory
         }
 
         $userDir = self::getUserDir();
-        if (PHP_OS === 'Darwin') {
-            // Migrate existing cache dir in old location if present
-            if (is_dir($home . '/cache') && !is_dir($userDir . '/Library/Caches/composer')) {
-                Silencer::call('rename', $home . '/cache', $userDir . '/Library/Caches/composer');
-            }
-
-            return $userDir . '/Library/Caches/composer';
-        }
-
         if ($home === $userDir . '/.composer' && is_dir($home . '/cache')) {
             return $home . '/cache';
         }
@@ -246,13 +222,6 @@ class Factory
         return trim(getenv('COMPOSER')) ?: './composer.json';
     }
 
-    public static function getLockFile($composerFile)
-    {
-        return "json" === pathinfo($composerFile, PATHINFO_EXTENSION)
-                ? substr($composerFile, 0, -4).'lock'
-                : $composerFile . '.lock';
-    }
-
     public static function createAdditionalStyles()
     {
         return array(
@@ -272,6 +241,14 @@ class Factory
         $formatter = new OutputFormatter(false, $styles);
 
         return new ConsoleOutput(ConsoleOutput::VERBOSITY_NORMAL, null, $formatter);
+    }
+
+    /**
+     * @deprecated Use Composer\Repository\RepositoryFactory::defaultRepos instead
+     */
+    public static function createDefaultRepositories(IOInterface $io = null, Config $config = null, RepositoryManager $rm = null)
+    {
+        return RepositoryFactory::defaultRepos($io, $config, $rm);
     }
 
     /**
@@ -306,17 +283,11 @@ class Factory
                 } else {
                     $message = 'Composer could not find the config file: '.$localConfig;
                 }
-                $instructions = $fullLoad ? 'To initialize a project, please create a composer.json file. See https://getcomposer.org/basic-usage' : '';
+                $instructions = 'To initialize a project, please create a composer.json file as described in the https://getcomposer.org/ "Getting Started" section';
                 throw new \InvalidArgumentException($message.PHP_EOL.$instructions);
             }
 
-            try {
-                $file->validateSchema(JsonFile::LAX_SCHEMA);
-            } catch (JsonValidationException $e) {
-                $errors = ' - ' . implode(PHP_EOL . ' - ', $e->getErrors());
-                $message = $e->getMessage() . ':' . PHP_EOL . $errors;
-                throw new JsonValidationException($message);
-            }
+            $file->validateSchema(JsonFile::LAX_SCHEMA);
             $jsonParser = new JsonParser;
             try {
                 $jsonParser->parse(file_get_contents($localConfig), JsonParser::DETECT_KEY_CONFLICTS);
@@ -332,7 +303,7 @@ class Factory
         $config = static::createConfig($io, $cwd);
         $config->merge($localConfig);
         if (isset($composerFile)) {
-            $io->writeError('Loading config file ' . $composerFile .' ('.realpath($composerFile).')', true, IOInterface::DEBUG);
+            $io->writeError('Loading config file ' . $composerFile, true, IOInterface::DEBUG);
             $config->setConfigSource(new JsonConfigSource(new JsonFile(realpath($composerFile), null, $io)));
 
             $localAuthFile = new JsonFile(dirname(realpath($composerFile)) . '/auth.json', null, $io);
@@ -352,25 +323,20 @@ class Factory
         if ($fullLoad) {
             // load auth configs into the IO instance
             $io->loadConfiguration($config);
-
-            // load existing Composer\InstalledVersions instance if available
-            if (!class_exists('Composer\InstalledVersions', false) && file_exists($installedVersionsPath = $config->get('vendor-dir').'/composer/InstalledVersions.php')) {
-                include $installedVersionsPath;
-            }
         }
 
-        $httpDownloader = self::createHttpDownloader($io, $config);
-        $process = new ProcessExecutor($io);
-        $loop = new Loop($httpDownloader, $process);
-        $composer->setLoop($loop);
+        $rfs = self::createRemoteFilesystem($io, $config);
 
         // initialize event dispatcher
-        $dispatcher = new EventDispatcher($composer, $io, $process);
+        $dispatcher = new EventDispatcher($composer, $io);
         $composer->setEventDispatcher($dispatcher);
 
         // initialize repository manager
-        $rm = RepositoryFactory::manager($io, $config, $httpDownloader, $dispatcher, $process);
+        $rm = RepositoryFactory::manager($io, $config, $dispatcher, $rfs);
         $composer->setRepositoryManager($rm);
+
+        // load local repository
+        $this->addLocalRepository($io, $rm, $vendorDir);
 
         // force-set the version of the global package if not defined as
         // guessing it adds no value and only takes time
@@ -380,21 +346,18 @@ class Factory
 
         // load package
         $parser = new VersionParser;
-        $guesser = new VersionGuesser($config, $process, $parser);
-        $loader = $this->loadRootPackage($rm, $config, $parser, $guesser, $io);
+        $guesser = new VersionGuesser($config, new ProcessExecutor($io), $parser);
+        $loader = new Package\Loader\RootPackageLoader($rm, $config, $parser, $guesser, $io);
         $package = $loader->load($localConfig, 'Composer\Package\RootPackage', $cwd);
         $composer->setPackage($package);
 
-        // load local repository
-        $this->addLocalRepository($io, $rm, $vendorDir, $package, $process);
-
         // initialize installation manager
-        $im = $this->createInstallationManager($loop, $io, $dispatcher);
+        $im = $this->createInstallationManager();
         $composer->setInstallationManager($im);
 
         if ($fullLoad) {
             // initialize download manager
-            $dm = $this->createDownloadManager($io, $config, $httpDownloader, $process, $dispatcher);
+            $dm = $this->createDownloadManager($io, $config, $dispatcher, $rfs);
             $composer->setDownloadManager($dm);
 
             // initialize autoload generator
@@ -402,12 +365,12 @@ class Factory
             $composer->setAutoloadGenerator($generator);
 
             // initialize archive manager
-            $am = $this->createArchiveManager($config, $dm, $loop);
+            $am = $this->createArchiveManager($config, $dm);
             $composer->setArchiveManager($am);
         }
 
         // add installers to the manager (must happen after download manager is created since they read it out of $composer)
-        $this->createDefaultInstallers($im, $composer, $io, $process);
+        $this->createDefaultInstallers($im, $composer, $io);
 
         if ($fullLoad) {
             $globalComposer = null;
@@ -423,9 +386,11 @@ class Factory
 
         // init locker if possible
         if ($fullLoad && isset($composerFile)) {
-            $lockFile = self::getLockFile($composerFile);
+            $lockFile = "json" === pathinfo($composerFile, PATHINFO_EXTENSION)
+                ? substr($composerFile, 0, -4).'lock'
+                : $composerFile . '.lock';
 
-            $locker = new Package\Locker($io, new JsonFile($lockFile, null, $io), $im, file_get_contents($composerFile), $process);
+            $locker = new Package\Locker($io, new JsonFile($lockFile, null, $io), $rm, $im, file_get_contents($composerFile));
             $composer->setLocker($locker);
         }
 
@@ -435,16 +400,18 @@ class Factory
 
             // once everything is initialized we can
             // purge packages from local repos if they have been deleted on the filesystem
-            $this->purgePackages($rm->getLocalRepository(), $im);
+            if ($rm->getLocalRepository()) {
+                $this->purgePackages($rm->getLocalRepository(), $im);
+            }
         }
 
         return $composer;
     }
 
     /**
-     * @param  IOInterface   $io             IO instance
-     * @param  bool          $disablePlugins Whether plugins should not be loaded
-     * @return Composer|null
+     * @param  IOInterface $io             IO instance
+     * @param  bool        $disablePlugins Whether plugins should not be loaded
+     * @return Composer
      */
     public static function createGlobal(IOInterface $io, $disablePlugins = false)
     {
@@ -457,14 +424,9 @@ class Factory
      * @param Repository\RepositoryManager $rm
      * @param string                       $vendorDir
      */
-    protected function addLocalRepository(IOInterface $io, RepositoryManager $rm, $vendorDir, RootPackageInterface $rootPackage, ProcessExecutor $process = null)
+    protected function addLocalRepository(IOInterface $io, RepositoryManager $rm, $vendorDir)
     {
-        $fs = null;
-        if ($process) {
-            $fs = new Filesystem($process);
-        }
-
-        $rm->setLocalRepository(new Repository\InstalledFilesystemRepository(new JsonFile($vendorDir.'/composer/installed.json', null, $io), true, $rootPackage, $fs));
+        $rm->setLocalRepository(new Repository\InstalledFilesystemRepository(new JsonFile($vendorDir.'/composer/installed.json', null, $io)));
     }
 
     /**
@@ -489,17 +451,14 @@ class Factory
      * @param  EventDispatcher            $eventDispatcher
      * @return Downloader\DownloadManager
      */
-    public function createDownloadManager(IOInterface $io, Config $config, HttpDownloader $httpDownloader, ProcessExecutor $process, EventDispatcher $eventDispatcher = null)
+    public function createDownloadManager(IOInterface $io, Config $config, EventDispatcher $eventDispatcher = null, RemoteFilesystem $rfs = null)
     {
         $cache = null;
         if ($config->get('cache-files-ttl') > 0) {
             $cache = new Cache($io, $config->get('cache-files-dir'), 'a-z0-9_./');
-            $cache->setReadOnly($config->get('cache-read-only'));
         }
 
-        $fs = new Filesystem($process);
-
-        $dm = new Downloader\DownloadManager($io, false, $fs);
+        $dm = new Downloader\DownloadManager($io);
         switch ($preferred = $config->get('preferred-install')) {
             case 'dist':
                 $dm->setPreferDist(true);
@@ -517,19 +476,22 @@ class Factory
             $dm->setPreferences($preferred);
         }
 
-        $dm->setDownloader('git', new Downloader\GitDownloader($io, $config, $process, $fs));
-        $dm->setDownloader('svn', new Downloader\SvnDownloader($io, $config, $process, $fs));
-        $dm->setDownloader('fossil', new Downloader\FossilDownloader($io, $config, $process, $fs));
-        $dm->setDownloader('hg', new Downloader\HgDownloader($io, $config, $process, $fs));
-        $dm->setDownloader('perforce', new Downloader\PerforceDownloader($io, $config, $process, $fs));
-        $dm->setDownloader('zip', new Downloader\ZipDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('rar', new Downloader\RarDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('tar', new Downloader\TarDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('gzip', new Downloader\GzipDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('xz', new Downloader\XzDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('phar', new Downloader\PharDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('file', new Downloader\FileDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
-        $dm->setDownloader('path', new Downloader\PathDownloader($io, $config, $httpDownloader, $eventDispatcher, $cache, $fs, $process));
+        $executor = new ProcessExecutor($io);
+        $fs = new Filesystem($executor);
+
+        $dm->setDownloader('git', new Downloader\GitDownloader($io, $config, $executor, $fs));
+        $dm->setDownloader('svn', new Downloader\SvnDownloader($io, $config, $executor, $fs));
+        $dm->setDownloader('fossil', new Downloader\FossilDownloader($io, $config, $executor, $fs));
+        $dm->setDownloader('hg', new Downloader\HgDownloader($io, $config, $executor, $fs));
+        $dm->setDownloader('perforce', new Downloader\PerforceDownloader($io, $config));
+        $dm->setDownloader('zip', new Downloader\ZipDownloader($io, $config, $eventDispatcher, $cache, $executor, $rfs));
+        $dm->setDownloader('rar', new Downloader\RarDownloader($io, $config, $eventDispatcher, $cache, $executor, $rfs));
+        $dm->setDownloader('tar', new Downloader\TarDownloader($io, $config, $eventDispatcher, $cache, $rfs));
+        $dm->setDownloader('gzip', new Downloader\GzipDownloader($io, $config, $eventDispatcher, $cache, $executor, $rfs));
+        $dm->setDownloader('xz', new Downloader\XzDownloader($io, $config, $eventDispatcher, $cache, $executor, $rfs));
+        $dm->setDownloader('phar', new Downloader\PharDownloader($io, $config, $eventDispatcher, $cache, $rfs));
+        $dm->setDownloader('file', new Downloader\FileDownloader($io, $config, $eventDispatcher, $cache, $rfs));
+        $dm->setDownloader('path', new Downloader\PathDownloader($io, $config, $eventDispatcher, $cache, $rfs));
 
         return $dm;
     }
@@ -539,9 +501,15 @@ class Factory
      * @param  Downloader\DownloadManager $dm     Manager use to download sources
      * @return Archiver\ArchiveManager
      */
-    public function createArchiveManager(Config $config, Downloader\DownloadManager $dm, Loop $loop)
+    public function createArchiveManager(Config $config, Downloader\DownloadManager $dm = null)
     {
-        $am = new Archiver\ArchiveManager($dm, $loop);
+        if (null === $dm) {
+            $io = new IO\NullIO();
+            $io->loadConfiguration($config);
+            $dm = $this->createDownloadManager($io, $config);
+        }
+
+        $am = new Archiver\ArchiveManager($dm);
         $am->addArchiver(new Archiver\ZipArchiver);
         $am->addArchiver(new Archiver\PharArchiver);
 
@@ -563,9 +531,9 @@ class Factory
     /**
      * @return Installer\InstallationManager
      */
-    public function createInstallationManager(Loop $loop, IOInterface $io, EventDispatcher $eventDispatcher = null)
+    protected function createInstallationManager()
     {
-        return new Installer\InstallationManager($loop, $io, $eventDispatcher);
+        return new Installer\InstallationManager();
     }
 
     /**
@@ -573,32 +541,25 @@ class Factory
      * @param Composer                      $composer
      * @param IO\IOInterface                $io
      */
-    protected function createDefaultInstallers(Installer\InstallationManager $im, Composer $composer, IOInterface $io, ProcessExecutor $process = null)
+    protected function createDefaultInstallers(Installer\InstallationManager $im, Composer $composer, IOInterface $io)
     {
-        $fs = new Filesystem($process);
-        $binaryInstaller = new Installer\BinaryInstaller($io, rtrim($composer->getConfig()->get('bin-dir'), '/'), $composer->getConfig()->get('bin-compat'), $fs);
-
-        $im->addInstaller(new Installer\LibraryInstaller($io, $composer, null, $fs, $binaryInstaller));
-        $im->addInstaller(new Installer\PluginInstaller($io, $composer, $fs, $binaryInstaller));
+        $im->addInstaller(new Installer\LibraryInstaller($io, $composer, null));
+        $im->addInstaller(new Installer\PearInstaller($io, $composer, 'pear-library'));
+        $im->addInstaller(new Installer\PluginInstaller($io, $composer));
         $im->addInstaller(new Installer\MetapackageInstaller($io));
     }
 
     /**
-     * @param InstalledRepositoryInterface   $repo repository to purge packages from
+     * @param WritableRepositoryInterface   $repo repository to purge packages from
      * @param Installer\InstallationManager $im   manager to check whether packages are still installed
      */
-    protected function purgePackages(InstalledRepositoryInterface $repo, Installer\InstallationManager $im)
+    protected function purgePackages(WritableRepositoryInterface $repo, Installer\InstallationManager $im)
     {
         foreach ($repo->getPackages() as $package) {
             if (!$im->isPackageInstalled($repo, $package)) {
                 $repo->removePackage($package);
             }
         }
-    }
-
-    protected function loadRootPackage(RepositoryManager $rm, Config $config, VersionParser $parser, VersionGuesser $guesser, IOInterface $io)
-    {
-        return new Package\Loader\RootPackageLoader($rm, $config, $parser, $guesser, $io);
     }
 
     /**
@@ -616,14 +577,12 @@ class Factory
     }
 
     /**
-     * If you are calling this in a plugin, you probably should instead use $composer->getLoop()->getHttpDownloader()
-     *
-     * @param  IOInterface    $io      IO instance
-     * @param  Config         $config  Config instance
-     * @param  array          $options Array of options passed directly to HttpDownloader constructor
-     * @return HttpDownloader
+     * @param  IOInterface      $io      IO instance
+     * @param  Config           $config  Config instance
+     * @param  array            $options Array of options passed directly to RemoteFilesystem constructor
+     * @return RemoteFilesystem
      */
-    public static function createHttpDownloader(IOInterface $io, Config $config, $options = array())
+    public static function createRemoteFilesystem(IOInterface $io, Config $config = null, $options = array())
     {
         static $warned = false;
         $disableTls = false;
@@ -631,7 +590,7 @@ class Factory
         if (isset($_SERVER['argv']) && in_array('disable-tls', $_SERVER['argv']) && (in_array('conf', $_SERVER['argv']) || in_array('config', $_SERVER['argv']))) {
             $warned = true;
             $disableTls = !extension_loaded('openssl');
-        } elseif ($config->get('disable-tls') === true) {
+        } elseif ($config && $config->get('disable-tls') === true) {
             if (!$warned) {
                 $io->writeError('<warning>You are running Composer with SSL/TLS protection disabled.</warning>');
             }
@@ -641,18 +600,18 @@ class Factory
             throw new Exception\NoSslException('The openssl extension is required for SSL/TLS protection but is not available. '
                 . 'If you can not enable the openssl extension, you can disable this error, at your own risk, by setting the \'disable-tls\' option to true.');
         }
-        $httpDownloaderOptions = array();
+        $remoteFilesystemOptions = array();
         if ($disableTls === false) {
-            if ($config->get('cafile')) {
-                $httpDownloaderOptions['ssl']['cafile'] = $config->get('cafile');
+            if ($config && $config->get('cafile')) {
+                $remoteFilesystemOptions['ssl']['cafile'] = $config->get('cafile');
             }
-            if ($config->get('capath')) {
-                $httpDownloaderOptions['ssl']['capath'] = $config->get('capath');
+            if ($config && $config->get('capath')) {
+                $remoteFilesystemOptions['ssl']['capath'] = $config->get('capath');
             }
-            $httpDownloaderOptions = array_replace_recursive($httpDownloaderOptions, $options);
+            $remoteFilesystemOptions = array_replace_recursive($remoteFilesystemOptions, $options);
         }
         try {
-            $httpDownloader = new HttpDownloader($io, $config, $httpDownloaderOptions, $disableTls);
+            $remoteFilesystem = new RemoteFilesystem($io, $config, $remoteFilesystemOptions, $disableTls);
         } catch (TransportException $e) {
             if (false !== strpos($e->getMessage(), 'cafile')) {
                 $io->write('<error>Unable to locate a valid CA certificate file. You must set a valid \'cafile\' option.</error>');
@@ -665,7 +624,7 @@ class Factory
             throw $e;
         }
 
-        return $httpDownloader;
+        return $remoteFilesystem;
     }
 
     /**
@@ -674,13 +633,9 @@ class Factory
     private static function useXdg()
     {
         foreach (array_keys($_SERVER) as $key) {
-            if (strpos($key, 'XDG_') === 0) {
+            if (substr($key, 0, 4) === 'XDG_') {
                 return true;
             }
-        }
-
-        if (Silencer::call('is_dir', '/etc/xdg')) {
-            return true;
         }
 
         return false;

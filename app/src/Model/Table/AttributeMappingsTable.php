@@ -44,7 +44,7 @@ class AttributeMappingsTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     $this->addBehavior('Timestamp');
     
     // Define associations
@@ -105,7 +105,7 @@ class AttributeMappingsTable extends Table {
     foreach($namemap as $q => $vs) {
       foreach($vs as $v => $status) {
         if(!isset($curmap[$q][$v])) {
-          $mapping = $this->newEntity();
+          $mapping = $this->newEmptyEntity();
           
           $mapping->attribute_map_id = $attributeMapId;
           $mapping->query = $q;
@@ -126,10 +126,10 @@ class AttributeMappingsTable extends Table {
    * 
    * @since  COmanage Match v1.0.0
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    */
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     $validator->add(
       'query',
       'length',

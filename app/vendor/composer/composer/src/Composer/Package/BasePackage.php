@@ -22,16 +22,12 @@ use Composer\Repository\PlatformRepository;
  */
 abstract class BasePackage implements PackageInterface
 {
-    /**
-     * @phpstan-var array<string, array{description: string, method: Link::TYPE_*}>
-     * @internal
-     */
     public static $supportedLinkTypes = array(
-        'require' => array('description' => 'requires', 'method' => Link::TYPE_REQUIRE),
-        'conflict' => array('description' => 'conflicts', 'method' => Link::TYPE_CONFLICT),
-        'provide' => array('description' => 'provides', 'method' => Link::TYPE_PROVIDE),
-        'replace' => array('description' => 'replaces', 'method' => Link::TYPE_REPLACE),
-        'require-dev' => array('description' => 'requires (for development)', 'method' => Link::TYPE_DEV_REQUIRE),
+        'require' => array('description' => 'requires', 'method' => 'requires'),
+        'conflict' => array('description' => 'conflicts', 'method' => 'conflicts'),
+        'provide' => array('description' => 'provides', 'method' => 'provides'),
+        'replace' => array('description' => 'replaces', 'method' => 'replaces'),
+        'require-dev' => array('description' => 'requires (for development)', 'method' => 'devRequires'),
     );
 
     const STABILITY_STABLE = 0;
@@ -51,16 +47,16 @@ abstract class BasePackage implements PackageInterface
     /**
      * READ-ONLY: The package id, public for fast access in dependency solver
      * @var int
-     * @internal
-     * @readonly
      */
     public $id;
     /** @var string */
     protected $name;
     /** @var string */
     protected $prettyName;
-    /** @var ?RepositoryInterface */
-    protected $repository = null;
+    /** @var RepositoryInterface */
+    protected $repository;
+    /** @var array */
+    protected $transportOptions = array();
 
     /**
      * All descendants' constructors should call this parent constructor
@@ -93,16 +89,14 @@ abstract class BasePackage implements PackageInterface
     /**
      * {@inheritDoc}
      */
-    public function getNames($provides = true)
+    public function getNames()
     {
         $names = array(
             $this->getName() => true,
         );
 
-        if ($provides) {
-            foreach ($this->getProvides() as $link) {
-                $names[$link->getTarget()] = true;
-            }
+        foreach ($this->getProvides() as $link) {
+            $names[$link->getTarget()] = true;
         }
 
         foreach ($this->getReplaces() as $link) {
@@ -145,6 +139,24 @@ abstract class BasePackage implements PackageInterface
     public function getRepository()
     {
         return $this->repository;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getTransportOptions()
+    {
+        return $this->transportOptions;
+    }
+
+    /**
+     * Configures the list of options to download package dist files
+     *
+     * @param array $options
+     */
+    public function setTransportOptions(array $options)
+    {
+        $this->transportOptions = $options;
     }
 
     /**
@@ -198,36 +210,18 @@ abstract class BasePackage implements PackageInterface
     /**
      * {@inheritDoc}
      */
-    public function getFullPrettyVersion($truncate = true, $displayMode = PackageInterface::DISPLAY_SOURCE_REF_IF_DEV)
+    public function getFullPrettyVersion($truncate = true)
     {
-        if ($displayMode === PackageInterface::DISPLAY_SOURCE_REF_IF_DEV &&
-            (!$this->isDev() || !\in_array($this->getSourceType(), array('hg', 'git')))
-        ) {
-            return $this->getPrettyVersion();
-        }
-
-        switch ($displayMode) {
-            case PackageInterface::DISPLAY_SOURCE_REF_IF_DEV:
-            case PackageInterface::DISPLAY_SOURCE_REF:
-                $reference = $this->getSourceReference();
-                break;
-            case PackageInterface::DISPLAY_DIST_REF:
-                $reference = $this->getDistReference();
-                break;
-            default:
-                throw new \UnexpectedValueException('Display mode '.$displayMode.' is not supported');
-        }
-
-        if (null === $reference) {
+        if (!$this->isDev() || !in_array($this->getSourceType(), array('hg', 'git'))) {
             return $this->getPrettyVersion();
         }
 
         // if source reference is a sha1 hash -- truncate
-        if ($truncate && \strlen($reference) === 40 && $this->getSourceType() !== 'svn') {
-            return $this->getPrettyVersion() . ' ' . substr($reference, 0, 7);
+        if ($truncate && strlen($this->getSourceReference()) === 40) {
+            return $this->getPrettyVersion() . ' ' . substr($this->getSourceReference(), 0, 7);
         }
 
-        return $this->getPrettyVersion() . ' ' . $reference;
+        return $this->getPrettyVersion() . ' ' . $this->getSourceReference();
     }
 
     public function getStabilityPriority()
@@ -244,14 +238,14 @@ abstract class BasePackage implements PackageInterface
     /**
      * Build a regexp from a package name, expanding * globs as required
      *
-     * @param  string $allowPattern
-     * @param  string $wrap         Wrap the cleaned string by the given string
+     * @param  string $allowListPattern
+     * @param  string $wrap Wrap the cleaned string by the given string
      * @return string
      */
-    public static function packageNameToRegexp($allowPattern, $wrap = '{^%s$}i')
+    public static function packageNameToRegexp($allowListPattern, $wrap = '{^%s$}i')
     {
-        $cleanedAllowPattern = str_replace('\\*', '.*', preg_quote($allowPattern));
+        $cleanedAllowListPattern = str_replace('\\*', '.*', preg_quote($allowListPattern));
 
-        return sprintf($wrap, $cleanedAllowPattern);
+        return sprintf($wrap, $cleanedAllowListPattern);
     }
 }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -19,7 +21,6 @@ use Cake\Datasource\EntityInterface;
 use Cake\Form\Form;
 use Cake\Http\ServerRequest;
 use RuntimeException;
-use Traversable;
 
 /**
  * Factory for getting form context instance based on provided data.
@@ -51,7 +52,7 @@ class ContextFactory
      *
      * @param array $providers Array of provider callables. Each element should
      *   be of form `['type' => 'a-string', 'callable' => ..]`
-     * @return \Cake\View\Form\ContextFactory
+     * @return static
      */
     public static function createWithDefaults(array $providers = [])
     {
@@ -59,17 +60,27 @@ class ContextFactory
             [
                 'type' => 'orm',
                 'callable' => function ($request, $data) {
-                    if (is_array($data['entity']) || $data['entity'] instanceof Traversable) {
-                        $pass = (new Collection($data['entity']))->first() !== null;
-                        if ($pass) {
-                            return new EntityContext($request, $data);
-                        }
-                    }
                     if ($data['entity'] instanceof EntityInterface) {
                         return new EntityContext($request, $data);
                     }
-                    if (is_array($data['entity']) && empty($data['entity']['schema'])) {
+                    if (isset($data['table'])) {
                         return new EntityContext($request, $data);
+                    }
+                    if (is_iterable($data['entity'])) {
+                        $pass = (new Collection($data['entity']))->first() !== null;
+                        if ($pass) {
+                            return new EntityContext($request, $data);
+                        } else {
+                            return new NullContext($request, $data);
+                        }
+                    }
+                },
+            ],
+            [
+                'type' => 'form',
+                'callable' => function ($request, $data) {
+                    if ($data['entity'] instanceof Form) {
+                        return new FormContext($request, $data);
                     }
                 },
             ],
@@ -82,10 +93,10 @@ class ContextFactory
                 },
             ],
             [
-                'type' => 'form',
+                'type' => 'null',
                 'callable' => function ($request, $data) {
-                    if ($data['entity'] instanceof Form) {
-                        return new FormContext($request, $data);
+                    if ($data['entity'] === null) {
+                        return new NullContext($request, $data);
                     }
                 },
             ],
@@ -109,7 +120,7 @@ class ContextFactory
      *   when the form context is the correct type.
      * @return $this
      */
-    public function addProvider($type, callable $check)
+    public function addProvider(string $type, callable $check)
     {
         $this->providers = [$type => ['type' => $type, 'callable' => $check]]
             + $this->providers;
@@ -125,10 +136,9 @@ class ContextFactory
      * @param \Cake\Http\ServerRequest $request Request instance.
      * @param array $data The data to get a context provider for.
      * @return \Cake\View\Form\ContextInterface Context provider.
-     * @throws \RuntimeException when the context class does not implement the
-     *   ContextInterface.
+     * @throws \RuntimeException When a context instace cannot be generated for given entity.
      */
-    public function get(ServerRequest $request, array $data = [])
+    public function get(ServerRequest $request, array $data = []): ContextInterface
     {
         $data += ['entity' => null];
 
@@ -139,14 +149,12 @@ class ContextFactory
                 break;
             }
         }
+
         if (!isset($context)) {
-            $context = new NullContext($request, $data);
-        }
-        if (!($context instanceof ContextInterface)) {
             throw new RuntimeException(sprintf(
-                'Context providers must return object implementing %s. Got "%s" instead.',
-                ContextInterface::class,
-                getTypeName($context)
+                'No context provider found for value of type `%s`.'
+                . ' Use `null` as 1st argument of FormHelper::create() to create a context-less form.',
+                getTypeName($data['entity'])
             ));
         }
 

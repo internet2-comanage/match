@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  *
@@ -24,7 +26,6 @@ use Cake\ORM\Entity;
  */
 class Panel extends Entity
 {
-
     /**
      * Some fields should not be in JSON/array exports.
      *

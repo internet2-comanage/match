@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -24,9 +26,9 @@ use Symfony\Component\Console\Output\BufferedOutput;
 class ComposerController extends DebugKitController
 {
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function initialize()
+    public function initialize(): void
     {
         parent::initialize();
         $this->loadComponent('RequestHandler');
@@ -69,15 +71,13 @@ class ComposerController extends DebugKitController
             $packages['bcBreaks'] = trim(implode("\n", $packages['bcBreaks']));
         }
 
-        $this->set([
-            '_serialize' => ['packages'],
-            'packages' => $packages,
-        ]);
+        $this->viewBuilder()->setOption('serialize', ['packages']);
+        $this->set('packages', $packages);
     }
 
     /**
-     * @param ArrayInput $input An array describing the command input
-     * @return BufferedOutput Aa Console command buffered result
+     * @param \Symfony\Component\Console\Input\ArrayInput $input An array describing the command input
+     * @return \Symfony\Component\Console\Output\BufferedOutput Aa Console command buffered result
      */
     private function executeComposerCommand(ArrayInput $input)
     {
@@ -99,7 +99,7 @@ class ComposerController extends DebugKitController
 
         // Restore environment
         chdir($dir);
-        set_time_limit($timeLimit);
+        set_time_limit((int)$timeLimit);
         ini_set('memory_limit', $memoryLimit);
 
         return $output;

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -41,7 +43,7 @@ use Cake\Http\ServerRequest;
  * When configuring FormAuthenticate you can pass in config to which fields, model and finder
  * are used. See `BaseAuthenticate::$_defaultConfig` for more information.
  *
- * @see https://book.cakephp.org/3/en/controllers/components/authentication.html
+ * @see https://book.cakephp.org/4/en/controllers/components/authentication.html
  */
 class FormAuthenticate extends BaseAuthenticate
 {
@@ -52,7 +54,7 @@ class FormAuthenticate extends BaseAuthenticate
      * @param array $fields The fields to be checked.
      * @return bool False if the fields have not been supplied. True if they exist.
      */
-    protected function _checkFields(ServerRequest $request, array $fields)
+    protected function _checkFields(ServerRequest $request, array $fields): bool
     {
         foreach ([$fields['username'], $fields['password']] as $field) {
             $value = $request->getData($field);

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -32,10 +34,8 @@ class TemplateFileEquals extends Constraint
      *
      * @param string $filename Template file name
      */
-    public function __construct($filename)
+    public function __construct(string $filename)
     {
-        parent::__construct();
-
         $this->filename = $filename;
     }
 
@@ -45,7 +45,7 @@ class TemplateFileEquals extends Constraint
      * @param mixed $other Expected filename
      * @return bool
      */
-    public function matches($other)
+    public function matches($other): bool
     {
         return strpos($this->filename, $other) !== false;
     }
@@ -55,7 +55,7 @@ class TemplateFileEquals extends Constraint
      *
      * @return string
      */
-    public function toString()
+    public function toString(): string
     {
         return sprintf('equals template file `%s`', $this->filename);
     }

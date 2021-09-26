@@ -14,8 +14,7 @@ namespace Composer\Downloader;
 
 use Composer\Package\PackageInterface;
 use Symfony\Component\Finder\Finder;
-use React\Promise\PromiseInterface;
-use Composer\DependencyResolver\Operation\InstallOperation;
+use Composer\IO\IOInterface;
 
 /**
  * Base downloader for archives
@@ -31,164 +30,79 @@ abstract class ArchiveDownloader extends FileDownloader
      * @throws \RuntimeException
      * @throws \UnexpectedValueException
      */
-    public function install(PackageInterface $package, $path, $output = true)
+    public function download(PackageInterface $package, $path, $output = true)
     {
-        if ($output) {
-            $this->io->writeError("  - " . InstallOperation::format($package) . $this->getInstallOperationAppendix($package, $path));
-        }
+        $temporaryDir = $this->config->get('vendor-dir').'/composer/'.substr(md5(uniqid('', true)), 0, 8);
+        $retries = 3;
+        while ($retries--) {
+            $fileName = parent::download($package, $path, $output);
 
-        $vendorDir = $this->config->get('vendor-dir');
-
-        // clean up the target directory, unless it contains the vendor dir, as the vendor dir contains
-        // the archive to be extracted. This is the case when installing with create-project in the current directory
-        // but in that case we ensure the directory is empty already in ProjectInstaller so no need to empty it here.
-        if (false === strpos($this->filesystem->normalizePath($vendorDir), $this->filesystem->normalizePath($path.DIRECTORY_SEPARATOR))) {
-            $this->filesystem->emptyDirectory($path);
-        }
-
-        do {
-            $temporaryDir = $vendorDir.'/composer/'.substr(md5(uniqid('', true)), 0, 8);
-        } while (is_dir($temporaryDir));
-
-        $this->addCleanupPath($package, $temporaryDir);
-        // avoid cleaning up $path if installing in "." for eg create-project as we can not
-        // delete the directory we are currently in on windows
-        if (!is_dir($path) || realpath($path) !== getcwd()) {
-            $this->addCleanupPath($package, $path);
-        }
-
-        $this->filesystem->ensureDirectoryExists($temporaryDir);
-        $fileName = $this->getFileName($package, $path);
-
-        $filesystem = $this->filesystem;
-        $self = $this;
-
-        $cleanup = function () use ($path, $filesystem, $temporaryDir, $package, $self) {
-            // remove cache if the file was corrupted
-            $self->clearLastCacheWrite($package);
-
-            // clean up
-            $filesystem->removeDirectory($temporaryDir);
-            if (is_dir($path) && realpath($path) !== getcwd()) {
-                $filesystem->removeDirectory($path);
+            if ($output) {
+                $this->io->writeError(' Extracting archive', false, IOInterface::VERBOSE);
             }
-            $self->removeCleanupPath($package, $temporaryDir);
-            $self->removeCleanupPath($package, realpath($path));
-        };
 
-        $promise = null;
-        try {
-            $promise = $this->extract($package, $fileName, $temporaryDir);
-        } catch (\Exception $e) {
-            $cleanup();
-            throw $e;
-        }
+            try {
+                $this->filesystem->ensureDirectoryExists($temporaryDir);
+                try {
+                    $this->extract($fileName, $temporaryDir);
+                } catch (\Exception $e) {
+                    // remove cache if the file was corrupted
+                    parent::clearLastCacheWrite($package);
+                    throw $e;
+                }
 
-        if (!$promise instanceof PromiseInterface) {
-            $promise = \React\Promise\resolve();
-        }
+                $this->filesystem->unlink($fileName);
 
-        return $promise->then(function () use ($self, $package, $filesystem, $fileName, $temporaryDir, $path) {
-            $filesystem->unlink($fileName);
+                $contentDir = $this->getFolderContent($temporaryDir);
 
-            /**
-             * Returns the folder content, excluding .DS_Store
-             *
-             * @param  string         $dir Directory
-             * @return \SplFileInfo[]
-             */
-            $getFolderContent = function ($dir) {
-                $finder = Finder::create()
-                    ->ignoreVCS(false)
-                    ->ignoreDotFiles(false)
-                    ->notName('.DS_Store')
-                    ->depth(0)
-                    ->in($dir);
-
-                return iterator_to_array($finder);
-            };
-            $renameRecursively = null;
-            /**
-             * Renames (and recursively merges if needed) a folder into another one
-             *
-             * For custom installers, where packages may share paths, and given Composer 2's parallelism, we need to make sure
-             * that the source directory gets merged into the target one if the target exists. Otherwise rename() by default would
-             * put the source into the target e.g. src/ => target/src/ (assuming target exists) instead of src/ => target/
-             *
-             * @param  string $from Directory
-             * @param  string $to   Directory
-             * @return void
-             */
-            $renameRecursively = function ($from, $to) use ($filesystem, $getFolderContent, $package, &$renameRecursively) {
-                $contentDir = $getFolderContent($from);
+                // only one dir in the archive, extract its contents out of it
+                if (1 === count($contentDir) && is_dir(reset($contentDir))) {
+                    $contentDir = $this->getFolderContent((string) reset($contentDir));
+                }
 
                 // move files back out of the temp dir
                 foreach ($contentDir as $file) {
                     $file = (string) $file;
-                    if (is_dir($to . '/' . basename($file))) {
-                        if (!is_dir($file)) {
-                            throw new \RuntimeException('Installing '.$package.' would lead to overwriting the '.$to.'/'.basename($file).' directory with a file from the package, invalid operation.');
-                        }
-                        $renameRecursively($file, $to . '/' . basename($file));
+                    $this->filesystem->rename($file, $path . '/' . basename($file));
+                }
+
+                $this->filesystem->removeDirectory($temporaryDir);
+                if ($this->filesystem->isDirEmpty($this->config->get('vendor-dir').'/composer/')) {
+                    $this->filesystem->removeDirectory($this->config->get('vendor-dir').'/composer/');
+                }
+                if ($this->filesystem->isDirEmpty($this->config->get('vendor-dir'))) {
+                    $this->filesystem->removeDirectory($this->config->get('vendor-dir'));
+                }
+            } catch (\Exception $e) {
+                // clean up
+                $this->filesystem->removeDirectory($path);
+                $this->filesystem->removeDirectory($temporaryDir);
+
+                // retry downloading if we have an invalid zip file
+                if ($retries && $e instanceof \UnexpectedValueException && class_exists('ZipArchive') && $e->getCode() === \ZipArchive::ER_NOZIP) {
+                    $this->io->writeError('');
+                    if ($this->io->isDebug()) {
+                        $this->io->writeError('    Invalid zip file ('.$e->getMessage().'), retrying...');
                     } else {
-                        $filesystem->rename($file, $to . '/' . basename($file));
+                        $this->io->writeError('    Invalid zip file, retrying...');
                     }
+                    usleep(500000);
+                    continue;
                 }
-            };
 
-            $renameAsOne = false;
-            if (!file_exists($path)) {
-                $renameAsOne = true;
-            } elseif ($filesystem->isDirEmpty($path)) {
-                try {
-                    if ($filesystem->removeDirectoryPhp($path)) {
-                        $renameAsOne = true;
-                    }
-                } catch (\RuntimeException $e) {
-                    // ignore error, and simply do not renameAsOne
-                }
+                throw $e;
             }
 
-            $contentDir = $getFolderContent($temporaryDir);
-            $singleDirAtTopLevel = 1 === count($contentDir) && is_dir(reset($contentDir));
-
-            if ($renameAsOne) {
-                // if the target $path is clear, we can rename the whole package in one go instead of looping over the contents
-                if ($singleDirAtTopLevel) {
-                    $extractedDir = (string) reset($contentDir);
-                } else {
-                    $extractedDir = $temporaryDir;
-                }
-                $filesystem->rename($extractedDir, $path);
-            } else {
-                // only one dir in the archive, extract its contents out of it
-                $from = $temporaryDir;
-                if ($singleDirAtTopLevel) {
-                    $from = (string) reset($contentDir);
-                }
-
-                $renameRecursively($from, $path);
-            }
-
-            $promise = $filesystem->removeDirectoryAsync($temporaryDir);
-
-            return $promise->then(function () use ($self, $package, $path, $temporaryDir) {
-                $self->removeCleanupPath($package, $temporaryDir);
-                $self->removeCleanupPath($package, $path);
-            });
-        }, function ($e) use ($cleanup) {
-            $cleanup();
-
-            throw $e;
-        });
+            break;
+        }
     }
 
     /**
-     * {@inheritDoc}
+     * {@inheritdoc}
      */
-    protected function getInstallOperationAppendix(PackageInterface $package, $path)
+    protected function getFileName(PackageInterface $package, $path)
     {
-        return ': Extracting archive';
+        return rtrim($path.'/'.md5($path.spl_object_hash($package)).'.'.pathinfo(parse_url($package->getDistUrl(), PHP_URL_PATH), PATHINFO_EXTENSION), '.');
     }
 
     /**
@@ -198,7 +112,24 @@ abstract class ArchiveDownloader extends FileDownloader
      * @param string $path Directory
      *
      * @throws \UnexpectedValueException If can not extract downloaded file to path
-     * @return PromiseInterface|null
      */
-    abstract protected function extract(PackageInterface $package, $file, $path);
+    abstract protected function extract($file, $path);
+
+    /**
+     * Returns the folder content, excluding dotfiles
+     *
+     * @param  string         $dir Directory
+     * @return \SplFileInfo[]
+     */
+    private function getFolderContent($dir)
+    {
+        $finder = Finder::create()
+            ->ignoreVCS(false)
+            ->ignoreDotFiles(false)
+            ->notName('.DS_Store')
+            ->depth(0)
+            ->in($dir);
+
+        return iterator_to_array($finder);
+    }
 }

@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,10 +16,8 @@
  */
 namespace Cake\View\Helper;
 
-use Cake\Core\Configure;
-use Cake\Core\Plugin;
+use Cake\Routing\Asset;
 use Cake\Routing\Router;
-use Cake\Utility\Inflector;
 use Cake\View\Helper;
 
 /**
@@ -37,21 +37,17 @@ class UrlHelper extends Helper
      * @param string|array|null $url Either a relative string URL like `/products/view/23` or
      *    an array of URL parameters. Using an array for URLs will allow you to leverage
      *    the reverse routing features of CakePHP.
-     * @param array|bool $options Array of options; bool `full` for BC reasons.
+     * @param array $options Array of options.
      * @return string Full translated URL with base path.
      */
-    public function build($url = null, $options = false)
+    public function build($url = null, array $options = []): string
     {
         $defaults = [
             'fullBase' => false,
             'escape' => true,
         ];
-        if (!is_array($options)) {
-            $options = ['fullBase' => $options];
-        }
         $options += $defaults;
 
-        /** @var string $url */
         $url = Router::url($url, $options['fullBase']);
         if ($options['escape']) {
             /** @var string $url */
@@ -67,7 +63,7 @@ class UrlHelper extends Helper
      * Depending on options passed provides full URL with domain name. Also calls
      * `Helper::assetTimestamp()` to add timestamp to local files.
      *
-     * @param string|array $path Path string or URL array
+     * @param string $path Path string.
      * @param array $options Options array. Possible keys:
      *   `fullBase` Return full URL with domain name
      *   `pathPrefix` Path prefix for relative URLs
@@ -78,11 +74,11 @@ class UrlHelper extends Helper
      *        enable timestamping regardless of debug value.
      * @return string Generated URL
      */
-    public function image($path, array $options = [])
+    public function image(string $path, array $options = []): string
     {
-        $pathPrefix = Configure::read('App.imageBaseUrl');
+        $options += ['theme' => $this->_View->getTheme()];
 
-        return $this->assetUrl($path, $options + compact('pathPrefix'));
+        return h(Asset::imageUrl($path, $options));
     }
 
     /**
@@ -91,7 +87,7 @@ class UrlHelper extends Helper
      * Depending on options passed provides full URL with domain name. Also calls
      * `Helper::assetTimestamp()` to add timestamp to local files.
      *
-     * @param string|array $path Path string or URL array
+     * @param string $path Path string.
      * @param array $options Options array. Possible keys:
      *   `fullBase` Return full URL with domain name
      *   `pathPrefix` Path prefix for relative URLs
@@ -103,12 +99,11 @@ class UrlHelper extends Helper
      *        enable timestamping regardless of debug value.
      * @return string Generated URL
      */
-    public function css($path, array $options = [])
+    public function css(string $path, array $options = []): string
     {
-        $pathPrefix = Configure::read('App.cssBaseUrl');
-        $ext = '.css';
+        $options += ['theme' => $this->_View->getTheme()];
 
-        return $this->assetUrl($path, $options + compact('pathPrefix', 'ext'));
+        return h(Asset::cssUrl($path, $options));
     }
 
     /**
@@ -117,7 +112,7 @@ class UrlHelper extends Helper
      * Depending on options passed provides full URL with domain name. Also calls
      * `Helper::assetTimestamp()` to add timestamp to local files.
      *
-     * @param string|array $path Path string or URL array
+     * @param string $path Path string.
      * @param array $options Options array. Possible keys:
      *   `fullBase` Return full URL with domain name
      *   `pathPrefix` Path prefix for relative URLs
@@ -129,12 +124,11 @@ class UrlHelper extends Helper
      *        enable timestamping regardless of debug value.
      * @return string Generated URL
      */
-    public function script($path, array $options = [])
+    public function script(string $path, array $options = []): string
     {
-        $pathPrefix = Configure::read('App.jsBaseUrl');
-        $ext = '.js';
+        $options += ['theme' => $this->_View->getTheme()];
 
-        return $this->assetUrl($path, $options + compact('pathPrefix', 'ext'));
+        return h(Asset::scriptUrl($path, $options));
     }
 
     /**
@@ -155,75 +149,15 @@ class UrlHelper extends Helper
      *    Set to true to apply timestamps when debug is true. Set to 'force' to always
      *    enable timestamping regardless of debug value.
      *
-     * @param string|array $path Path string or URL array
+     * @param string $path Path string or URL array
      * @param array $options Options array.
      * @return string Generated URL
      */
-    public function assetUrl($path, array $options = [])
+    public function assetUrl(string $path, array $options = []): string
     {
-        if (is_array($path)) {
-            return $this->build($path, !empty($options['fullBase']));
-        }
-        // data URIs only require HTML escaping
-        if (preg_match('/^data:[a-z]+\/[a-z]+;/', $path)) {
-            return h($path);
-        }
-        if (strpos($path, '://') !== false || preg_match('/^[a-z]+:/i', $path)) {
-            return ltrim($this->build($path), '/');
-        }
-        if (!array_key_exists('plugin', $options) || $options['plugin'] !== false) {
-            list($plugin, $path) = $this->_View->pluginSplit($path, false);
-        }
-        if (!empty($options['pathPrefix']) && (substr((string)$path, 0, 1) !== '/')) {
-            $path = $options['pathPrefix'] . $path;
-        }
-        if (
-            !empty($options['ext']) &&
-            strpos($path, '?') === false &&
-            substr($path, -strlen($options['ext'])) !== $options['ext']
-        ) {
-            $path .= $options['ext'];
-        }
-        if (preg_match('|^([a-z0-9]+:)?//|', $path)) {
-            return $this->build($path);
-        }
-        if (isset($plugin)) {
-            $path = Inflector::underscore($plugin) . '/' . $path;
-        }
+        $options += ['theme' => $this->_View->getTheme()];
 
-        $optionTimestamp = null;
-        if (array_key_exists('timestamp', $options)) {
-            $optionTimestamp = $options['timestamp'];
-        }
-        $webPath = $this->assetTimestamp($this->webroot($path), $optionTimestamp);
-
-        $path = $this->_encodeUrl($webPath);
-
-        if (!empty($options['fullBase'])) {
-            $fullBaseUrl = is_string($options['fullBase']) ? $options['fullBase'] : Router::fullBaseUrl();
-            $path = rtrim($fullBaseUrl, '/') . '/' . ltrim($path, '/');
-        }
-
-        return $path;
-    }
-
-    /**
-     * Encodes a URL for use in HTML attributes.
-     *
-     * @param string $url The URL to encode.
-     * @return string The URL encoded for both URL & HTML contexts.
-     */
-    protected function _encodeUrl($url)
-    {
-        $path = parse_url($url, PHP_URL_PATH);
-        $parts = array_map('rawurldecode', explode('/', $path));
-        $parts = array_map('rawurlencode', $parts);
-        $encoded = implode('/', $parts);
-
-        /** @var string $url */
-        $url = h(str_replace($path, $encoded, $url));
-
-        return $url;
+        return h(Asset::url($path, $options));
     }
 
     /**
@@ -231,42 +165,13 @@ class UrlHelper extends Helper
      * Configure. If Asset.timestamp is true and debug is true, or Asset.timestamp === 'force'
      * a timestamp will be added.
      *
-     * @param string $path The file path to timestamp, the path must be inside WWW_ROOT
+     * @param string $path The file path to timestamp, the path must be inside `App.wwwRoot` in Configure.
      * @param bool|string $timestamp If set will overrule the value of `Asset.timestamp` in Configure.
      * @return string Path with a timestamp added, or not.
      */
-    public function assetTimestamp($path, $timestamp = null)
+    public function assetTimestamp(string $path, $timestamp = null): string
     {
-        if (strpos($path, '?') !== false) {
-            return $path;
-        }
-
-        if ($timestamp === null) {
-            $timestamp = Configure::read('Asset.timestamp');
-        }
-        $timestampEnabled = $timestamp === 'force' || ($timestamp === true && Configure::read('debug'));
-        if ($timestampEnabled) {
-            $filepath = preg_replace(
-                '/^' . preg_quote($this->_View->getRequest()->getAttribute('webroot'), '/') . '/',
-                '',
-                urldecode($path)
-            );
-            $webrootPath = WWW_ROOT . str_replace('/', DIRECTORY_SEPARATOR, $filepath);
-            if (file_exists($webrootPath)) {
-                return $path . '?' . filemtime($webrootPath);
-            }
-            $segments = explode('/', ltrim($filepath, '/'));
-            $plugin = Inflector::camelize($segments[0]);
-            if (Plugin::isLoaded($plugin)) {
-                unset($segments[0]);
-                $pluginPath = Plugin::path($plugin) . 'webroot' . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, $segments);
-                if (file_exists($pluginPath)) {
-                    return $path . '?' . filemtime($pluginPath);
-                }
-            }
-        }
-
-        return $path;
+        return h(Asset::assetTimestamp($path, $timestamp));
     }
 
     /**
@@ -275,49 +180,11 @@ class UrlHelper extends Helper
      * @param string $file The file to create a webroot path to.
      * @return string Web accessible path to file.
      */
-    public function webroot($file)
+    public function webroot(string $file): string
     {
-        $request = $this->_View->getRequest();
+        $options = ['theme' => $this->_View->getTheme()];
 
-        $asset = explode('?', $file);
-        $asset[1] = isset($asset[1]) ? '?' . $asset[1] : null;
-        $webPath = $request->getAttribute('webroot') . $asset[0];
-        $file = $asset[0];
-
-        if (!empty($this->_View->getTheme())) {
-            $file = trim($file, '/');
-            $theme = $this->_inflectThemeName($this->_View->getTheme()) . '/';
-
-            if (DIRECTORY_SEPARATOR === '\\') {
-                $file = str_replace('/', '\\', $file);
-            }
-
-            if (file_exists(Configure::read('App.wwwRoot') . $theme . $file)) {
-                $webPath = $request->getAttribute('webroot') . $theme . $asset[0];
-            } else {
-                $themePath = Plugin::path($this->_View->getTheme());
-                $path = $themePath . 'webroot/' . $file;
-                if (file_exists($path)) {
-                    $webPath = $request->getAttribute('webroot') . $theme . $asset[0];
-                }
-            }
-        }
-        if (strpos($webPath, '//') !== false) {
-            return str_replace('//', '/', $webPath . $asset[1]);
-        }
-
-        return $webPath . $asset[1];
-    }
-
-    /**
-     * Inflect the theme name to its underscored version.
-     *
-     * @param string $name Name of the theme which should be inflected.
-     * @return string Inflected name of the theme
-     */
-    protected function _inflectThemeName($name)
-    {
-        return Inflector::underscore($name);
+        return h(Asset::webroot($file, $options));
     }
 
     /**
@@ -325,7 +192,7 @@ class UrlHelper extends Helper
      *
      * @return array
      */
-    public function implementedEvents()
+    public function implementedEvents(): array
     {
         return [];
     }

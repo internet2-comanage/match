@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -13,18 +15,15 @@
  */
 namespace DebugKit\Controller;
 
-use Cake\Collection\CollectionInterface;
 use Cake\Core\App;
 use Cake\Core\Plugin as CorePlugin;
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Routing\Router;
 use Cake\Utility\Inflector;
 use DebugKit\Mailer\AbstractResult;
 use DebugKit\Mailer\PreviewResult;
 use DebugKit\Mailer\SentMailResult;
-use PDOException;
-use Psr\Http\Message\ResponseInterface;
 
 /**
  * Provides access to the MailPreview classes for visually debugging email sending
@@ -36,10 +35,10 @@ class MailPreviewController extends DebugKitController
     /**
      * Before render handler.
      *
-     * @param \Cake\Event\Event $event The event.
+     * @param \Cake\Event\EventInterface $event The event.
      * @return void
      */
-    public function beforeRender(Event $event)
+    public function beforeRender(EventInterface $event)
     {
         $this->viewBuilder()->setLayout('DebugKit.mailer');
     }
@@ -60,7 +59,7 @@ class MailPreviewController extends DebugKitController
      *
      * @param string $panelId The Mail panel id where the email data is stored.
      * @param string $number The email number as stored in the logs.
-     * @return \Psr\Http\Message\ResponseInterface|null.
+     * @return \Psr\Http\Message\ResponseInterface|null
      */
     public function sent($panelId, $number)
     {
@@ -78,16 +77,21 @@ class MailPreviewController extends DebugKitController
         $email = $content['emails'][$number];
         $email = new SentMailResult(array_filter($email['headers']), $email['message']);
 
+        /** @var string $partType */
         $partType = $this->request->getQuery('part');
         if ($partType) {
             return $this->respondWithPart($email, $partType);
         }
 
+        /** @var string $part */
+        $part = $this->request->getQuery('part');
         $this->set('noHeader', true);
         $this->set('email', $email);
         $this->set('plugin', '');
-        $this->set('part', $this->findPreferredPart($email, $this->request->getQuery('part')));
+        $this->set('part', $this->findPreferredPart($email, $part));
         $this->viewBuilder()->setTemplate('email');
+
+        return null;
     }
 
     /**
@@ -99,33 +103,46 @@ class MailPreviewController extends DebugKitController
      */
     public function email($name, $method)
     {
+        $restore = Router::getRequest();
         // Clear the plugin attribute from the request instance
         // Router is holding onto so that we can render mail previews
         // in a plugin less request context.
-        Router::pushRequest($this->request->withParam('plugin', null));
+        Router::setRequest($this->request->withParam('plugin', null));
 
+        /** @var string $plugin */
         $plugin = $this->request->getQuery('plugin');
         $email = $this->findPreview($name, $method, $plugin);
         $partType = $this->request->getQuery('part');
 
-        $this->viewBuilder()->setLayout(false);
+        $this->viewBuilder()->disableAutoLayout();
 
         if ($partType) {
-            return $this->respondWithPart($email, $partType);
+            $result = $this->respondWithPart($email, $partType);
+            if ($restore) {
+                Router::setRequest($restore);
+            }
+
+            return $result;
         }
 
         $humanName = Inflector::humanize(Inflector::underscore($name) . "_$method");
+        /** @var string $part */
+        $part = $this->request->getQuery('part');
         $this->set('title', $humanName);
         $this->set('email', $email);
         $this->set('plugin', $plugin);
-        $this->set('part', $this->findPreferredPart($email, $this->request->getQuery('part')));
+        $this->set('part', $this->findPreferredPart($email, $part));
+
+        if ($restore) {
+            Router::setRequest($restore);
+        }
     }
 
     /**
      * Returns a response object with the requested part type for the
      * email or throws an exception, if no such part exists.
      *
-     * @param \Debugkit\Mailer\AbstractResult $email the email to preview
+     * @param \DebugKit\Mailer\AbstractResult $email the email to preview
      * @param string $partType The email part to retrieve
      * @return \Psr\Http\Message\ResponseInterface
      */
@@ -138,8 +155,8 @@ class MailPreviewController extends DebugKitController
         }
 
         $response = $this->response->withType($partType);
-        if ($part === 'text') {
-            $part = '<pre>' . $part . "</pre>";
+        if ($partType === 'text') {
+            $part = '<pre>' . (string)$part . '</pre>';
         }
         $response = $response->withStringBody($part);
 
@@ -149,7 +166,7 @@ class MailPreviewController extends DebugKitController
     /**
      * Retrieves an array of MailPreview objects
      *
-     * @return \Cake\Core\CollectionInterface
+     * @return \Cake\Collection\CollectionInterface
      */
     protected function getMailPreviews()
     {
@@ -159,7 +176,7 @@ class MailPreviewController extends DebugKitController
     /**
      * Returns an array of MailPreview class names for the app and plugins
      *
-     * @return \Cake\Core\CollectionInterface
+     * @return \Cake\Collection\CollectionInterface
      */
     protected function getMailPreviewClasses()
     {
@@ -168,7 +185,7 @@ class MailPreviewController extends DebugKitController
                 return $plugin === 'DebugKit';
             })
             ->map(function ($plugin) {
-                return [App::path('Mailer/Preview', $plugin), "$plugin."];
+                return [[CorePlugin::classPath($plugin) . 'Mailer/Preview/'], "$plugin."];
             });
 
         $appPaths = [App::path('Mailer/Preview'), ''];
@@ -176,14 +193,14 @@ class MailPreviewController extends DebugKitController
         return collection([$appPaths])
             ->append($pluginPaths)
             ->unfold(function ($pairs) {
-                list($paths, $plugin) = $pairs;
+                [$paths, $plugin] = $pairs;
                 foreach ($paths as $path) {
                     yield $plugin => $path;
                 }
             })
             ->unfold(function ($path, $plugin) {
-                foreach (glob($path . "*Preview.php") as $file) {
-                    $base = str_replace(".php", "", basename($file));
+                foreach (glob($path . '*Preview.php') as $file) {
+                    $base = str_replace('.php', '', basename($file));
                     $class = App::className($plugin . $base, 'Mailer/Preview');
                     if ($class) {
                         yield ['plugin' => trim($plugin, '.'), 'class' => new $class()];
@@ -239,17 +256,17 @@ class MailPreviewController extends DebugKitController
      *
      * @param string $previewName The Mailer name
      * @param string $emailName The mailer preview method
-     * @param string|null $plugin The plugin where the mailer preview should be found
+     * @param string $plugin The plugin where the mailer preview should be found
      * @return \DebugKit\Mailer\PreviewResult The result of the email preview
      * @throws \Cake\Http\Exception\NotFoundException
      */
-    protected function findPreview($previewName, $emailName, $plugin = null)
+    protected function findPreview($previewName, $emailName, $plugin = '')
     {
         if ($plugin) {
             $plugin = "$plugin.";
         }
 
-        $realClass = App::className($plugin . $previewName, "Mailer/Preview");
+        $realClass = App::className($plugin . $previewName, 'Mailer/Preview');
         if (!$realClass) {
             throw new NotFoundException("Mailer preview ${previewName} not found");
         }
@@ -257,7 +274,12 @@ class MailPreviewController extends DebugKitController
 
         $email = $mailPreview->find($emailName);
         if (!$email) {
-            throw new NotFoundException(__d('debug_kit', "Mailer preview {0}::{1} not found", $previewName, $emailName));
+            throw new NotFoundException(__d(
+                'debug_kit',
+                'Mailer preview {0}::{1} not found',
+                $previewName,
+                $emailName
+            ));
         }
 
         return new PreviewResult($mailPreview->$email(), $email);

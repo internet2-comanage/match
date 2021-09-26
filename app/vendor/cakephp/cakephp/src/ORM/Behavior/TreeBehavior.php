@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,10 +16,11 @@
  */
 namespace Cake\ORM\Behavior;
 
+use Cake\Collection\CollectionInterface;
 use Cake\Database\Expression\IdentifierExpression;
 use Cake\Datasource\EntityInterface;
 use Cake\Datasource\Exception\RecordNotFoundException;
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\ORM\Behavior;
 use Cake\ORM\Query;
 use InvalidArgumentException;
@@ -75,9 +78,9 @@ class TreeBehavior extends Behavior
     ];
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function initialize(array $config)
+    public function initialize(array $config): void
     {
         $this->_config['leftField'] = new IdentifierExpression($this->_config['left']);
         $this->_config['rightField'] = new IdentifierExpression($this->_config['right']);
@@ -88,12 +91,12 @@ class TreeBehavior extends Behavior
      * Transparently manages setting the lft and rght fields if the parent field is
      * included in the parameters to be saved.
      *
-     * @param \Cake\Event\Event $event The beforeSave event that was fired
+     * @param \Cake\Event\EventInterface $event The beforeSave event that was fired
      * @param \Cake\Datasource\EntityInterface $entity the entity that is going to be saved
      * @return void
      * @throws \RuntimeException if the parent to set for the node is invalid
      */
-    public function beforeSave(Event $event, EntityInterface $entity)
+    public function beforeSave(EventInterface $event, EntityInterface $entity)
     {
         $isNew = $entity->isNew();
         $config = $this->getConfig();
@@ -102,7 +105,7 @@ class TreeBehavior extends Behavior
         $dirty = $entity->isDirty($config['parent']);
         $level = $config['level'];
 
-        if ($parent && $entity->get($primaryKey) == $parent) {
+        if ($parent && $entity->get($primaryKey) === $parent) {
             throw new RuntimeException("Cannot set a node's parent as itself");
         }
 
@@ -157,11 +160,11 @@ class TreeBehavior extends Behavior
      *
      * Manages updating level of descendants of currently saved entity.
      *
-     * @param \Cake\Event\Event $event The afterSave event that was fired
+     * @param \Cake\Event\EventInterface $event The afterSave event that was fired
      * @param \Cake\Datasource\EntityInterface $entity the entity that is going to be saved
      * @return void
      */
-    public function afterSave(Event $event, EntityInterface $entity)
+    public function afterSave(EventInterface $event, EntityInterface $entity)
     {
         if (!$this->_config['level'] || $entity->isNew()) {
             return;
@@ -176,7 +179,7 @@ class TreeBehavior extends Behavior
      * @param \Cake\Datasource\EntityInterface $entity The entity whose descendants need to be updated.
      * @return void
      */
-    protected function _setChildrenLevel($entity)
+    protected function _setChildrenLevel(EntityInterface $entity): void
     {
         $config = $this->getConfig();
 
@@ -210,11 +213,11 @@ class TreeBehavior extends Behavior
     /**
      * Also deletes the nodes in the subtree of the entity to be delete
      *
-     * @param \Cake\Event\Event $event The beforeDelete event that was fired
+     * @param \Cake\Event\EventInterface $event The beforeDelete event that was fired
      * @param \Cake\Datasource\EntityInterface $entity The entity that is going to be saved
      * @return void
      */
-    public function beforeDelete(Event $event, EntityInterface $entity)
+    public function beforeDelete(EventInterface $event, EntityInterface $entity)
     {
         $config = $this->getConfig();
         $this->_ensureFields($entity);
@@ -248,7 +251,7 @@ class TreeBehavior extends Behavior
      * @return void
      * @throws \RuntimeException if the parent to set to the entity is not valid
      */
-    protected function _setParent($entity, $parent)
+    protected function _setParent(EntityInterface $entity, $parent): void
     {
         $config = $this->getConfig();
         $parentNode = $this->_getNode($parent);
@@ -308,7 +311,7 @@ class TreeBehavior extends Behavior
      * @param \Cake\Datasource\EntityInterface $entity The entity to set as a new root
      * @return void
      */
-    protected function _setAsRoot($entity)
+    protected function _setAsRoot(EntityInterface $entity): void
     {
         $config = $this->getConfig();
         $edge = $this->_getMax();
@@ -341,7 +344,7 @@ class TreeBehavior extends Behavior
      *
      * @return void
      */
-    protected function _unmarkInternalTree()
+    protected function _unmarkInternalTree(): void
     {
         $config = $this->getConfig();
         $this->_table->updateAll(
@@ -372,14 +375,14 @@ class TreeBehavior extends Behavior
      * @return \Cake\ORM\Query
      * @throws \InvalidArgumentException If the 'for' key is missing in options
      */
-    public function findPath(Query $query, array $options)
+    public function findPath(Query $query, array $options): Query
     {
         if (empty($options['for'])) {
             throw new InvalidArgumentException("The 'for' key is required for find('path')");
         }
 
         $config = $this->getConfig();
-        list($left, $right) = array_map(
+        [$left, $right] = array_map(
             function ($field) {
                 return $this->_table->aliasField($field);
             },
@@ -404,7 +407,7 @@ class TreeBehavior extends Behavior
      * direct children
      * @return int Number of children nodes.
      */
-    public function childCount(EntityInterface $node, $direct = false)
+    public function childCount(EntityInterface $node, bool $direct = false): int
     {
         $config = $this->getConfig();
         $parent = $this->_table->aliasField($config['parent']);
@@ -436,18 +439,18 @@ class TreeBehavior extends Behavior
      * @return \Cake\ORM\Query
      * @throws \InvalidArgumentException When the 'for' key is not passed in $options
      */
-    public function findChildren(Query $query, array $options)
+    public function findChildren(Query $query, array $options): Query
     {
         $config = $this->getConfig();
         $options += ['for' => null, 'direct' => false];
-        list($parent, $left, $right) = array_map(
+        [$parent, $left, $right] = array_map(
             function ($field) {
                 return $this->_table->aliasField($field);
             },
             [$config['parent'], $config['left'], $config['right']]
         );
 
-        list($for, $direct) = [$options['for'], $options['direct']];
+        [$for, $direct] = [$options['for'], $options['direct']];
 
         if (empty($for)) {
             throw new InvalidArgumentException("The 'for' key is required for find('children')");
@@ -487,7 +490,7 @@ class TreeBehavior extends Behavior
      * @param array $options Array of options as described above.
      * @return \Cake\ORM\Query
      */
-    public function findTreeList(Query $query, array $options)
+    public function findTreeList(Query $query, array $options): Query
     {
         $left = $this->_table->aliasField($this->getConfig('left'));
 
@@ -517,19 +520,19 @@ class TreeBehavior extends Behavior
      * @param array $options Array of options as described above.
      * @return \Cake\ORM\Query Augmented query.
      */
-    public function formatTreeList(Query $query, array $options = [])
+    public function formatTreeList(Query $query, array $options = []): Query
     {
-        return $query->formatResults(function ($results) use ($options) {
-            /** @var \Cake\Collection\CollectionTrait $results */
+        return $query->formatResults(function (CollectionInterface $results) use ($options) {
             $options += [
                 'keyPath' => $this->_getPrimaryKey(),
                 'valuePath' => $this->_table->getDisplayField(),
                 'spacer' => '_',
             ];
 
-            return $results
-                ->listNested()
-                ->printer($options['valuePath'], $options['keyPath'], $options['spacer']);
+            /** @var \Cake\Collection\Iterator\TreeIterator $nested */
+            $nested = $results->listNested();
+
+            return $nested->printer($options['valuePath'], $options['keyPath'], $options['spacer']);
         });
     }
 
@@ -560,7 +563,7 @@ class TreeBehavior extends Behavior
      * @return \Cake\Datasource\EntityInterface|false the node after being removed from the tree or
      * false on error
      */
-    protected function _removeFromTree($node)
+    protected function _removeFromTree(EntityInterface $node)
     {
         $config = $this->getConfig();
         $left = $node->get($config['left']);
@@ -569,7 +572,7 @@ class TreeBehavior extends Behavior
 
         $node->set($config['parent'], null);
 
-        if ($right - $left == 1) {
+        if ($right - $left === 1) {
             return $this->_table->save($node);
         }
 
@@ -601,7 +604,7 @@ class TreeBehavior extends Behavior
      * this method will return false
      *
      * @param \Cake\Datasource\EntityInterface $node The node to move
-     * @param int|bool $number How many places to move the node, or true to move to first position
+     * @param int|true $number How many places to move the node, or true to move to first position
      * @throws \Cake\Datasource\Exception\RecordNotFoundException When node was not found
      * @return \Cake\Datasource\EntityInterface|false $node The node after being moved or false on failure
      */
@@ -622,18 +625,19 @@ class TreeBehavior extends Behavior
      * Helper function used with the actual code for moveUp
      *
      * @param \Cake\Datasource\EntityInterface $node The node to move
-     * @param int|bool $number How many places to move the node, or true to move to first position
+     * @param int|true $number How many places to move the node, or true to move to first position
+     * @return \Cake\Datasource\EntityInterface $node The node after being moved or false on failure
      * @throws \Cake\Datasource\Exception\RecordNotFoundException When node was not found
-     * @return \Cake\Datasource\EntityInterface|false $node The node after being moved or false on failure
      */
-    protected function _moveUp($node, $number)
+    protected function _moveUp(EntityInterface $node, $number): EntityInterface
     {
         $config = $this->getConfig();
-        list($parent, $left, $right) = [$config['parent'], $config['left'], $config['right']];
-        list($nodeParent, $nodeLeft, $nodeRight) = array_values($node->extract([$parent, $left, $right]));
+        [$parent, $left, $right] = [$config['parent'], $config['left'], $config['right']];
+        [$nodeParent, $nodeLeft, $nodeRight] = array_values($node->extract([$parent, $left, $right]));
 
         $targetNode = null;
         if ($number !== true) {
+            /** @var \Cake\Datasource\EntityInterface|null $targetNode */
             $targetNode = $this->_scope($this->_table->find())
                 ->select([$left, $right])
                 ->where(["$parent IS" => $nodeParent])
@@ -647,6 +651,7 @@ class TreeBehavior extends Behavior
                 ->first();
         }
         if (!$targetNode) {
+            /** @var \Cake\Datasource\EntityInterface|null $targetNode */
             $targetNode = $this->_scope($this->_table->find())
                 ->select([$left, $right])
                 ->where(["$parent IS" => $nodeParent])
@@ -663,7 +668,7 @@ class TreeBehavior extends Behavior
             }
         }
 
-        list($targetLeft) = array_values($targetNode->extract([$left, $right]));
+        [$targetLeft] = array_values($targetNode->extract([$left, $right]));
         $edge = $this->_getMax();
         $leftBoundary = $targetLeft;
         $rightBoundary = $nodeLeft - 1;
@@ -676,7 +681,7 @@ class TreeBehavior extends Behavior
         $this->_sync($nodeToHole, '-', "> {$edge}");
 
         $node->set($left, $targetLeft);
-        $node->set($right, $targetLeft + ($nodeRight - $nodeLeft));
+        $node->set($right, $targetLeft + $nodeRight - $nodeLeft);
 
         $node->setDirty($left, false);
         $node->setDirty($right, false);
@@ -691,7 +696,7 @@ class TreeBehavior extends Behavior
      * this method will return false
      *
      * @param \Cake\Datasource\EntityInterface $node The node to move
-     * @param int|bool $number How many places to move the node or true to move to last position
+     * @param int|true $number How many places to move the node or true to move to last position
      * @throws \Cake\Datasource\Exception\RecordNotFoundException When node was not found
      * @return \Cake\Datasource\EntityInterface|false the entity after being moved or false on failure
      */
@@ -712,18 +717,19 @@ class TreeBehavior extends Behavior
      * Helper function used with the actual code for moveDown
      *
      * @param \Cake\Datasource\EntityInterface $node The node to move
-     * @param int|bool $number How many places to move the node, or true to move to last position
+     * @param int|true $number How many places to move the node, or true to move to last position
+     * @return \Cake\Datasource\EntityInterface $node The node after being moved or false on failure
      * @throws \Cake\Datasource\Exception\RecordNotFoundException When node was not found
-     * @return \Cake\Datasource\EntityInterface|false $node The node after being moved or false on failure
      */
-    protected function _moveDown($node, $number)
+    protected function _moveDown(EntityInterface $node, $number): EntityInterface
     {
         $config = $this->getConfig();
-        list($parent, $left, $right) = [$config['parent'], $config['left'], $config['right']];
-        list($nodeParent, $nodeLeft, $nodeRight) = array_values($node->extract([$parent, $left, $right]));
+        [$parent, $left, $right] = [$config['parent'], $config['left'], $config['right']];
+        [$nodeParent, $nodeLeft, $nodeRight] = array_values($node->extract([$parent, $left, $right]));
 
         $targetNode = null;
         if ($number !== true) {
+            /** @var \Cake\Datasource\EntityInterface|null $targetNode */
             $targetNode = $this->_scope($this->_table->find())
                 ->select([$left, $right])
                 ->where(["$parent IS" => $nodeParent])
@@ -737,6 +743,7 @@ class TreeBehavior extends Behavior
                 ->first();
         }
         if (!$targetNode) {
+            /** @var \Cake\Datasource\EntityInterface|null $targetNode */
             $targetNode = $this->_scope($this->_table->find())
                 ->select([$left, $right])
                 ->where(["$parent IS" => $nodeParent])
@@ -753,7 +760,7 @@ class TreeBehavior extends Behavior
             }
         }
 
-        list(, $targetRight) = array_values($targetNode->extract([$left, $right]));
+        [, $targetRight] = array_values($targetNode->extract([$left, $right]));
         $edge = $this->_getMax();
         $leftBoundary = $nodeRight + 1;
         $rightBoundary = $targetRight;
@@ -780,11 +787,12 @@ class TreeBehavior extends Behavior
      * @param mixed $id Record id.
      * @return \Cake\Datasource\EntityInterface
      * @throws \Cake\Datasource\Exception\RecordNotFoundException When node was not found
+     * @psalm-suppress InvalidReturnType
      */
-    protected function _getNode($id)
+    protected function _getNode($id): EntityInterface
     {
         $config = $this->getConfig();
-        list($parent, $left, $right) = [$config['parent'], $config['left'], $config['right']];
+        [$parent, $left, $right] = [$config['parent'], $config['left'], $config['right']];
         $primaryKey = $this->_getPrimaryKey();
         $fields = [$parent, $left, $right];
         if ($config['level']) {
@@ -800,6 +808,7 @@ class TreeBehavior extends Behavior
             throw new RecordNotFoundException("Node \"{$id}\" was not found in the tree.");
         }
 
+        /** @psalm-suppress InvalidReturnStatement */
         return $node;
     }
 
@@ -809,9 +818,9 @@ class TreeBehavior extends Behavior
      *
      * @return void
      */
-    public function recover()
+    public function recover(): void
     {
-        $this->_table->getConnection()->transactional(function () {
+        $this->_table->getConnection()->transactional(function (): void {
             $this->_recoverTree();
         });
     }
@@ -819,41 +828,47 @@ class TreeBehavior extends Behavior
     /**
      * Recursive method used to recover a single level of the tree
      *
-     * @param int $lftRght The starting lft/rght value
+     * @param int $counter The Last left column value that was assigned
      * @param mixed $parentId the parent id of the level to be recovered
      * @param int $level Node level
-     * @return int The next lftRght value
+     * @return int The next value to use for the left column
      */
-    protected function _recoverTree($lftRght = 1, $parentId = null, $level = 0)
+    protected function _recoverTree(int $counter = 0, $parentId = null, $level = -1): int
     {
         $config = $this->getConfig();
-        list($parent, $left, $right) = [$config['parent'], $config['left'], $config['right']];
+        [$parent, $left, $right] = [$config['parent'], $config['left'], $config['right']];
         $primaryKey = $this->_getPrimaryKey();
-        $order = $config['recoverOrder'] ?: $primaryKey;
+        $aliasedPrimaryKey = $this->_table->aliasField($primaryKey);
+        $order = $config['recoverOrder'] ?: $aliasedPrimaryKey;
 
-        $nodes = $this->_scope($this->_table->query())
-            ->select($primaryKey)
-            ->where([$parent . ' IS' => $parentId])
+        $query = $this->_scope($this->_table->query())
+            ->select([$aliasedPrimaryKey])
+            ->where([$this->_table->aliasField($parent) . ' IS' => $parentId])
             ->order($order)
-            ->disableHydration()
-            ->all();
+            ->disableHydration();
 
-        foreach ($nodes as $node) {
-            $nodeLft = $lftRght++;
-            $lftRght = $this->_recoverTree($lftRght, $node[$primaryKey], $level + 1);
-
-            $fields = [$left => $nodeLft, $right => $lftRght++];
-            if ($config['level']) {
-                $fields[$config['level']] = $level;
-            }
-
-            $this->_table->updateAll(
-                $fields,
-                [$primaryKey => $node[$primaryKey]]
-            );
+        $leftCounter = $counter;
+        $nextLevel = $level + 1;
+        foreach ($query as $row) {
+            $counter++;
+            $counter = $this->_recoverTree($counter, $row[$primaryKey], $nextLevel);
         }
 
-        return $lftRght;
+        if ($parentId === null) {
+            return $counter;
+        }
+
+        $fields = [$left => $leftCounter, $right => $counter + 1];
+        if ($config['level']) {
+            $fields[$config['level']] = $level;
+        }
+
+        $this->_table->updateAll(
+            $fields,
+            [$primaryKey => $parentId]
+        );
+
+        return $counter + 1;
     }
 
     /**
@@ -861,7 +876,7 @@ class TreeBehavior extends Behavior
      *
      * @return int
      */
-    protected function _getMax()
+    protected function _getMax(): int
     {
         $field = $this->_config['right'];
         $rightField = $this->_config['rightField'];
@@ -874,7 +889,7 @@ class TreeBehavior extends Behavior
             return 0;
         }
 
-        return $edge->{$field};
+        return $edge[$field];
     }
 
     /**
@@ -889,7 +904,7 @@ class TreeBehavior extends Behavior
      * modified by future calls to this function.
      * @return void
      */
-    protected function _sync($shift, $dir, $conditions, $mark = false)
+    protected function _sync(int $shift, string $dir, string $conditions, bool $mark = false): void
     {
         $config = $this->_config;
 
@@ -923,7 +938,7 @@ class TreeBehavior extends Behavior
      * @param \Cake\ORM\Query $query the Query to modify
      * @return \Cake\ORM\Query
      */
-    protected function _scope($query)
+    protected function _scope(Query $query): Query
     {
         $scope = $this->getConfig('scope');
 
@@ -944,7 +959,7 @@ class TreeBehavior extends Behavior
      * @param \Cake\Datasource\EntityInterface $entity The entity to ensure fields for
      * @return void
      */
-    protected function _ensureFields($entity)
+    protected function _ensureFields(EntityInterface $entity): void
     {
         $config = $this->getConfig();
         $fields = [$config['left'], $config['right']];
@@ -966,7 +981,7 @@ class TreeBehavior extends Behavior
      *
      * @return string
      */
-    protected function _getPrimaryKey()
+    protected function _getPrimaryKey(): string
     {
         if (!$this->_primaryKey) {
             $primaryKey = (array)$this->_table->getPrimaryKey();

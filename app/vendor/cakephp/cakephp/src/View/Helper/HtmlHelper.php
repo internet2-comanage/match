@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,10 +17,8 @@
 namespace Cake\View\Helper;
 
 use Cake\Core\Configure;
-use Cake\Http\Response;
 use Cake\View\Helper;
 use Cake\View\StringTemplateTrait;
-use Cake\View\View;
 
 /**
  * Html Helper class for easy use of HTML widgets.
@@ -26,7 +26,7 @@ use Cake\View\View;
  * HtmlHelper encloses all methods needed while working with HTML pages.
  *
  * @property \Cake\View\Helper\UrlHelper $Url
- * @link https://book.cakephp.org/3/en/views/helpers/html.html
+ * @link https://book.cakephp.org/4/en/views/helpers/html.html
  */
 class HtmlHelper extends Helper
 {
@@ -38,13 +38,6 @@ class HtmlHelper extends Helper
      * @var array
      */
     public $helpers = ['Url'];
-
-    /**
-     * Reference to the Response object
-     *
-     * @var \Cake\Http\Response
-     */
-    public $response;
 
     /**
      * Default config for this class
@@ -86,14 +79,6 @@ class HtmlHelper extends Helper
     ];
 
     /**
-     * Breadcrumbs.
-     *
-     * @var array
-     * @deprecated 3.3.6 Use the BreadcrumbsHelper instead
-     */
-    protected $_crumbs = [];
-
-    /**
      * Names of script & css files that have been included once
      *
      * @var array
@@ -106,97 +91,6 @@ class HtmlHelper extends Helper
      * @var array
      */
     protected $_scriptBlockOptions = [];
-
-    /**
-     * Document type definitions
-     *
-     * @var string[]
-     */
-    protected $_docTypes = [
-        'html4-strict' => '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">',
-        'html4-trans' => '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">',
-        'html4-frame' => '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN" "http://www.w3.org/TR/html4/frameset.dtd">',
-        'html5' => '<!DOCTYPE html>',
-        'xhtml-strict' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">',
-        'xhtml-trans' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">',
-        'xhtml-frame' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-frameset.dtd">',
-        'xhtml11' => '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">',
-    ];
-
-    /**
-     * Constructor
-     *
-     * ### Settings
-     *
-     * - `templates` Either a filename to a config containing templates.
-     *   Or an array of templates to load. See Cake\View\StringTemplate for
-     *   template formatting.
-     *
-     * ### Customizing tag sets
-     *
-     * Using the `templates` option you can redefine the tag HtmlHelper will use.
-     *
-     * @param \Cake\View\View $View The View this helper is being attached to.
-     * @param array $config Configuration settings for the helper.
-     */
-    public function __construct(View $View, array $config = [])
-    {
-        parent::__construct($View, $config);
-        $this->response = $this->_View->getResponse() ?: new Response();
-    }
-
-    /**
-     * Adds a link to the breadcrumbs array.
-     *
-     * @param string $name Text for link
-     * @param string|array|null $link URL for link (if empty it won't be a link)
-     * @param array $options Link attributes e.g. ['id' => 'selected']
-     * @return $this
-     * @see \Cake\View\Helper\HtmlHelper::link() for details on $options that can be used.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-breadcrumb-trails-with-htmlhelper
-     * @deprecated 3.3.6 Use the BreadcrumbsHelper instead
-     */
-    public function addCrumb($name, $link = null, array $options = [])
-    {
-        deprecationWarning(
-            'HtmlHelper::addCrumb() is deprecated. ' .
-            'Use the BreadcrumbsHelper instead.'
-        );
-
-        $this->_crumbs[] = [$name, $link, $options];
-
-        return $this;
-    }
-
-    /**
-     * Returns a doctype string.
-     *
-     * Possible doctypes:
-     *
-     *  - html4-strict:  HTML4 Strict.
-     *  - html4-trans:  HTML4 Transitional.
-     *  - html4-frame:  HTML4 Frameset.
-     *  - html5: HTML5. Default value.
-     *  - xhtml-strict: XHTML1 Strict.
-     *  - xhtml-trans: XHTML1 Transitional.
-     *  - xhtml-frame: XHTML1 Frameset.
-     *  - xhtml11: XHTML1.1.
-     *
-     * @param string $type Doctype to use.
-     * @return string|null Doctype string
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-doctype-tags
-     * @deprecated 3.9.0 This method will be removed in 4.0.0.
-     */
-    public function docType($type = 'html5')
-    {
-        deprecationWarning('HtmlHelper::docType() is deprecated and will be removed in 4.0.0');
-
-        if (isset($this->_docTypes[$type])) {
-            return $this->_docTypes[$type];
-        }
-
-        return null;
-    }
 
     /**
      * Creates a link to an external resource and handles basic meta tags
@@ -236,9 +130,9 @@ class HtmlHelper extends Helper
      * @param array $options Other attributes for the generated tag. If the type attribute is html,
      *    rss, atom, or icon, the mime-type is returned.
      * @return string|null A completed `<link />` element, or null if the element was sent to a block.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-meta-tags
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-meta-tags
      */
-    public function meta($type, $content = null, array $options = [])
+    public function meta($type, $content = null, array $options = []): ?string
     {
         if (!is_array($type)) {
             $types = [
@@ -277,7 +171,7 @@ class HtmlHelper extends Helper
         }
 
         $options += $type + ['block' => null];
-        $out = null;
+        $out = '';
 
         if (isset($options['link'])) {
             if (is_array($options['link'])) {
@@ -309,6 +203,8 @@ class HtmlHelper extends Helper
             $options['block'] = __FUNCTION__;
         }
         $this->_View->append($options['block'], $out);
+
+        return null;
     }
 
     /**
@@ -317,12 +213,12 @@ class HtmlHelper extends Helper
      * @param string|null $charset The character set to be used in the meta tag. If empty,
      *  The App.encoding value will be used. Example: "utf-8".
      * @return string A meta tag containing the specified character set.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-charset-tags
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-charset-tags
      */
-    public function charset($charset = null)
+    public function charset(?string $charset = null): string
     {
         if (empty($charset)) {
-            $charset = strtolower(Configure::read('App.encoding'));
+            $charset = strtolower((string)Configure::read('App.encoding'));
         }
 
         return $this->formatTemplate('charset', [
@@ -352,9 +248,9 @@ class HtmlHelper extends Helper
      *   external URL (starts with http://)
      * @param array $options Array of options and HTML attributes.
      * @return string An `<a />` element.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-links
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-links
      */
-    public function link($title, $url = null, array $options = [])
+    public function link($title, $url = null, array $options = []): string
     {
         $escapeTitle = true;
         if ($url !== null) {
@@ -377,6 +273,7 @@ class HtmlHelper extends Helper
         if ($escapeTitle === true) {
             $title = h($title);
         } elseif (is_string($escapeTitle)) {
+            /** @psalm-suppress PossiblyInvalidArgument */
             $title = htmlentities($title, ENT_QUOTES, $escapeTitle);
         }
 
@@ -387,9 +284,10 @@ class HtmlHelper extends Helper
             unset($options['confirm']);
         }
         if ($confirmMessage) {
-            $confirm = $this->_confirm($confirmMessage, 'return true;', 'return false;', $options);
+            $confirm = $this->_confirm('return true;', 'return false;');
+            $options['data-confirm-message'] = $confirmMessage;
             $options['onclick'] = $templater->format('confirmJs', [
-                'confirmMessage' => $this->_cleanConfirmMessage($confirmMessage),
+                'confirmMessage' => h($confirmMessage),
                 'confirm' => $confirm,
             ]);
         }
@@ -446,16 +344,16 @@ class HtmlHelper extends Helper
      *   of your application. Otherwise, the path will be relative to your CSS path, usually webroot/css.
      * @param array $options Array of options and HTML arguments.
      * @return string|null CSS `<link />` or `<style />` tag, depending on the type of link.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#linking-to-css-files
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#linking-to-css-files
      */
-    public function css($path, array $options = [])
+    public function css($path, array $options = []): ?string
     {
         $options += ['once' => true, 'block' => null, 'rel' => 'stylesheet'];
 
         if (is_array($path)) {
             $out = '';
             foreach ($path as $i) {
-                $out .= "\n\t" . $this->css($i, $options);
+                $out .= "\n\t" . (string)$this->css($i, $options);
             }
             if (empty($options['block'])) {
                 return $out . "\n";
@@ -541,9 +439,9 @@ class HtmlHelper extends Helper
      * @param array $options Array of options, and html attributes see above.
      * @return string|null String of `<script />` tags or null if block is specified in options
      *   or if $once is true and the file has been included before.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#linking-to-javascript-files
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#linking-to-javascript-files
      */
-    public function script($url, array $options = [])
+    public function script($url, array $options = []): ?string
     {
         $defaults = ['block' => null, 'once' => true];
         $options += $defaults;
@@ -551,7 +449,7 @@ class HtmlHelper extends Helper
         if (is_array($url)) {
             $out = '';
             foreach ($url as $i) {
-                $out .= "\n\t" . $this->script($i, $options);
+                $out .= "\n\t" . (string)$this->script($i, $options);
             }
             if (empty($options['block'])) {
                 return $out . "\n";
@@ -590,8 +488,6 @@ class HtmlHelper extends Helper
      *
      * ### Options
      *
-     * - `safe` (boolean) Whether or not the $script should be wrapped in `<![CDATA[ ]]>`.
-     *   Defaults to `false`.
      * - `block` Set to true to append output to view block "script" or provide
      *   custom block name.
      *
@@ -599,15 +495,11 @@ class HtmlHelper extends Helper
      * @param array $options The options to use. Options not listed above will be
      *    treated as HTML attributes.
      * @return string|null String or null depending on the value of `$options['block']`
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-inline-javascript-blocks
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-inline-javascript-blocks
      */
-    public function scriptBlock($script, array $options = [])
+    public function scriptBlock(string $script, array $options = []): ?string
     {
-        $options += ['safe' => false, 'block' => null];
-        if ($options['safe']) {
-            $script = "\n" . '//<![CDATA[' . "\n" . $script . "\n" . '//]]>' . "\n";
-        }
-        unset($options['safe']);
+        $options += ['block' => null];
 
         $out = $this->formatTemplate('javascriptblock', [
             'attrs' => $this->templater()->formatAttributes($options, ['block']),
@@ -632,16 +524,14 @@ class HtmlHelper extends Helper
      *
      * ### Options
      *
-     * - `safe` (boolean) Whether or not the $script should be wrapped in `<![CDATA[ ]]>`.
-     *   See scriptBlock().
      * - `block` Set to true to append output to view block "script" or provide
      *   custom block name.
      *
      * @param array $options Options for the code block.
      * @return void
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-inline-javascript-blocks
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-inline-javascript-blocks
      */
-    public function scriptStart(array $options = [])
+    public function scriptStart(array $options = []): void
     {
         $this->_scriptBlockOptions = $options;
         ob_start();
@@ -653,9 +543,9 @@ class HtmlHelper extends Helper
      * the settings used when the scriptBlock was started
      *
      * @return string|null Depending on the settings of scriptStart() either a script tag or null
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-inline-javascript-blocks
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-inline-javascript-blocks
      */
-    public function scriptEnd()
+    public function scriptEnd(): ?string
     {
         $buffer = ob_get_clean();
         $options = $this->_scriptBlockOptions;
@@ -679,9 +569,9 @@ class HtmlHelper extends Helper
      * @param array $data Style data array, keys will be used as property names, values as property values.
      * @param bool $oneLine Whether or not the style block should be displayed on one line.
      * @return string CSS styling data
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-css-programatically
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-css-programatically
      */
-    public function style(array $data, $oneLine = true)
+    public function style(array $data, bool $oneLine = true): string
     {
         $out = [];
         foreach ($data as $key => $value) {
@@ -692,149 +582,6 @@ class HtmlHelper extends Helper
         }
 
         return implode("\n", $out);
-    }
-
-    /**
-     * Returns the breadcrumb trail as a sequence of &raquo;-separated links.
-     *
-     * If `$startText` is an array, the accepted keys are:
-     *
-     * - `text` Define the text/content for the link.
-     * - `url` Define the target of the created link.
-     *
-     * All other keys will be passed to HtmlHelper::link() as the `$options` parameter.
-     *
-     * @param string $separator Text to separate crumbs.
-     * @param string|array|bool $startText This will be the first crumb, if false it defaults to first crumb in array. Can
-     *   also be an array, see above for details.
-     * @return string|null Composed bread crumbs
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-breadcrumb-trails-with-htmlhelper
-     * @deprecated 3.3.6 Use the BreadcrumbsHelper instead
-     */
-    public function getCrumbs($separator = '&raquo;', $startText = false)
-    {
-        deprecationWarning(
-            'HtmlHelper::getCrumbs() is deprecated. ' .
-            'Use the BreadcrumbsHelper instead.'
-        );
-
-        $crumbs = $this->_prepareCrumbs($startText);
-        if (!empty($crumbs)) {
-            $out = [];
-            foreach ($crumbs as $crumb) {
-                if (!empty($crumb[1])) {
-                    $out[] = $this->link($crumb[0], $crumb[1], $crumb[2]);
-                } else {
-                    $out[] = $crumb[0];
-                }
-            }
-
-            return implode($separator, $out);
-        }
-
-        return null;
-    }
-
-    /**
-     * Returns breadcrumbs as a (x)html list
-     *
-     * This method uses HtmlHelper::tag() to generate list and its elements. Works
-     * similar to HtmlHelper::getCrumbs(), so it uses options which every
-     * crumb was added with.
-     *
-     * ### Options
-     *
-     * - `separator` Separator content to insert in between breadcrumbs, defaults to ''
-     * - `firstClass` Class for wrapper tag on the first breadcrumb, defaults to 'first'
-     * - `lastClass` Class for wrapper tag on current active page, defaults to 'last'
-     *
-     * @param array $options Array of HTML attributes to apply to the generated list elements.
-     * @param string|array|bool $startText This will be the first crumb, if false it defaults to first crumb in array. Can
-     *   also be an array, see `HtmlHelper::getCrumbs` for details.
-     * @return string|null Breadcrumbs HTML list.
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-breadcrumb-trails-with-htmlhelper
-     * @deprecated 3.3.6 Use the BreadcrumbsHelper instead
-     */
-    public function getCrumbList(array $options = [], $startText = false)
-    {
-        deprecationWarning(
-            'HtmlHelper::getCrumbList() is deprecated. ' .
-            'Use the BreadcrumbsHelper instead.'
-        );
-
-        $defaults = ['firstClass' => 'first', 'lastClass' => 'last', 'separator' => '', 'escape' => true];
-        $options += $defaults;
-        $firstClass = $options['firstClass'];
-        $lastClass = $options['lastClass'];
-        $separator = $options['separator'];
-        $escape = $options['escape'];
-        unset($options['firstClass'], $options['lastClass'], $options['separator'], $options['escape']);
-
-        $crumbs = $this->_prepareCrumbs($startText, $escape);
-        if (empty($crumbs)) {
-            return null;
-        }
-
-        $result = '';
-        $crumbCount = count($crumbs);
-        $ulOptions = $options;
-        foreach ($crumbs as $which => $crumb) {
-            $options = [];
-            if (empty($crumb[1])) {
-                $elementContent = $crumb[0];
-            } else {
-                $elementContent = $this->link($crumb[0], $crumb[1], $crumb[2]);
-            }
-            if (!$which && $firstClass !== false) {
-                $options['class'] = $firstClass;
-            } elseif ($which == $crumbCount - 1 && $lastClass !== false) {
-                $options['class'] = $lastClass;
-            }
-            if (!empty($separator) && ($crumbCount - $which >= 2)) {
-                $elementContent .= $separator;
-            }
-            $result .= $this->formatTemplate('li', [
-                'content' => $elementContent,
-                'attrs' => $this->templater()->formatAttributes($options),
-            ]);
-        }
-
-        return $this->formatTemplate('ul', [
-            'content' => $result,
-            'attrs' => $this->templater()->formatAttributes($ulOptions),
-        ]);
-    }
-
-    /**
-     * Prepends startText to crumbs array if set
-     *
-     * @param string|array|bool $startText Text to prepend
-     * @param bool $escape If the output should be escaped or not
-     * @return array Crumb list including startText (if provided)
-     * @deprecated 3.3.6 Use the BreadcrumbsHelper instead
-     */
-    protected function _prepareCrumbs($startText, $escape = true)
-    {
-        deprecationWarning(
-            'HtmlHelper::_prepareCrumbs() is deprecated. ' .
-            'Use the BreadcrumbsHelper instead.'
-        );
-
-        $crumbs = $this->_crumbs;
-        if ($startText) {
-            if (!is_array($startText)) {
-                $startText = [
-                    'url' => '/',
-                    'text' => $startText,
-                ];
-            }
-            $startText += ['url' => '/', 'text' => __d('cake', 'Home')];
-            list($url, $text) = [$startText['url'], $startText['text']];
-            unset($startText['url'], $startText['text']);
-            array_unshift($crumbs, [$text, $url, $startText + ['escape' => $escape]]);
-        }
-
-        return $crumbs;
     }
 
     /**
@@ -866,9 +613,9 @@ class HtmlHelper extends Helper
      * @param string|array $path Path to the image file, relative to the webroot/img/ directory.
      * @param array $options Array of HTML attributes. See above for special options.
      * @return string completed img tag
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#linking-to-images
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#linking-to-images
      */
-    public function image($path, array $options = [])
+    public function image($path, array $options = []): string
     {
         if (is_string($path)) {
             $path = $this->Url->image($path, $options);
@@ -912,9 +659,9 @@ class HtmlHelper extends Helper
      * @param array|null $trOptions HTML options for TR elements.
      * @param array|null $thOptions HTML options for TH elements.
      * @return string Completed table headers
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-table-headings
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-table-headings
      */
-    public function tableHeaders(array $names, array $trOptions = null, array $thOptions = null)
+    public function tableHeaders(array $names, ?array $trOptions = null, ?array $thOptions = null): string
     {
         $out = [];
         foreach ($names as $arg) {
@@ -948,11 +695,16 @@ class HtmlHelper extends Helper
      * @param bool $continueOddEven If false, will use a non-static $count variable,
      *    so that the odd/even count is reset to zero just for that call.
      * @return string Formatted HTML
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-table-cells
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-table-cells
      */
-    public function tableCells($data, $oddTrOptions = null, $evenTrOptions = null, $useCount = false, $continueOddEven = true)
-    {
-        if (empty($data[0]) || !is_array($data[0])) {
+    public function tableCells(
+        $data,
+        $oddTrOptions = null,
+        $evenTrOptions = null,
+        bool $useCount = false,
+        bool $continueOddEven = true
+    ): string {
+        if (is_string($data) || empty($data[0]) || !is_array($data[0])) {
             $data = [$data];
         }
 
@@ -993,7 +745,7 @@ class HtmlHelper extends Helper
      * @param bool $useCount Renders the count into the row. Default is false.
      * @return string[]
      */
-    protected function _renderCells($line, $useCount = false)
+    protected function _renderCells(array $line, bool $useCount = false): array
     {
         $i = 0;
         $cellsOut = [];
@@ -1027,7 +779,7 @@ class HtmlHelper extends Helper
      * @param array $options HTML attributes.
      * @return string
      */
-    public function tableRow($content, array $options = [])
+    public function tableRow(string $content, array $options = []): string
     {
         return $this->formatTemplate('tablerow', [
             'attrs' => $this->templater()->formatAttributes($options),
@@ -1042,7 +794,7 @@ class HtmlHelper extends Helper
      * @param array $options HTML attributes.
      * @return string
      */
-    public function tableCell($content, array $options = [])
+    public function tableCell(string $content, array $options = []): string
     {
         return $this->formatTemplate('tablecell', [
             'attrs' => $this->templater()->formatAttributes($options),
@@ -1063,11 +815,8 @@ class HtmlHelper extends Helper
      * @param array $options Additional HTML attributes of the DIV tag, see above.
      * @return string The formatted tag element
      */
-    public function tag($name, $text = null, array $options = [])
+    public function tag(string $name, ?string $text = null, array $options = []): string
     {
-        if (empty($name)) {
-            return $text;
-        }
         if (isset($options['escape']) && $options['escape']) {
             $text = h($text);
             unset($options['escape']);
@@ -1098,7 +847,7 @@ class HtmlHelper extends Helper
      * @param array $options Additional HTML attributes of the DIV tag
      * @return string The formatted DIV element
      */
-    public function div($class = null, $text = null, array $options = [])
+    public function div(?string $class = null, ?string $text = null, array $options = []): string
     {
         if (!empty($class)) {
             $options['class'] = $class;
@@ -1114,12 +863,12 @@ class HtmlHelper extends Helper
      *
      * - `escape` Whether or not the contents should be html_entity escaped.
      *
-     * @param string $class CSS class name of the p element.
-     * @param string $text String content that will appear inside the p element.
+     * @param string|null $class CSS class name of the p element.
+     * @param string|null $text String content that will appear inside the p element.
      * @param array $options Additional HTML attributes of the P tag
      * @return string The formatted P element
      */
-    public function para($class, $text, array $options = [])
+    public function para(?string $class, ?string $text, array $options = []): string
     {
         if (!empty($options['escape'])) {
             $text = h($text);
@@ -1198,7 +947,7 @@ class HtmlHelper extends Helper
      * @param array $options Array of HTML attributes, and special options above.
      * @return string Generated media element
      */
-    public function media($path, array $options = [])
+    public function media($path, array $options = []): string
     {
         $options += [
             'tag' => null,
@@ -1222,7 +971,7 @@ class HtmlHelper extends Helper
                 }
                 if (!isset($source['type'])) {
                     $ext = pathinfo($source['src'], PATHINFO_EXTENSION);
-                    $source['type'] = $this->response->getMimeType($ext);
+                    $source['type'] = $this->_View->getResponse()->getMimeType($ext);
                 }
                 $source['src'] = $this->Url->assetUrl($source['src'], $options);
                 $sourceTags .= $this->formatTemplate('tagselfclosing', [
@@ -1244,7 +993,8 @@ class HtmlHelper extends Helper
             if (is_array($path)) {
                 $mimeType = $path[0]['type'];
             } else {
-                $mimeType = $this->response->getMimeType(pathinfo($path, PATHINFO_EXTENSION));
+                /** @var string $mimeType */
+                $mimeType = $this->_View->getResponse()->getMimeType(pathinfo($path, PATHINFO_EXTENSION));
             }
             if (preg_match('#^video/#', $mimeType)) {
                 $tag = 'video';
@@ -1254,7 +1004,10 @@ class HtmlHelper extends Helper
         }
 
         if (isset($options['poster'])) {
-            $options['poster'] = $this->Url->assetUrl($options['poster'], ['pathPrefix' => Configure::read('App.imageBaseUrl')] + $options);
+            $options['poster'] = $this->Url->assetUrl(
+                $options['poster'],
+                ['pathPrefix' => Configure::read('App.imageBaseUrl')] + $options
+            );
         }
         $text = $options['text'];
 
@@ -1284,9 +1037,9 @@ class HtmlHelper extends Helper
      * @param array $options Options and additional HTML attributes of the list (ol/ul) tag.
      * @param array $itemOptions Options and additional HTML attributes of the list item (LI) tag.
      * @return string The nested list
-     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-nested-lists
+     * @link https://book.cakephp.org/4/en/views/helpers/html.html#creating-nested-lists
      */
-    public function nestedList(array $list, array $options = [], array $itemOptions = [])
+    public function nestedList(array $list, array $options = [], array $itemOptions = []): string
     {
         $options += ['tag' => 'ul'];
         $items = $this->_nestedListItem($list, $options, $itemOptions);
@@ -1306,7 +1059,7 @@ class HtmlHelper extends Helper
      * @return string The nested list element
      * @see \Cake\View\Helper\HtmlHelper::nestedList()
      */
-    protected function _nestedListItem($items, $options, $itemOptions)
+    protected function _nestedListItem(array $items, array $options, array $itemOptions): string
     {
         $out = '';
 
@@ -1335,7 +1088,7 @@ class HtmlHelper extends Helper
      *
      * @return array
      */
-    public function implementedEvents()
+    public function implementedEvents(): array
     {
         return [];
     }

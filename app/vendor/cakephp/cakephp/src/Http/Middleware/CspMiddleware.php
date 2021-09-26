@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
@@ -10,7 +11,7 @@
  *
  * @copyright     Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  * @link          http://cakephp.org CakePHP(tm) Project
- * @since         3.9.0
+ * @since         4.0.0
  * @license       http://www.opensource.org/licenses/mit-license.php MIT License
  */
 
@@ -19,13 +20,14 @@ namespace Cake\Http\Middleware;
 use ParagonIE\CSPBuilder\CSPBuilder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 
 /**
  * Content Security Policy Middleware
  */
-class CspMiddleware
+class CspMiddleware implements MiddlewareInterface
 {
     /**
      * CSP Builder
@@ -54,19 +56,18 @@ class CspMiddleware
     }
 
     /**
-     * Apply the middleware.
+     * Serve assets if the path matches one.
      *
-     * This will inject the CSP header into the response.
-     *
-     * @param ServerRequestInterface $requestInterface The Request.
-     * @param ResponseInterface $responseInterface The Response.
-     * @param callable $next Callback to invoke the next middleware.
-     * @return \Psr\Http\Message\MessageInterface
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request.
+     * @param \Psr\Http\Server\RequestHandlerInterface $handler The request handler.
+     * @return \Psr\Http\Message\ResponseInterface A response.
      */
-    public function __invoke(ServerRequestInterface $requestInterface, ResponseInterface $responseInterface, callable $next)
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $response = $this->csp->injectCSPHeader($responseInterface);
+        $response = $handler->handle($request);
 
-        return $next($requestInterface, $response, $next);
+        // phpcs:ignore SlevomatCodingStandard.Commenting.InlineDocCommentDeclaration.InvalidFormat
+        /** @var \Psr\Http\Message\ResponseInterface */
+        return $this->csp->injectCSPHeader($response);
     }
 }

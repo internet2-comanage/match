@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -21,7 +23,7 @@ use RuntimeException;
  *
  * Provides the encrypt/decrypt logic for the CookieComponent.
  *
- * @link https://book.cakephp.org/3/en/controllers/components/cookie.html
+ * @link https://book.cakephp.org/4/en/controllers/components/cookie.html
  */
 trait CookieCryptTrait
 {
@@ -30,14 +32,14 @@ trait CookieCryptTrait
      *
      * @var string[]
      */
-    protected $_validCiphers = ['aes', 'rijndael'];
+    protected $_validCiphers = ['aes'];
 
     /**
      * Returns the encryption key to be used.
      *
      * @return string
      */
-    abstract protected function _getCookieEncryptionKey();
+    abstract protected function _getCookieEncryptionKey(): string;
 
     /**
      * Encrypts $value using public $type method in Security class
@@ -48,7 +50,7 @@ trait CookieCryptTrait
      * @param string|null $key Used as the security salt if specified.
      * @return string Encoded values
      */
-    protected function _encrypt($value, $encrypt, $key = null)
+    protected function _encrypt($value, $encrypt, ?string $key = null): string
     {
         if (is_array($value)) {
             $value = $this->_implode($value);
@@ -58,12 +60,9 @@ trait CookieCryptTrait
         }
         $this->_checkCipher($encrypt);
         $prefix = 'Q2FrZQ==.';
-        $cipher = null;
+        $cipher = '';
         if ($key === null) {
             $key = $this->_getCookieEncryptionKey();
-        }
-        if ($encrypt === 'rijndael') {
-            $cipher = Security::rijndael($value, $key, 'encrypt');
         }
         if ($encrypt === 'aes') {
             $cipher = Security::encrypt($value, $key);
@@ -79,9 +78,9 @@ trait CookieCryptTrait
      * @return void
      * @throws \RuntimeException When an invalid cipher is provided.
      */
-    protected function _checkCipher($encrypt)
+    protected function _checkCipher(string $encrypt): void
     {
-        if (!in_array($encrypt, $this->_validCiphers)) {
+        if (!in_array($encrypt, $this->_validCiphers, true)) {
             $msg = sprintf(
                 'Invalid encryption cipher. Must be one of %s or false.',
                 implode(', ', $this->_validCiphers)
@@ -98,7 +97,7 @@ trait CookieCryptTrait
      * @param string|null $key Used as the security salt if specified.
      * @return string|array Decrypted values
      */
-    protected function _decrypt($values, $mode, $key = null)
+    protected function _decrypt($values, $mode, ?string $key = null)
     {
         if (is_string($values)) {
             return $this->_decode($values, $mode, $key);
@@ -120,7 +119,7 @@ trait CookieCryptTrait
      * @param string|null $key Used as the security salt if specified.
      * @return string|array Decoded values.
      */
-    protected function _decode($value, $encrypt, $key)
+    protected function _decode(string $value, $encrypt, ?string $key)
     {
         if (!$encrypt) {
             return $this->_explode($value);
@@ -142,14 +141,11 @@ trait CookieCryptTrait
         if ($key === null) {
             $key = $this->_getCookieEncryptionKey();
         }
-        if ($encrypt === 'rijndael') {
-            $value = Security::rijndael($value, $key, 'decrypt');
-        }
         if ($encrypt === 'aes') {
             $value = Security::decrypt($value, $key);
         }
 
-        if ($value === false) {
+        if ($value === null) {
             return '';
         }
 
@@ -162,7 +158,7 @@ trait CookieCryptTrait
      * @param array $array Map of key and values
      * @return string A json encoded string.
      */
-    protected function _implode(array $array)
+    protected function _implode(array $array): string
     {
         return json_encode($array);
     }
@@ -174,13 +170,13 @@ trait CookieCryptTrait
      * @param string $string A string containing JSON encoded data, or a bare string.
      * @return string|array Map of key and values
      */
-    protected function _explode($string)
+    protected function _explode(string $string)
     {
         $first = substr($string, 0, 1);
         if ($first === '{' || $first === '[') {
             $ret = json_decode($string, true);
 
-            return ($ret !== null) ? $ret : $string;
+            return $ret ?? $string;
         }
         $array = [];
         foreach (explode(',', $string) as $pair) {

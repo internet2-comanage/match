@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -9,11 +11,11 @@
  * @copyright     Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
  * @link          http://cakephp.org CakePHP(tm) Project
  * @license       http://www.opensource.org/licenses/mit-license.php MIT License
- *
  */
 namespace DebugKit\Panel;
 
 use Cake\Cache\Cache;
+use Cake\Log\Engine\ArrayLog;
 use DebugKit\Cache\Engine\DebugEngine;
 use DebugKit\DebugPanel;
 
@@ -22,13 +24,23 @@ use DebugKit\DebugPanel;
  */
 class CachePanel extends DebugPanel
 {
+    /**
+     * @var \Cake\Log\Engine\ArrayLog
+     */
+    protected $logger;
 
     /**
-     * The cache spy instances used.
-     *
-     * @var DebugEngine[]
+     * @var \DebugKit\Cache\Engine\DebugEngine[]
      */
-    protected $_instances = [];
+    protected $instances = [];
+
+    /**
+     * Constructor
+     */
+    public function __construct()
+    {
+        $this->logger = new ArrayLog();
+    }
 
     /**
      * Initialize - install cache spies.
@@ -43,11 +55,11 @@ class CachePanel extends DebugPanel
                 $instance = $config['className'];
             } elseif (isset($config['className'])) {
                 Cache::drop($name);
-                $instance = new DebugEngine($config);
+                $instance = new DebugEngine($config, $name, $this->logger);
                 Cache::setConfig($name, $instance);
             }
             if (isset($instance)) {
-                $this->_instances[$name] = $instance;
+                $this->instances[$name] = $instance;
             }
         }
     }
@@ -60,12 +72,15 @@ class CachePanel extends DebugPanel
     public function data()
     {
         $metrics = [];
-        foreach ($this->_instances as $name => $instance) {
+        foreach ($this->instances as $name => $instance) {
             $metrics[$name] = $instance->metrics();
         }
+        $logs = $this->logger->read();
+        $this->logger->clear();
 
         return [
             'metrics' => $metrics,
+            'logs' => $logs,
         ];
     }
 }

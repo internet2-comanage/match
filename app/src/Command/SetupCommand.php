@@ -48,7 +48,7 @@ class SetupCommand extends Command {
    * @return ConsoleOptionParser         Console Option Parser
    */
   
-  public function buildOptionParser(ConsoleOptionParser $parser) {
+  public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser {
     $parser->addOption('admin-username', [
                         'help' => __('match.cmd.opt.admin-username')
                       ])->addOption('force', [
@@ -106,7 +106,7 @@ class SetupCommand extends Command {
     $io->out(__('match.cmd.se.admin'));
     
     $permissionsTable = TableRegistry::get('Permissions');
-    $permission = $permissionsTable->newEntity();
+    $permission = $permissionsTable->newEmptyEntity();
     
     $permission->username = $user;
     $permission->matchgrid_id = null;

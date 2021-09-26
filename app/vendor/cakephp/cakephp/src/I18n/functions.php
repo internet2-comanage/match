@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -22,9 +24,9 @@ if (!function_exists('__')) {
      * @param string $singular Text to translate.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string The translated text.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__
      */
-    function __($singular, ...$args)
+    function __(string $singular, ...$args): string
     {
         if (!$singular) {
             return '';
@@ -48,9 +50,9 @@ if (!function_exists('__n')) {
      * @param int $count Count.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Plural form of translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__n
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__n
      */
-    function __n($singular, $plural, $count, ...$args)
+    function __n(string $singular, string $plural, int $count, ...$args): string
     {
         if (!$singular) {
             return '';
@@ -75,9 +77,9 @@ if (!function_exists('__d')) {
      * @param string $msg String to translate.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__d
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__d
      */
-    function __d($domain, $msg, ...$args)
+    function __d(string $domain, string $msg, ...$args): string
     {
         if (!$msg) {
             return '';
@@ -103,9 +105,9 @@ if (!function_exists('__dn')) {
      * @param int $count Count.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Plural form of translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__dn
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__dn
      */
-    function __dn($domain, $singular, $plural, $count, ...$args)
+    function __dn(string $domain, string $singular, string $plural, int $count, ...$args): string
     {
         if (!$singular) {
             return '';
@@ -132,9 +134,9 @@ if (!function_exists('__x')) {
      * @param string $singular Text to translate.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__x
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__x
      */
-    function __x($context, $singular, ...$args)
+    function __x(string $context, string $singular, ...$args): string
     {
         if (!$singular) {
             return '';
@@ -161,9 +163,9 @@ if (!function_exists('__xn')) {
      * @param int $count Count.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Plural form of translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__xn
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__xn
      */
-    function __xn($context, $singular, $plural, $count, ...$args)
+    function __xn(string $context, string $singular, string $plural, int $count, ...$args): string
     {
         if (!$singular) {
             return '';
@@ -191,9 +193,9 @@ if (!function_exists('__dx')) {
      * @param string $msg String to translate.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__dx
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__dx
      */
-    function __dx($domain, $context, $msg, ...$args)
+    function __dx(string $domain, string $context, string $msg, ...$args): string
     {
         if (!$msg) {
             return '';
@@ -224,9 +226,9 @@ if (!function_exists('__dxn')) {
      * @param int $count Count.
      * @param mixed ...$args Array with arguments or multiple arguments in function.
      * @return string Plural form of translated string.
-     * @link https://book.cakephp.org/3/en/core-libraries/global-constants-and-functions.html#__dxn
+     * @link https://book.cakephp.org/4/en/core-libraries/global-constants-and-functions.html#__dxn
      */
-    function __dxn($domain, $context, $singular, $plural, $count, ...$args)
+    function __dxn(string $domain, string $context, string $singular, string $plural, int $count, ...$args): string
     {
         if (!$singular) {
             return '';

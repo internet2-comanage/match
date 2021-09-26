@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -28,7 +30,7 @@ use RuntimeException;
  * as methods for loading additional configuration files or storing runtime configuration
  * for future use.
  *
- * @link https://book.cakephp.org/3/en/development/configuration.html
+ * @link https://book.cakephp.org/4/en/development/configuration.html
  */
 class Configure
 {
@@ -77,10 +79,10 @@ class Configure
      * @param string|array $config The key to write, can be a dot notation value.
      * Alternatively can be an array containing key(s) and value(s).
      * @param mixed $value Value to set for var
-     * @return bool True if write was successful
-     * @link https://book.cakephp.org/3/en/development/configuration.html#writing-configuration-data
+     * @return void
+     * @link https://book.cakephp.org/4/en/development/configuration.html#writing-configuration-data
      */
-    public static function write($config, $value = null)
+    public static function write($config, $value = null): void
     {
         if (!is_array($config)) {
             $config = [$config => $value];
@@ -98,8 +100,6 @@ class Configure
                 ini_set('display_errors', $config['debug'] ? '1' : '0');
             }
         }
-
-        return true;
     }
 
     /**
@@ -115,9 +115,9 @@ class Configure
      * @param string|null $var Variable to obtain. Use '.' to access array elements.
      * @param mixed $default The return value when the configure does not exist
      * @return mixed Value stored in configure, or null.
-     * @link https://book.cakephp.org/3/en/development/configuration.html#reading-configuration-data
+     * @link https://book.cakephp.org/4/en/development/configuration.html#reading-configuration-data
      */
-    public static function read($var = null, $default = null)
+    public static function read(?string $var = null, $default = null)
     {
         if ($var === null) {
             return static::$_values;
@@ -132,7 +132,7 @@ class Configure
      * @param string $var Variable name to check for
      * @return bool True if variable is there
      */
-    public static function check($var)
+    public static function check(string $var): bool
     {
         if (empty($var)) {
             return false;
@@ -158,9 +158,9 @@ class Configure
      * @param string $var Variable to obtain. Use '.' to access array elements.
      * @return mixed Value stored in configure.
      * @throws \RuntimeException if the requested configuration is not set.
-     * @link https://book.cakephp.org/3/en/development/configuration.html#reading-configuration-data
+     * @link https://book.cakephp.org/4/en/development/configuration.html#reading-configuration-data
      */
-    public static function readOrFail($var)
+    public static function readOrFail(string $var)
     {
         if (static::check($var) === false) {
             throw new RuntimeException(sprintf('Expected configuration key "%s" not found.', $var));
@@ -180,9 +180,9 @@ class Configure
      *
      * @param string $var the var to be deleted
      * @return void
-     * @link https://book.cakephp.org/3/en/development/configuration.html#deleting-configuration-data
+     * @link https://book.cakephp.org/4/en/development/configuration.html#deleting-configuration-data
      */
-    public static function delete($var)
+    public static function delete(string $var): void
     {
         static::$_values = Hash::remove(static::$_values, $var);
     }
@@ -200,7 +200,7 @@ class Configure
      * @throws \RuntimeException if the requested configuration is not set.
      * @since 3.6.0
      */
-    public static function consumeOrFail($var)
+    public static function consumeOrFail(string $var)
     {
         if (static::check($var) === false) {
             throw new RuntimeException(sprintf('Expected configuration key "%s" not found.', $var));
@@ -218,7 +218,7 @@ class Configure
      * @param string $var The key to read and remove.
      * @return array|string|null
      */
-    public static function consume($var)
+    public static function consume(string $var)
     {
         if (strpos($var, '.') === false) {
             if (!isset(static::$_values[$var])) {
@@ -251,32 +251,9 @@ class Configure
      * @param \Cake\Core\Configure\ConfigEngineInterface $engine The engine to append.
      * @return void
      */
-    public static function config($name, ConfigEngineInterface $engine)
+    public static function config(string $name, ConfigEngineInterface $engine): void
     {
         static::$_engines[$name] = $engine;
-    }
-
-    /**
-     * Gets the names of the configured Engine objects.
-     *
-     * Checking if a specific engine has been configured with this method is deprecated.
-     * Use Configure::isConfigured() instead.
-     *
-     * @param string|null $name Engine name.
-     * @return string[]|bool Array of the configured Engine objects, bool for specific name.
-     */
-    public static function configured($name = null)
-    {
-        if ($name !== null) {
-            deprecationWarning(
-                'Checking for a named engine with configured() is deprecated. ' .
-                'Use Configure::isConfigured() instead.'
-            );
-
-            return isset(static::$_engines[$name]);
-        }
-
-        return array_keys(static::$_engines);
     }
 
     /**
@@ -285,9 +262,23 @@ class Configure
      * @param string $name Engine name.
      * @return bool
      */
-    public static function isConfigured($name)
+    public static function isConfigured(string $name): bool
     {
         return isset(static::$_engines[$name]);
+    }
+
+    /**
+     * Gets the names of the configured Engine objects.
+     *
+     * @return string[]
+     */
+    public static function configured(): array
+    {
+        $engines = array_keys(static::$_engines);
+
+        return array_map(function ($key) {
+            return (string)$key;
+        }, $engines);
     }
 
     /**
@@ -297,7 +288,7 @@ class Configure
      * @param string $name Name of the engine to drop.
      * @return bool Success
      */
-    public static function drop($name)
+    public static function drop(string $name): bool
     {
         if (!isset(static::$_engines[$name])) {
             return false;
@@ -331,9 +322,9 @@ class Configure
      * @param string $config Name of the configured engine to use to read the resource identified by $key.
      * @param bool $merge if config files should be merged instead of simply overridden
      * @return bool False if file not found, true if load successful.
-     * @link https://book.cakephp.org/3/en/development/configuration.html#reading-and-writing-configuration-files
+     * @link https://book.cakephp.org/4/en/development/configuration.html#reading-and-writing-configuration-files
      */
-    public static function load($key, $config = 'default', $merge = true)
+    public static function load(string $key, string $config = 'default', bool $merge = true): bool
     {
         $engine = static::_getEngine($config);
         if (!$engine) {
@@ -345,7 +336,9 @@ class Configure
             $values = Hash::merge(static::$_values, $values);
         }
 
-        return static::write($values);
+        static::write($values);
+
+        return true;
     }
 
     /**
@@ -377,18 +370,18 @@ class Configure
      * @return bool Success
      * @throws \Cake\Core\Exception\Exception if the adapter does not implement a `dump` method.
      */
-    public static function dump($key, $config = 'default', $keys = [])
+    public static function dump(string $key, string $config = 'default', array $keys = []): bool
     {
         $engine = static::_getEngine($config);
         if (!$engine) {
             throw new Exception(sprintf('There is no "%s" config engine.', $config));
         }
         $values = static::$_values;
-        if (!empty($keys) && is_array($keys)) {
+        if (!empty($keys)) {
             $values = array_intersect_key($values, array_flip($keys));
         }
 
-        return (bool)$engine->dump($key, $values);
+        return $engine->dump($key, $values);
     }
 
     /**
@@ -396,13 +389,13 @@ class Configure
      * Will create new PhpConfig for default if not configured yet.
      *
      * @param string $config The name of the configured adapter
-     * @return \Cake\Core\Configure\ConfigEngineInterface|false Engine instance or false
+     * @return \Cake\Core\Configure\ConfigEngineInterface|null Engine instance or null
      */
-    protected static function _getEngine($config)
+    protected static function _getEngine(string $config): ?ConfigEngineInterface
     {
         if (!isset(static::$_engines[$config])) {
             if ($config !== 'default') {
-                return false;
+                return null;
             }
             static::config($config, new PhpConfig());
         }
@@ -420,14 +413,22 @@ class Configure
      *
      * @return string Current version of CakePHP
      */
-    public static function version()
+    public static function version(): string
     {
-        if (!isset(static::$_values['Cake']['version'])) {
-            $config = require CORE_PATH . 'config/config.php';
-            static::write($config);
+        $version = static::read('Cake.version');
+        if ($version !== null) {
+            return $version;
         }
 
-        return static::$_values['Cake']['version'];
+        $path = dirname(dirname(__DIR__)) . DIRECTORY_SEPARATOR . 'config/config.php';
+        if (file_exists($path)) {
+            $config = require $path;
+            static::write($config);
+
+            return static::read('Cake.version');
+        }
+
+        return 'unknown';
     }
 
     /**
@@ -441,7 +442,7 @@ class Configure
      * @return bool Success
      * @throws \RuntimeException
      */
-    public static function store($name, $cacheConfig = 'default', $data = null)
+    public static function store(string $name, string $cacheConfig = 'default', ?array $data = null): bool
     {
         if ($data === null) {
             $data = static::$_values;
@@ -462,14 +463,16 @@ class Configure
      * @return bool Success.
      * @throws \RuntimeException
      */
-    public static function restore($name, $cacheConfig = 'default')
+    public static function restore(string $name, string $cacheConfig = 'default'): bool
     {
         if (!class_exists(Cache::class)) {
             throw new RuntimeException('You must install cakephp/cache to use Configure::restore()');
         }
         $values = Cache::read($name, $cacheConfig);
         if ($values) {
-            return static::write($values);
+            static::write($values);
+
+            return true;
         }
 
         return false;
@@ -478,12 +481,10 @@ class Configure
     /**
      * Clear all values stored in Configure.
      *
-     * @return bool success.
+     * @return void
      */
-    public static function clear()
+    public static function clear(): void
     {
         static::$_values = [];
-
-        return true;
     }
 }

@@ -45,7 +45,7 @@ class MatchgridRecordsTable extends Table {
    * @param  array  $config Configuration options passed to constructor
    */
   
-  public function initialize(array $config) {
+  public function initialize(array $config): void {
     $this->setPrimaryLink('matchgrid_id');
     $this->setRequiresMatchgrid(true);
     // We allow unkeyed primary link here because a record ID is not by itself
@@ -75,7 +75,7 @@ class MatchgridRecordsTable extends Table {
     $this->setSearchFilter('sor', true, null, false);
     $this->setSearchFilter('sorid', true, null, false);
     $this->setSearchFilter('referenceid', true, null, false);
-    
+
     foreach($mgconfig->attributes as $attr) {
       // XXX for now we permit substring on all fields since we don't have a better way to distinguish
       $this->setSearchFilter($attr->name, $attr->case_sensitive, null, true);
@@ -86,10 +86,10 @@ class MatchgridRecordsTable extends Table {
    * Set validation rules.
    * 
    * @param  Validator $validator Validator
-   * @return $validator           Validator
+   * @return \Cake\Validation\Validator Validator
    *
   
-  public function validationDefault(Validator $validator) {
+  public function validationDefault(Validator $validator): Validator {
     // We don't do validation here since MatchService should handle that
   }*/
 }

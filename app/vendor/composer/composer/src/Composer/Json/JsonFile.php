@@ -15,7 +15,7 @@ namespace Composer\Json;
 use JsonSchema\Validator;
 use Seld\JsonLint\JsonParser;
 use Seld\JsonLint\ParsingException;
-use Composer\Util\HttpDownloader;
+use Composer\Util\RemoteFilesystem;
 use Composer\IO\IOInterface;
 use Composer\Downloader\TransportException;
 
@@ -36,29 +36,26 @@ class JsonFile
 
     const COMPOSER_SCHEMA_PATH = '/../../../res/composer-schema.json';
 
-    /** @var string */
     private $path;
-    /** @var ?HttpDownloader */
-    private $httpDownloader;
-    /** @var ?IOInterface */
+    private $rfs;
     private $io;
 
     /**
      * Initializes json file reader/parser.
      *
-     * @param  string                    $path           path to a lockfile
-     * @param  ?HttpDownloader           $httpDownloader required for loading http/https json files
-     * @param  ?IOInterface              $io
+     * @param  string                    $path path to a lockfile
+     * @param  RemoteFilesystem          $rfs  required for loading http/https json files
+     * @param  IOInterface               $io
      * @throws \InvalidArgumentException
      */
-    public function __construct($path, HttpDownloader $httpDownloader = null, IOInterface $io = null)
+    public function __construct($path, RemoteFilesystem $rfs = null, IOInterface $io = null)
     {
         $this->path = $path;
 
-        if (null === $httpDownloader && preg_match('{^https?://}i', $path)) {
-            throw new \InvalidArgumentException('http urls require a HttpDownloader instance to be passed');
+        if (null === $rfs && preg_match('{^https?://}i', $path)) {
+            throw new \InvalidArgumentException('http urls require a RemoteFilesystem instance to be passed');
         }
-        $this->httpDownloader = $httpDownloader;
+        $this->rfs = $rfs;
         $this->io = $io;
     }
 
@@ -83,23 +80,17 @@ class JsonFile
     /**
      * Reads json file.
      *
-     * @throws ParsingException
      * @throws \RuntimeException
      * @return mixed
      */
     public function read()
     {
         try {
-            if ($this->httpDownloader) {
-                $json = $this->httpDownloader->get($this->path)->getBody();
+            if ($this->rfs) {
+                $json = $this->rfs->getContents($this->path, $this->path, false);
             } else {
                 if ($this->io && $this->io->isDebug()) {
-                    $realpathInfo = '';
-                    $realpath = realpath($this->path);
-                    if (false !== $realpath && $realpath !== $this->path) {
-                        $realpathInfo = ' (' . $realpath . ')';
-                    }
-                    $this->io->writeError('Reading ' . $this->path . $realpathInfo);
+                    $this->io->writeError('Reading ' . $this->path);
                 }
                 $json = file_get_contents($this->path);
             }
@@ -121,17 +112,11 @@ class JsonFile
      */
     public function write(array $hash, $options = 448)
     {
-        if ($this->path === 'php://memory') {
-            file_put_contents($this->path, static::encode($hash, $options));
-
-            return;
-        }
-
         $dir = dirname($this->path);
         if (!is_dir($dir)) {
             if (file_exists($dir)) {
                 throw new \UnexpectedValueException(
-                    realpath($dir).' exists and is not a directory.'
+                    $dir.' exists and is not a directory.'
                 );
             }
             if (!@mkdir($dir, 0777, true)) {
@@ -173,10 +158,9 @@ class JsonFile
     /**
      * Validates the schema of the current json file according to composer-schema.json rules
      *
-     * @param  int                     $schema     a JsonFile::*_SCHEMA constant
+     * @param  int                     $schema a JsonFile::*_SCHEMA constant
      * @param  string|null             $schemaFile a path to the schema file
      * @throws JsonValidationException
-     * @throws ParsingException
      * @return bool                    true on success
      */
     public function validateSchema($schema = self::STRICT_SCHEMA, $schemaFile = null)
@@ -188,9 +172,7 @@ class JsonFile
             self::validateSyntax($content, $this->path);
         }
 
-        $isComposerSchemaFile = false;
         if (null === $schemaFile) {
-            $isComposerSchemaFile = true;
             $schemaFile = __DIR__ . self::COMPOSER_SCHEMA_PATH;
         }
 
@@ -204,13 +186,12 @@ class JsonFile
         if ($schema === self::LAX_SCHEMA) {
             $schemaData->additionalProperties = true;
             $schemaData->required = array();
-        } elseif ($schema === self::STRICT_SCHEMA && $isComposerSchemaFile) {
-            $schemaData->additionalProperties = false;
-            $schemaData->required = array('name', 'description');
         }
 
         $validator = new Validator();
         $validator->check($data, $schemaData);
+
+        // TODO add more validation like check version constraints and such, perhaps build that into the arrayloader?
 
         if (!$validator->isValid()) {
             $errors = array();
@@ -294,16 +275,15 @@ class JsonFile
     /**
      * Parses json string and returns hash.
      *
-     * @param ?string $json json string
+     * @param string $json json string
      * @param string $file the json file
      *
-     * @throws ParsingException
      * @return mixed
      */
     public static function parseJson($json, $file = null)
     {
         if (null === $json) {
-            return null;
+            return;
         }
         $data = json_decode($json, true);
         if (null === $data && JSON_ERROR_NONE !== json_last_error()) {

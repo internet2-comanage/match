@@ -1,10 +1,6 @@
 ``batch``
 =========
 
-.. versionadded:: 1.12.3
-
-    The ``batch`` filter was added in Twig 1.12.3.
-
 The ``batch`` filter "batches" items by returning a list of lists with the
 given number of items. A second parameter can be provided and used to fill in
 missing items:
@@ -14,13 +10,13 @@ missing items:
     {% set items = ['a', 'b', 'c', 'd'] %}
 
     <table>
-    {% for row in items|batch(3, 'No item') %}
-        <tr>
-            {% for column in row %}
-                <td>{{ column }}</td>
-            {% endfor %}
-        </tr>
-    {% endfor %}
+        {% for row in items|batch(3, 'No item') %}
+            <tr>
+                {% for column in row %}
+                    <td>{{ column }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
     </table>
 
 The above example will be rendered as:

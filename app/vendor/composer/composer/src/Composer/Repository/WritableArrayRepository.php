@@ -13,7 +13,6 @@
 namespace Composer\Repository;
 
 use Composer\Package\AliasPackage;
-use Composer\Installer\InstallationManager;
 
 /**
  * Writable array repository.
@@ -23,30 +22,9 @@ use Composer\Installer\InstallationManager;
 class WritableArrayRepository extends ArrayRepository implements WritableRepositoryInterface
 {
     /**
-     * @var string[]
-     */
-    protected $devPackageNames = array();
-
-    /**
      * {@inheritDoc}
      */
-    public function setDevPackageNames(array $devPackageNames)
-    {
-        $this->devPackageNames = $devPackageNames;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function getDevPackageNames()
-    {
-        return $this->devPackageNames;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function write($devMode, InstallationManager $installationManager)
+    public function write()
     {
     }
 

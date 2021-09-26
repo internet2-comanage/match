@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright 2005-2011, Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -13,6 +15,9 @@
  */
 namespace Cake\Core;
 
+use Cake\Console\CommandCollection;
+use Cake\Http\MiddlewareQueue;
+use Cake\Routing\RouteBuilder;
 use InvalidArgumentException;
 use ReflectionClass;
 
@@ -74,6 +79,13 @@ class BasePlugin implements PluginInterface
     protected $configPath;
 
     /**
+     * The templates path for this plugin.
+     *
+     * @var string
+     */
+    protected $templatePath;
+
+    /**
      * The name of this plugin
      *
      * @var string
@@ -92,7 +104,7 @@ class BasePlugin implements PluginInterface
                 $this->{"{$key}Enabled"} = (bool)$options[$key];
             }
         }
-        foreach (['name', 'path', 'classPath', 'configPath'] as $path) {
+        foreach (['name', 'path', 'classPath', 'configPath', 'templatePath'] as $path) {
             if (isset($options[$path])) {
                 $this->{$path} = $options[$path];
             }
@@ -102,21 +114,23 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * Initialization hook called from constructor.
+     *
+     * @return void
      */
-    public function initialize()
+    public function initialize(): void
     {
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function getName()
+    public function getName(): string
     {
         if ($this->name) {
             return $this->name;
         }
-        $parts = explode('\\', get_class($this));
+        $parts = explode('\\', static::class);
         array_pop($parts);
         $this->name = implode('/', $parts);
 
@@ -124,9 +138,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function getPath()
+    public function getPath(): string
     {
         if ($this->path) {
             return $this->path;
@@ -144,9 +158,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function getConfigPath()
+    public function getConfigPath(): string
     {
         if ($this->configPath) {
             return $this->configPath;
@@ -157,9 +171,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritDoc
      */
-    public function getClassPath()
+    public function getClassPath(): string
     {
         if ($this->classPath) {
             return $this->classPath;
@@ -170,9 +184,22 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function enable($hook)
+    public function getTemplatePath(): string
+    {
+        if ($this->templatePath) {
+            return $this->templatePath;
+        }
+        $path = $this->getPath();
+
+        return $this->templatePath = $path . 'templates' . DIRECTORY_SEPARATOR;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function enable(string $hook)
     {
         $this->checkHook($hook);
         $this->{"{$hook}Enabled}"} = true;
@@ -181,9 +208,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function disable($hook)
+    public function disable(string $hook)
     {
         $this->checkHook($hook);
         $this->{"{$hook}Enabled"} = false;
@@ -192,9 +219,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function isEnabled($hook)
+    public function isEnabled(string $hook): bool
     {
         $this->checkHook($hook);
 
@@ -208,9 +235,9 @@ class BasePlugin implements PluginInterface
      * @throws \InvalidArgumentException on invalid hooks
      * @return void
      */
-    protected function checkHook($hook)
+    protected function checkHook(string $hook): void
     {
-        if (!in_array($hook, static::VALID_HOOKS)) {
+        if (!in_array($hook, static::VALID_HOOKS, true)) {
             throw new InvalidArgumentException(
                 "`$hook` is not a valid hook name. Must be one of " . implode(', ', static::VALID_HOOKS)
             );
@@ -218,9 +245,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function routes($routes)
+    public function routes(RouteBuilder $routes): void
     {
         $path = $this->getConfigPath() . 'routes.php';
         if (file_exists($path)) {
@@ -229,9 +256,9 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function bootstrap(PluginApplicationInterface $app)
+    public function bootstrap(PluginApplicationInterface $app): void
     {
         $bootstrap = $this->getConfigPath() . 'bootstrap.php';
         if (file_exists($bootstrap)) {
@@ -240,18 +267,18 @@ class BasePlugin implements PluginInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function console($commands)
+    public function console(CommandCollection $commands): CommandCollection
     {
         return $commands->addMany($commands->discoverPlugin($this->getName()));
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function middleware($middleware)
+    public function middleware(MiddlewareQueue $middlewareQueue): MiddlewareQueue
     {
-        return $middleware;
+        return $middlewareQueue;
     }
 }

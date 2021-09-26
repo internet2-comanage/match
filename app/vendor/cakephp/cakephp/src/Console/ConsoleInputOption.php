@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -56,7 +58,7 @@ class ConsoleInputOption
     /**
      * Default value for the option
      *
-     * @var string|bool
+     * @var string|bool|null
      */
     protected $_default;
 
@@ -77,37 +79,37 @@ class ConsoleInputOption
     /**
      * Make a new Input Option
      *
-     * @param string|array $name The long name of the option, or an array with all the properties.
+     * @param string $name The long name of the option, or an array with all the properties.
      * @param string $short The short alias for this option
      * @param string $help The help text for this option
-     * @param bool $boolean Whether this option is a boolean option. Boolean options don't consume extra tokens
-     * @param string|bool $default The default value for this option.
+     * @param bool $isBoolean Whether this option is a boolean option. Boolean options don't consume extra tokens
+     * @param string|bool|null $default The default value for this option.
      * @param string[] $choices Valid choices for this option.
      * @param bool $multiple Whether this option can accept multiple value definition.
      * @throws \Cake\Console\Exception\ConsoleException
      */
     public function __construct(
-        $name,
-        $short = '',
-        $help = '',
-        $boolean = false,
-        $default = '',
-        $choices = [],
-        $multiple = false
+        string $name,
+        string $short = '',
+        string $help = '',
+        bool $isBoolean = false,
+        $default = null,
+        array $choices = [],
+        bool $multiple = false
     ) {
-        if (is_array($name) && isset($name['name'])) {
-            foreach ($name as $key => $value) {
-                $this->{'_' . $key} = $value;
-            }
-        } else {
-            $this->_name = $name;
-            $this->_short = $short;
-            $this->_help = $help;
-            $this->_boolean = $boolean;
-            $this->_default = $default;
-            $this->_choices = $choices;
-            $this->_multiple = $multiple;
+        $this->_name = $name;
+        $this->_short = $short;
+        $this->_help = $help;
+        $this->_boolean = $isBoolean;
+        $this->_choices = $choices;
+        $this->_multiple = $multiple;
+
+        if ($isBoolean) {
+            $this->_default = (bool)$default;
+        } elseif ($default !== null) {
+            $this->_default = (string)$default;
         }
+
         if (strlen($this->_short) > 1) {
             throw new ConsoleException(
                 sprintf('Short option "%s" is invalid, short options must be one letter.', $this->_short)
@@ -120,7 +122,7 @@ class ConsoleInputOption
      *
      * @return string Value of this->_name.
      */
-    public function name()
+    public function name(): string
     {
         return $this->_name;
     }
@@ -130,9 +132,9 @@ class ConsoleInputOption
      *
      * @return string Value of this->_short.
      */
-    public function short()
+    public function short(): string
     {
-        return $this->_short;
+        return (string)$this->_short;
     }
 
     /**
@@ -141,7 +143,7 @@ class ConsoleInputOption
      * @param int $width The width to make the name of the option.
      * @return string
      */
-    public function help($width = 0)
+    public function help(int $width = 0): string
     {
         $default = $short = '';
         if ($this->_default && $this->_default !== true) {
@@ -166,11 +168,11 @@ class ConsoleInputOption
      *
      * @return string
      */
-    public function usage()
+    public function usage(): string
     {
-        $name = (strlen($this->_short) > 0) ? ('-' . $this->_short) : ('--' . $this->_name);
+        $name = strlen($this->_short) > 0 ? '-' . $this->_short : '--' . $this->_name;
         $default = '';
-        if (strlen($this->_default) > 0 && $this->_default !== true) {
+        if ($this->_default !== null && !is_bool($this->_default) && strlen($this->_default) > 0) {
             $default = ' ' . $this->_default;
         }
         if ($this->_choices) {
@@ -183,7 +185,7 @@ class ConsoleInputOption
     /**
      * Get the default value for this option
      *
-     * @return string|bool
+     * @return string|bool|null
      */
     public function defaultValue()
     {
@@ -195,9 +197,9 @@ class ConsoleInputOption
      *
      * @return bool
      */
-    public function isBoolean()
+    public function isBoolean(): bool
     {
-        return (bool)$this->_boolean;
+        return $this->_boolean;
     }
 
     /**
@@ -205,9 +207,9 @@ class ConsoleInputOption
      *
      * @return bool
      */
-    public function acceptsMultiple()
+    public function acceptsMultiple(): bool
     {
-        return (bool)$this->_multiple;
+        return $this->_multiple;
     }
 
     /**
@@ -217,7 +219,7 @@ class ConsoleInputOption
      * @return true
      * @throws \Cake\Console\Exception\ConsoleException
      */
-    public function validChoice($value)
+    public function validChoice($value): bool
     {
         if (empty($this->_choices)) {
             return true;
@@ -226,7 +228,7 @@ class ConsoleInputOption
             throw new ConsoleException(
                 sprintf(
                     '"%s" is not a valid value for --%s. Please use one of "%s"',
-                    $value,
+                    (string)$value,
                     $this->_name,
                     implode(', ', $this->_choices)
                 )
@@ -242,7 +244,7 @@ class ConsoleInputOption
      * @param \SimpleXMLElement $parent The parent element.
      * @return \SimpleXMLElement The parent with this option appended.
      */
-    public function xml(SimpleXMLElement $parent)
+    public function xml(SimpleXMLElement $parent): SimpleXMLElement
     {
         $option = $parent->addChild('option');
         $option->addAttribute('name', '--' . $this->_name);
@@ -250,10 +252,16 @@ class ConsoleInputOption
         if (strlen($this->_short) > 0) {
             $short = '-' . $this->_short;
         }
+        $default = $this->_default;
+        if ($default === true) {
+            $default = 'true';
+        } elseif ($default === false) {
+            $default = 'false';
+        }
         $option->addAttribute('short', $short);
         $option->addAttribute('help', $this->_help);
-        $option->addAttribute('boolean', (int)$this->_boolean);
-        $option->addChild('default', $this->_default);
+        $option->addAttribute('boolean', (string)(int)$this->_boolean);
+        $option->addChild('default', (string)$default);
         $choices = $option->addChild('choices');
         foreach ($this->_choices as $valid) {
             $choices->addChild('choice', $valid);

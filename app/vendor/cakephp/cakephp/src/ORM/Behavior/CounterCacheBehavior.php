@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,11 +16,12 @@
  */
 namespace Cake\ORM\Behavior;
 
+use ArrayObject;
 use Cake\Datasource\EntityInterface;
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\ORM\Association;
 use Cake\ORM\Behavior;
-use RuntimeException;
+use Closure;
 
 /**
  * CounterCache behavior
@@ -66,7 +69,7 @@ use RuntimeException;
  * ```
  * [
  *     'Users' => [
- *         'posts_published' => function (Event $event, EntityInterface $entity, Table $table) {
+ *         'posts_published' => function (EventInterface $event, EntityInterface $entity, Table $table) {
  *             $query = $table->find('all')->where([
  *                 'published' => true,
  *                 'user_id' => $entity->get('user_id')
@@ -112,12 +115,12 @@ class CounterCacheBehavior extends Behavior
      *
      * Check if a field, which should be ignored, is dirty
      *
-     * @param \Cake\Event\Event $event The beforeSave event that was fired
+     * @param \Cake\Event\EventInterface $event The beforeSave event that was fired
      * @param \Cake\Datasource\EntityInterface $entity The entity that is going to be saved
      * @param \ArrayObject $options The options for the query
      * @return void
      */
-    public function beforeSave(Event $event, EntityInterface $entity, $options)
+    public function beforeSave(EventInterface $event, EntityInterface $entity, ArrayObject $options)
     {
         if (isset($options['ignoreCounterCache']) && $options['ignoreCounterCache'] === true) {
             return;
@@ -150,12 +153,12 @@ class CounterCacheBehavior extends Behavior
      *
      * Makes sure to update counter cache when a new record is created or updated.
      *
-     * @param \Cake\Event\Event $event The afterSave event that was fired.
+     * @param \Cake\Event\EventInterface $event The afterSave event that was fired.
      * @param \Cake\Datasource\EntityInterface $entity The entity that was saved.
      * @param \ArrayObject $options The options for the query
      * @return void
      */
-    public function afterSave(Event $event, EntityInterface $entity, $options)
+    public function afterSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void
     {
         if (isset($options['ignoreCounterCache']) && $options['ignoreCounterCache'] === true) {
             return;
@@ -170,12 +173,12 @@ class CounterCacheBehavior extends Behavior
      *
      * Makes sure to update counter cache when a record is deleted.
      *
-     * @param \Cake\Event\Event $event The afterDelete event that was fired.
+     * @param \Cake\Event\EventInterface $event The afterDelete event that was fired.
      * @param \Cake\Datasource\EntityInterface $entity The entity that was deleted.
      * @param \ArrayObject $options The options for the query
      * @return void
      */
-    public function afterDelete(Event $event, EntityInterface $entity, $options)
+    public function afterDelete(EventInterface $event, EntityInterface $entity, ArrayObject $options)
     {
         if (isset($options['ignoreCounterCache']) && $options['ignoreCounterCache'] === true) {
             return;
@@ -187,11 +190,11 @@ class CounterCacheBehavior extends Behavior
     /**
      * Iterate all associations and update counter caches.
      *
-     * @param \Cake\Event\Event $event Event instance.
+     * @param \Cake\Event\EventInterface $event Event instance.
      * @param \Cake\Datasource\EntityInterface $entity Entity.
      * @return void
      */
-    protected function _processAssociations(Event $event, EntityInterface $entity)
+    protected function _processAssociations(EventInterface $event, EntityInterface $entity): void
     {
         foreach ($this->_config as $assoc => $settings) {
             $assoc = $this->_table->getAssociation($assoc);
@@ -202,21 +205,33 @@ class CounterCacheBehavior extends Behavior
     /**
      * Updates counter cache for a single association
      *
-     * @param \Cake\Event\Event $event Event instance.
+     * @param \Cake\Event\EventInterface $event Event instance.
      * @param \Cake\Datasource\EntityInterface $entity Entity
      * @param \Cake\ORM\Association $assoc The association object
      * @param array $settings The settings for for counter cache for this association
      * @return void
      * @throws \RuntimeException If invalid callable is passed.
      */
-    protected function _processAssociation(Event $event, EntityInterface $entity, Association $assoc, array $settings)
-    {
+    protected function _processAssociation(
+        EventInterface $event,
+        EntityInterface $entity,
+        Association $assoc,
+        array $settings
+    ): void {
         $foreignKeys = (array)$assoc->getForeignKey();
-        $primaryKeys = (array)$assoc->getBindingKey();
         $countConditions = $entity->extract($foreignKeys);
-        $updateConditions = array_combine($primaryKeys, $countConditions);
-        $countOriginalConditions = $entity->extractOriginalChanged($foreignKeys);
 
+        foreach ($countConditions as $field => $value) {
+            if ($value === null) {
+                $countConditions[$field . ' IS'] = $value;
+                unset($countConditions[$field]);
+            }
+        }
+
+        $primaryKeys = (array)$assoc->getBindingKey();
+        $updateConditions = array_combine($primaryKeys, $countConditions);
+
+        $countOriginalConditions = $entity->extractOriginalChanged($foreignKeys);
         if ($countOriginalConditions !== []) {
             $updateOriginalConditions = array_combine($primaryKeys, $countOriginalConditions);
         }
@@ -234,23 +249,19 @@ class CounterCacheBehavior extends Behavior
                 continue;
             }
 
-            if (is_callable($config)) {
-                if (is_string($config)) {
-                    throw new RuntimeException('You must not use a string as callable.');
+            if ($this->_shouldUpdateCount($updateConditions)) {
+                if ($config instanceof Closure) {
+                    $count = $config($event, $entity, $this->_table, false);
+                } else {
+                    $count = $this->_getCount($config, $countConditions);
                 }
-                $count = $config($event, $entity, $this->_table, false);
-            } else {
-                $count = $this->_getCount($config, $countConditions);
-            }
-            if ($count !== false) {
-                $assoc->getTarget()->updateAll([$field => $count], $updateConditions);
+                if ($count !== false) {
+                    $assoc->getTarget()->updateAll([$field => $count], $updateConditions);
+                }
             }
 
-            if (isset($updateOriginalConditions)) {
-                if (is_callable($config)) {
-                    if (is_string($config)) {
-                        throw new RuntimeException('You must not use a string as callable.');
-                    }
+            if (isset($updateOriginalConditions) && $this->_shouldUpdateCount($updateOriginalConditions)) {
+                if ($config instanceof Closure) {
                     $count = $config($event, $entity, $this->_table, true);
                 } else {
                     $count = $this->_getCount($config, $countOriginalConditions);
@@ -263,13 +274,26 @@ class CounterCacheBehavior extends Behavior
     }
 
     /**
+     * Checks if the count should be updated given a set of conditions.
+     *
+     * @param array $conditions Conditions to update count.
+     * @return bool True if the count update should happen, false otherwise.
+     */
+    protected function _shouldUpdateCount(array $conditions)
+    {
+        return !empty(array_filter($conditions, function ($value) {
+            return $value !== null;
+        }));
+    }
+
+    /**
      * Fetches and returns the count for a single field in an association
      *
      * @param array $config The counter cache configuration for a single field
      * @param array $conditions Additional conditions given to the query
      * @return int The number of relations matching the given config and conditions
      */
-    protected function _getCount(array $config, array $conditions)
+    protected function _getCount(array $config, array $conditions): int
     {
         $finder = 'all';
         if (!empty($config['finder'])) {

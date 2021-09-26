@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -16,6 +18,7 @@ namespace Cake\Validation;
 
 use Cake\I18n\Time;
 use Cake\Utility\Text;
+use Countable;
 use DateTimeInterface;
 use InvalidArgumentException;
 use LogicException;
@@ -35,70 +38,70 @@ class Validation
      *
      * @var string
      */
-    const DEFAULT_LOCALE = 'en_US';
+    public const DEFAULT_LOCALE = 'en_US';
 
     /**
      * Same as operator.
      *
      * @var string
      */
-    const COMPARE_SAME = '===';
+    public const COMPARE_SAME = '===';
 
     /**
      * Not same as comparison operator.
      *
      * @var string
      */
-    const COMPARE_NOT_SAME = '!==';
+    public const COMPARE_NOT_SAME = '!==';
 
     /**
      * Equal to comparison operator.
      *
      * @var string
      */
-    const COMPARE_EQUAL = '==';
+    public const COMPARE_EQUAL = '==';
 
     /**
      * Not equal to comparison operator.
      *
      * @var string
      */
-    const COMPARE_NOT_EQUAL = '!=';
+    public const COMPARE_NOT_EQUAL = '!=';
 
     /**
      * Greater than comparison operator.
      *
      * @var string
      */
-    const COMPARE_GREATER = '>';
+    public const COMPARE_GREATER = '>';
 
     /**
      * Greater than or equal to comparison operator.
      *
      * @var string
      */
-    const COMPARE_GREATER_OR_EQUAL = '>=';
+    public const COMPARE_GREATER_OR_EQUAL = '>=';
 
     /**
      * Less than comparison operator.
      *
      * @var string
      */
-    const COMPARE_LESS = '<';
+    public const COMPARE_LESS = '<';
 
     /**
      * Less than or equal to comparison operator.
      *
      * @var string
      */
-    const COMPARE_LESS_OR_EQUAL = '<=';
+    public const COMPARE_LESS_OR_EQUAL = '<=';
 
     /**
      * Datetime ISO8601 format
      *
      * @var string
      */
-    const DATETIME_ISO8601 = 'iso8601';
+    public const DATETIME_ISO8601 = 'iso8601';
 
     /**
      * Some complex patterns needed in multiple places
@@ -120,24 +123,6 @@ class Validation
     public static $errors = [];
 
     /**
-     * Backwards compatibility wrapper for Validation::notBlank().
-     *
-     * @param string $check Value to check.
-     * @return bool Success.
-     * @deprecated 3.0.2 Use Validation::notBlank() instead.
-     * @see \Cake\Validation\Validation::notBlank()
-     */
-    public static function notEmpty($check)
-    {
-        deprecationWarning(
-            'Validation::notEmpty() is deprecated. ' .
-            'Use Validation::notBlank() instead.'
-        );
-
-        return static::notBlank($check);
-    }
-
-    /**
      * Checks that a string contains something other than whitespace
      *
      * Returns true if string contains something other than whitespace
@@ -145,7 +130,7 @@ class Validation
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function notBlank($check)
+    public static function notBlank($check): bool
     {
         if (empty($check) && !is_bool($check) && !is_numeric($check)) {
             return false;
@@ -160,10 +145,10 @@ class Validation
      * This method's definition of letters and integers includes unicode characters.
      * Use `asciiAlphaNumeric()` if you want to exclude unicode.
      *
-     * @param string $check Value to check
+     * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function alphaNumeric($check)
+    public static function alphaNumeric($check): bool
     {
         if ((empty($check) && $check !== '0') || !is_scalar($check)) {
             return false;
@@ -181,7 +166,7 @@ class Validation
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function notAlphaNumeric($check)
+    public static function notAlphaNumeric($check): bool
     {
         return !static::alphaNumeric($check);
     }
@@ -192,7 +177,7 @@ class Validation
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function asciiAlphaNumeric($check)
+    public static function asciiAlphaNumeric($check): bool
     {
         if ((empty($check) && $check !== '0') || !is_scalar($check)) {
             return false;
@@ -207,7 +192,7 @@ class Validation
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function notAsciiAlphaNumeric($check)
+    public static function notAsciiAlphaNumeric($check): bool
     {
         return !static::asciiAlphaNumeric($check);
     }
@@ -222,7 +207,7 @@ class Validation
      * @param int $max Maximum value in range (inclusive)
      * @return bool Success
      */
-    public static function lengthBetween($check, $min, $max)
+    public static function lengthBetween($check, int $min, int $max): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -230,46 +215,6 @@ class Validation
         $length = mb_strlen((string)$check);
 
         return $length >= $min && $length <= $max;
-    }
-
-    /**
-     * Returns true if field is left blank -OR- only whitespace characters are present in its value
-     * Whitespace characters include Space, Tab, Carriage Return, Newline
-     *
-     * @param string $check Value to check
-     * @return bool Success
-     * @deprecated 3.0.2 Validation::blank() is deprecated.
-     */
-    public static function blank($check)
-    {
-        deprecationWarning(
-            'Validation::blank() is deprecated.'
-        );
-
-        return !static::_check($check, '/[^\\s]/');
-    }
-
-    /**
-     * Backwards compatibility wrapper for Validation::creditCard().
-     *
-     * @param string $check credit card number to validate
-     * @param string|string[] $type 'all' may be passed as a string, defaults to fast which checks format of most major credit cards
-     *    if an array is used only the values of the array are checked.
-     *    Example: ['amex', 'bankcard', 'maestro']
-     * @param bool $deep set to true this will check the Luhn algorithm of the credit card.
-     * @param string|null $regex A custom regex can also be passed, this will be used instead of the defined regex values
-     * @return bool Success
-     * @deprecated 3.7.0 Use Validation::creditCard() instead.
-     * @see \Cake\Validation\Validation::creditCard()
-     */
-    public static function cc($check, $type = 'fast', $deep = false, $regex = null)
-    {
-        deprecationWarning(
-            'Validation::cc() is deprecated. ' .
-            'Use Validation::creditCard() instead.'
-        );
-
-        return static::creditCard($check, $type, $deep, $regex);
     }
 
     /**
@@ -281,11 +226,11 @@ class Validation
      *     most major credit cards if an array is used only the values of the array are checked.
      *    Example: ['amex', 'bankcard', 'maestro']
      * @param bool $deep set to true this will check the Luhn algorithm of the credit card.
-     * @param string|null $regex A custom regex can also be passed, this will be used instead of the defined regex values
+     * @param string|null $regex A custom regex, this will be used instead of the defined regex values.
      * @return bool Success
      * @see \Cake\Validation\Validation::luhn()
      */
-    public static function creditCard($check, $type = 'fast', $deep = false, $regex = null)
+    public static function creditCard($check, $type = 'fast', bool $deep = false, ?string $regex = null): bool
     {
         if (!(is_string($check) || is_int($check))) {
             return false;
@@ -311,10 +256,12 @@ class Validation
                 'maestro' => '/^(?:5020|6\\d{3})\\d{12}$/',
                 'mc' => '/^(5[1-5]\\d{14})|(2(?:22[1-9]|2[3-9][0-9]|[3-6][0-9]{2}|7[0-1][0-9]|720)\\d{12})$/',
                 'solo' => '/^(6334[5-9][0-9]|6767[0-9]{2})\\d{10}(\\d{2,3})?$/',
+                // phpcs:ignore Generic.Files.LineLength
                 'switch' => '/^(?:49(03(0[2-9]|3[5-9])|11(0[1-2]|7[4-9]|8[1-2])|36[0-9]{2})\\d{10}(\\d{2,3})?)|(?:564182\\d{10}(\\d{2,3})?)|(6(3(33[0-4][0-9])|759[0-9]{2})\\d{10}(\\d{2,3})?)$/',
                 'visa' => '/^4\\d{12}(\\d{3})?$/',
                 'voyager' => '/^8699[0-9]{11}$/',
             ],
+            // phpcs:ignore Generic.Files.LineLength
             'fast' => '/^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|6011[0-9]{12}|3(?:0[0-5]|[68][0-9])[0-9]{11}|3[47][0-9]{13})$/',
         ];
 
@@ -355,9 +302,9 @@ class Validation
      * @param int $expectedCount The expected count value.
      * @return bool Success
      */
-    public static function numElements($check, $operator, $expectedCount)
+    public static function numElements($check, string $operator, int $expectedCount): bool
     {
-        if (!is_array($check) && !$check instanceof \Countable) {
+        if (!is_array($check) && !$check instanceof Countable) {
             return false;
         }
 
@@ -374,77 +321,39 @@ class Validation
      * @param string|int $check2 The right value to compare.
      * @return bool Success
      */
-    public static function comparison($check1, $operator, $check2)
+    public static function comparison($check1, string $operator, $check2): bool
     {
         if ((float)$check1 != $check1) {
             return false;
         }
 
-        $message = 'Operator `%s` is deprecated, use constant `Validation::%s` instead.';
-
         $operator = str_replace([' ', "\t", "\n", "\r", "\0", "\x0B"], '', strtolower($operator));
         switch ($operator) {
-            case 'isgreater':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_GREATER instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_GREATER'));
-                // no break
             case static::COMPARE_GREATER:
                 if ($check1 > $check2) {
                     return true;
                 }
                 break;
-            case 'isless':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_LESS instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_LESS'));
-                // no break
             case static::COMPARE_LESS:
                 if ($check1 < $check2) {
                     return true;
                 }
                 break;
-            case 'greaterorequal':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_GREATER_OR_EQUAL instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_GREATER_OR_EQUAL'));
-                // no break
             case static::COMPARE_GREATER_OR_EQUAL:
                 if ($check1 >= $check2) {
                     return true;
                 }
                 break;
-            case 'lessorequal':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_LESS_OR_EQUAL instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_LESS_OR_EQUAL'));
-                // no break
             case static::COMPARE_LESS_OR_EQUAL:
                 if ($check1 <= $check2) {
                     return true;
                 }
                 break;
-            case 'equalto':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_EQUAL instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_EQUAL'));
-                // no break
             case static::COMPARE_EQUAL:
                 if ($check1 == $check2) {
                     return true;
                 }
                 break;
-            case 'notequal':
-                /*
-                 * @deprecated 3.6.0 Use Validation::COMPARE_NOT_EQUAL instead.
-                 */
-                deprecationWarning(sprintf($message, $operator, 'COMPARE_NOT_EQUAL'));
-                // no break
             case static::COMPARE_NOT_EQUAL:
                 if ($check1 != $check2) {
                     return true;
@@ -477,7 +386,7 @@ class Validation
      * @param array $context The validation context.
      * @return bool
      */
-    public static function compareWith($check, $field, $context)
+    public static function compareWith($check, string $field, array $context): bool
     {
         return self::compareFields($check, $field, static::COMPARE_SAME, $context);
     }
@@ -494,7 +403,7 @@ class Validation
      * @return bool
      * @since 3.6.0
      */
-    public static function compareFields($check, $field, $operator, $context)
+    public static function compareFields($check, string $field, string $operator, array $context): bool
     {
         if (!isset($context['data']) || !array_key_exists($field, $context['data'])) {
             return false;
@@ -508,14 +417,14 @@ class Validation
      *
      * Returns true if string contains at least the specified number of non-alphanumeric characters
      *
-     * @param string $check Value to check
+     * @param mixed $check Value to check
      * @param int $count Number of non-alphanumerics to check for
      * @return bool Success
-     * @deprecated 3.9.0 Use notAlphaNumeric() instead. Will be removed in 5.0
+     * @deprecated 4.0.0 Use {@link notAlphaNumeric()} instead. Will be removed in 5.0
      */
-    public static function containsNonAlphaNumeric($check, $count = 1)
+    public static function containsNonAlphaNumeric($check, int $count = 1): bool
     {
-        if (!is_scalar($check)) {
+        if (!is_string($check)) {
             return false;
         }
 
@@ -531,7 +440,7 @@ class Validation
      * @param string|null $regex If $check is passed as a string, $regex must also be set to valid regular expression
      * @return bool Success
      */
-    public static function custom($check, $regex = null)
+    public static function custom(string $check, ?string $regex = null): bool
     {
         if ($regex === null) {
             static::$errors[] = 'You must define a regular expression for Validation::custom()';
@@ -566,7 +475,7 @@ class Validation
      * @param string|null $regex If a custom regular expression is used this is the only validation that will occur.
      * @return bool Success
      */
-    public static function date($check, $format = 'ymd', $regex = null)
+    public static function date($check, $format = 'ymd', ?string $regex = null): bool
     {
         if ($check instanceof DateTimeInterface) {
             return true;
@@ -589,6 +498,7 @@ class Validation
         $twoDigitYear = '(?:\d{2})';
         $year = '(?:' . $fourDigitYear . '|' . $twoDigitYear . ')';
 
+        // phpcs:disable Generic.Files.LineLength
         // 2 or 4 digit leap year sub-pattern
         $leapYear = '(?:(?:(?:(?!0000)[012]\\d)?(?:0[48]|[2468][048]|[13579][26])|(?:(?:16|[2468][048]|[3579][26])00)))';
         // 4 digit leap year sub-pattern
@@ -613,6 +523,7 @@ class Validation
 
         $regex['My'] = '%^(Jan(uary)?|Feb(ruary)?|Ma(r(ch)?|y)|Apr(il)?|Ju((ly?)|(ne?))|Aug(ust)?|Oct(ober)?|(Sep(?=\\b|t)t?|Nov|Dec)(ember)?)' .
             $separator . $fourDigitYear . '$%';
+        // phpcs:enable Generic.Files.LineLength
 
         $regex['my'] = '%^(' . $month . $separator . $year . ')$%';
         $regex['ym'] = '%^(' . $year . $separator . $month . ')$%';
@@ -642,7 +553,7 @@ class Validation
      * @see \Cake\Validation\Validation::date()
      * @see \Cake\Validation\Validation::time()
      */
-    public static function datetime($check, $dateFormat = 'ymd', $regex = null)
+    public static function datetime($check, $dateFormat = 'ymd', ?string $regex = null): bool
     {
         if ($check instanceof DateTimeInterface) {
             return true;
@@ -662,7 +573,7 @@ class Validation
             $check = static::_getDateString($check);
             $dateFormat = 'ymd';
         }
-        $parts = preg_split("/[\sT]+/", $check);
+        $parts = preg_split('/[\sT]+/', $check);
         if (!empty($parts) && count($parts) > 1) {
             $date = rtrim(array_shift($parts), ',');
             $time = implode(' ', $parts);
@@ -685,7 +596,7 @@ class Validation
      * @return bool True if the value is valid, false otherwise
      * @see Regex credits: https://www.myintervals.com/blog/2009/05/20/iso-8601-date-validation-that-doesnt-suck/
      */
-    public static function iso8601($check)
+    public static function iso8601($check): bool
     {
         if ($check instanceof DateTimeInterface) {
             return true;
@@ -694,6 +605,7 @@ class Validation
             return false;
         }
 
+        // phpcs:ignore Generic.Files.LineLength
         $regex = '/^([\+-]?\d{4}(?!\d{2}\b))((-?)((0[1-9]|1[0-2])(\3([12]\d|0[1-9]|3[01]))?|W([0-4]\d|5[0-2])(-?[1-7])?|(00[1-9]|0[1-9]\d|[12]\d{2}|3([0-5]\d|6[1-6])))([T\s]((([01]\d|2[0-3])((:?)[0-5]\d)?|24\:?00)([\.,]\d+(?!:))?)?(\17[0-5]\d([\.,]\d+)?)?([zZ]|([\+-])([01]\d|2[0-3]):?([0-5]\d)?)?)?)?$/';
 
         return static::_check($check, $regex);
@@ -701,12 +613,15 @@ class Validation
 
     /**
      * Time validation, determines if the string passed is a valid time.
-     * Validates time as 24hr (HH:MM[:SS]) or am/pm ([H]H[:MM][:SS][a|p]m)
+     * Validates time as 24hr (HH:MM[:SS][.FFFFFF]) or am/pm ([H]H:MM[a|p]m)
      *
-     * @param string|\DateTimeInterface $check a valid time string/object
+     * Seconds and fractional seconds (microseconds) are allowed but optional
+     * in 24hr format.
+     *
+     * @param mixed $check a valid time string/object
      * @return bool Success
      */
-    public static function time($check)
+    public static function time($check): bool
     {
         if ($check instanceof DateTimeInterface) {
             return true;
@@ -715,14 +630,21 @@ class Validation
             $check = static::_getDateString($check);
         }
 
-        return static::_check($check, '%^((0?[1-9]|1[012])(:[0-5]\d){0,2} ?([AP]M|[ap]m))$|^([01]\d|2[0-3])(:[0-5]\d){1,2}$%');
+        if (!is_scalar($check)) {
+            return false;
+        }
+
+        $meridianClockRegex = '^((0?[1-9]|1[012])(:[0-5]\d){0,2} ?([AP]M|[ap]m))$';
+        $standardClockRegex = '^([01]\d|2[0-3])((:[0-5]\d){0,2}|(:[0-5]\d){2}\.\d{0,6})$';
+
+        return static::_check($check, '%' . $meridianClockRegex . '|' . $standardClockRegex . '%');
     }
 
     /**
      * Date and/or time string validation.
      * Uses `I18n::Time` to parse the date. This means parsing is locale dependent.
      *
-     * @param string|\DateTime $check a date string or object (will always pass)
+     * @param mixed $check a date string or object (will always pass)
      * @param string $type Parser type, one out of 'date', 'time', and 'datetime'
      * @param string|int|null $format any format accepted by IntlDateFormatter
      * @return bool Success
@@ -731,7 +653,7 @@ class Validation
      * @see \Cake\I18n\Time::parseTime()
      * @see \Cake\I18n\Time::parseDateTime()
      */
-    public static function localizedTime($check, $type = 'datetime', $format = null)
+    public static function localizedTime($check, string $type = 'datetime', $format = null): bool
     {
         if ($check instanceof DateTimeInterface) {
             return true;
@@ -749,7 +671,7 @@ class Validation
         }
         $method = $methods[$type];
 
-        return (Time::$method($check, $format) !== null);
+        return Time::$method($check, $format) !== null;
     }
 
     /**
@@ -761,7 +683,7 @@ class Validation
      * @param array $booleanValues List of valid boolean values, defaults to `[true, false, 0, 1, '0', '1']`.
      * @return bool Success.
      */
-    public static function boolean($check, array $booleanValues = [])
+    public static function boolean($check, array $booleanValues = []): bool
     {
         if (!$booleanValues) {
             $booleanValues = [true, false, 0, 1, '0', '1'];
@@ -779,7 +701,7 @@ class Validation
      * @param array $truthyValues List of valid truthy values, defaults to `[true, 1, '1']`.
      * @return bool Success.
      */
-    public static function truthy($check, array $truthyValues = [])
+    public static function truthy($check, array $truthyValues = []): bool
     {
         if (!$truthyValues) {
             $truthyValues = [true, 1, '1'];
@@ -797,7 +719,7 @@ class Validation
      * @param array $falseyValues List of valid falsey values, defaults to `[false, 0, '0']`.
      * @return bool Success.
      */
-    public static function falsey($check, array $falseyValues = [])
+    public static function falsey($check, array $falseyValues = []): bool
     {
         if (!$falseyValues) {
             $falseyValues = [false, 0, '0'];
@@ -820,7 +742,7 @@ class Validation
      * @param string|null $regex If a custom regular expression is used, this is the only validation that will occur.
      * @return bool Success
      */
-    public static function decimal($check, $places = null, $regex = null)
+    public static function decimal($check, $places = null, ?string $regex = null): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -856,12 +778,10 @@ class Validation
 
         // There are two types of non-breaking spaces - we inject a space to account for human input
         if ($groupingSep == "\xc2\xa0" || $groupingSep == "\xe2\x80\xaf") {
-            $check = str_replace([' ', $groupingSep, $decimalPoint], ['', '', '.'], $check);
+            $check = str_replace([' ', $groupingSep, $decimalPoint], ['', '', '.'], (string)$check);
         } else {
-            $check = str_replace([$groupingSep, $decimalPoint], ['', '.'], $check);
+            $check = str_replace([$groupingSep, $decimalPoint], ['', '.'], (string)$check);
         }
-
-        $check = str_replace([$groupingSep, $decimalPoint], ['', '.'], $check);
 
         return static::_check($check, $regex);
     }
@@ -877,13 +797,14 @@ class Validation
      * @param string|null $regex Regex to use (if none it will use built in regex)
      * @return bool Success
      */
-    public static function email($check, $deep = false, $regex = null)
+    public static function email($check, ?bool $deep = false, ?string $regex = null): bool
     {
         if (!is_string($check)) {
             return false;
         }
 
         if ($regex === null) {
+            // phpcs:ignore Generic.Files.LineLength
             $regex = '/^[\p{L}0-9!#$%&\'*+\/=?^_`{|}~-]+(?:\.[\p{L}0-9!#$%&\'*+\/=?^_`{|}~-]+)*@' . self::$_pattern['hostname'] . '$/ui';
         }
         $return = static::_check($check, $regex);
@@ -912,9 +833,9 @@ class Validation
      * @param mixed $comparedTo Value to compare
      * @return bool Success
      */
-    public static function equalTo($check, $comparedTo)
+    public static function equalTo($check, $comparedTo): bool
     {
-        return ($check === $comparedTo);
+        return $check === $comparedTo;
     }
 
     /**
@@ -924,16 +845,20 @@ class Validation
      * @param string[] $extensions file extensions to allow. By default extensions are 'gif', 'jpeg', 'png', 'jpg'
      * @return bool Success
      */
-    public static function extension($check, $extensions = ['gif', 'jpeg', 'png', 'jpg'])
+    public static function extension($check, array $extensions = ['gif', 'jpeg', 'png', 'jpg']): bool
     {
         if ($check instanceof UploadedFileInterface) {
-            return static::extension($check->getClientFilename(), $extensions);
+            $check = $check->getClientFilename();
+        } elseif (is_array($check) && isset($check['name'])) {
+            $check = $check['name'];
+        } elseif (is_array($check)) {
+            return static::extension(array_shift($check), $extensions);
         }
-        if (is_array($check)) {
-            $check = isset($check['name']) ? $check['name'] : array_shift($check);
 
-            return static::extension($check, $extensions);
+        if (empty($check)) {
+            return false;
         }
+
         $extension = strtolower(pathinfo($check, PATHINFO_EXTENSION));
         foreach ($extensions as $value) {
             if ($extension === strtolower($value)) {
@@ -951,7 +876,7 @@ class Validation
      * @param string $type The IP Protocol version to validate against
      * @return bool Success
      */
-    public static function ip($check, $type = 'both')
+    public static function ip($check, string $type = 'both'): bool
     {
         if (!is_string($check)) {
             return false;
@@ -976,7 +901,7 @@ class Validation
      * @param int $min The minimal string length
      * @return bool Success
      */
-    public static function minLength($check, $min)
+    public static function minLength($check, int $min): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -992,7 +917,7 @@ class Validation
      * @param int $max The maximal string length
      * @return bool Success
      */
-    public static function maxLength($check, $max)
+    public static function maxLength($check, int $max): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -1008,7 +933,7 @@ class Validation
      * @param int $min The minimal string length (in bytes)
      * @return bool Success
      */
-    public static function minLengthBytes($check, $min)
+    public static function minLengthBytes($check, int $min): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -1024,7 +949,7 @@ class Validation
      * @param int $max The maximal string length
      * @return bool Success
      */
-    public static function maxLengthBytes($check, $max)
+    public static function maxLengthBytes($check, int $max): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -1040,7 +965,7 @@ class Validation
      * @param string $symbolPosition Where symbol is located (left/right)
      * @return bool Success
      */
-    public static function money($check, $symbolPosition = 'left')
+    public static function money($check, string $symbolPosition = 'left'): bool
     {
         $money = '(?!0,?\d)(?:\d{1,3}(?:([, .])\d{3})?(?:\1\d{3})*|(?:\d+))((?!\1)[,.]\d{1,2})?';
         if ($symbolPosition === 'right') {
@@ -1066,13 +991,13 @@ class Validation
      * @param bool $caseInsensitive Set to true for case insensitive comparison.
      * @return bool Success
      */
-    public static function multiple($check, array $options = [], $caseInsensitive = false)
+    public static function multiple($check, array $options = [], bool $caseInsensitive = false): bool
     {
         $defaults = ['in' => null, 'max' => null, 'min' => null];
         $options += $defaults;
 
         $check = array_filter((array)$check, function ($value) {
-            return ($value || is_numeric($value));
+            return $value || is_numeric($value);
         });
         if (empty($check)) {
             return false;
@@ -1107,7 +1032,7 @@ class Validation
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function numeric($check)
+    public static function numeric($check): bool
     {
         return is_numeric($check);
     }
@@ -1120,7 +1045,7 @@ class Validation
      * @return bool Success
      * @see https://en.wikipedia.org/wiki/Natural_number
      */
-    public static function naturalNumber($check, $allowZero = false)
+    public static function naturalNumber($check, bool $allowZero = false): bool
     {
         $regex = $allowZero ? '/^(?:0|[1-9][0-9]*)$/' : '/^[1-9][0-9]*$/';
 
@@ -1134,12 +1059,12 @@ class Validation
      * If they are not set, will return true if $check is a
      * legal finite on this platform.
      *
-     * @param string $check Value to check
-     * @param int|float|null $lower Lower limit
-     * @param int|float|null $upper Upper limit
+     * @param mixed $check Value to check
+     * @param float|null $lower Lower limit
+     * @param float|null $upper Upper limit
      * @return bool Success
      */
-    public static function range($check, $lower = null, $upper = null)
+    public static function range($check, ?float $lower = null, ?float $upper = null): bool
     {
         if (!is_numeric($check)) {
             return false;
@@ -1148,7 +1073,7 @@ class Validation
             return false;
         }
         if (isset($lower, $upper)) {
-            return ($check >= $lower && $check <= $upper);
+            return $check >= $lower && $check <= $upper;
         }
 
         return is_finite((float)$check);
@@ -1172,7 +1097,7 @@ class Validation
      * @return bool Success
      * @link https://tools.ietf.org/html/rfc3986
      */
-    public static function url($check, $strict = false)
+    public static function url($check, bool $strict = false): bool
     {
         if (!is_string($check)) {
             return false;
@@ -1186,11 +1111,13 @@ class Validation
         $subDelimiters = preg_quote('/!"$&\'()*+,-.@_:;=~[]', '/');
         $path = '([' . $subDelimiters . $alpha . ']|' . $hex . ')';
         $fragmentAndQuery = '([\?' . $subDelimiters . $alpha . ']|' . $hex . ')';
-        $regex = '/^(?:(?:https?|ftps?|sftp|file|news|gopher):\/\/)' . (!empty($strict) ? '' : '?') .
+        // phpcs:disable Generic.Files.LineLength
+        $regex = '/^(?:(?:https?|ftps?|sftp|file|news|gopher):\/\/)' . ($strict ? '' : '?') .
             '(?:' . static::$_pattern['IPv4'] . '|\[' . static::$_pattern['IPv6'] . '\]|' . static::$_pattern['hostname'] . ')(?::[1-9][0-9]{0,4})?' .
             '(?:\/' . $path . '*)?' .
             '(?:\?' . $fragmentAndQuery . '*)?' .
             '(?:#' . $fragmentAndQuery . '*)?$/iu';
+        // phpcs:enable Generic.Files.LineLength
 
         return static::_check($check, $regex);
     }
@@ -1203,7 +1130,7 @@ class Validation
      * @param bool $caseInsensitive Set to true for case insensitive comparison.
      * @return bool Success.
      */
-    public static function inList($check, array $list, $caseInsensitive = false)
+    public static function inList($check, array $list, bool $caseInsensitive = false): bool
     {
         if (!is_scalar($check)) {
             return false;
@@ -1219,32 +1146,12 @@ class Validation
     }
 
     /**
-     * Runs an user-defined validation.
-     *
-     * @param string|array $check value that will be validated in user-defined methods.
-     * @param object $object class that holds validation method
-     * @param string $method class method name for validation to run
-     * @param array|null $args arguments to send to method
-     * @return mixed user-defined class class method returns
-     * @deprecated 3.0.2 You can just set a callable for `rule` key when adding validators.
-     */
-    public static function userDefined($check, $object, $method, $args = null)
-    {
-        deprecationWarning(
-            'Validation::userDefined() is deprecated. ' .
-            'You can just set a callable for `rule` key when adding validators.'
-        );
-
-        return $object->$method($check, $args);
-    }
-
-    /**
      * Checks that a value is a valid UUID - https://tools.ietf.org/html/rfc4122
      *
      * @param mixed $check Value to check
      * @return bool Success
      */
-    public static function uuid($check)
+    public static function uuid($check): bool
     {
         $regex = '/^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[0-5][a-fA-F0-9]{3}-[089aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$/';
 
@@ -1258,7 +1165,7 @@ class Validation
      * @param string $regex Regular expression
      * @return bool Success of match
      */
-    protected static function _check($check, $regex)
+    protected static function _check($check, string $regex): bool
     {
         return is_scalar($check) && preg_match($regex, (string)$check);
     }
@@ -1270,7 +1177,7 @@ class Validation
      * @return bool Success
      * @see https://en.wikipedia.org/wiki/Luhn_algorithm
      */
-    public static function luhn($check)
+    public static function luhn($check): bool
     {
         if (!is_scalar($check) || (int)$check === 0) {
             return false;
@@ -1283,12 +1190,12 @@ class Validation
             $sum += (int)$check[$position];
         }
 
-        for ($position = ($length % 2); $position < $length; $position += 2) {
+        for ($position = $length % 2; $position < $length; $position += 2) {
             $number = (int)$check[$position] * 2;
-            $sum += ($number < 10) ? $number : $number - 9;
+            $sum += $number < 10 ? $number : $number - 9;
         }
 
-        return ($sum % 10 === 0);
+        return $sum % 10 === 0;
     }
 
     /**
@@ -1304,7 +1211,7 @@ class Validation
      * @throws \RuntimeException when mime type can not be determined.
      * @throws \LogicException when ext/fileinfo is missing
      */
-    public static function mimeType($check, $mimeTypes = [])
+    public static function mimeType($check, $mimeTypes = []): bool
     {
         $file = static::getFilename($check);
         if ($file === false) {
@@ -1326,7 +1233,7 @@ class Validation
             throw new RuntimeException('Can not determine the mimetype.');
         }
 
-        list($mime) = explode(';', $finfo);
+        [$mime] = explode(';', $finfo);
 
         if (is_string($mimeTypes)) {
             return self::_check($mime, $mimeTypes);
@@ -1349,9 +1256,14 @@ class Validation
     protected static function getFilename($check)
     {
         if ($check instanceof UploadedFileInterface) {
+            // Uploaded files throw exceptions on upload errors.
             try {
-                // Uploaded files throw exceptions on upload errors.
-                return $check->getStream()->getMetadata('uri');
+                $uri = $check->getStream()->getMetadata('uri');
+                if (is_string($uri)) {
+                    return $uri;
+                }
+
+                return false;
             } catch (RuntimeException $e) {
                 return false;
             }
@@ -1375,11 +1287,11 @@ class Validation
      * reported by the client.
      *
      * @param string|array|\Psr\Http\Message\UploadedFileInterface $check Value to check.
-     * @param string|null $operator See `Validation::comparison()`.
-     * @param int|string|null $size Size in bytes or human readable string like '5MB'.
+     * @param string $operator See `Validation::comparison()`.
+     * @param int|string $size Size in bytes or human readable string like '5MB'.
      * @return bool Success
      */
-    public static function fileSize($check, $operator = null, $size = null)
+    public static function fileSize($check, string $operator, $size): bool
     {
         $file = static::getFilename($check);
         if ($file === false) {
@@ -1402,7 +1314,7 @@ class Validation
      * @return bool
      * @see https://secure.php.net/manual/en/features.file-upload.errors.php
      */
-    public static function uploadError($check, $allowNoFile = false)
+    public static function uploadError($check, bool $allowNoFile = false): bool
     {
         if ($check instanceof UploadedFileInterface) {
             $code = $check->getError();
@@ -1438,7 +1350,7 @@ class Validation
      * @param array $options An array of options for the validation.
      * @return bool
      */
-    public static function uploadedFile($file, array $options = [])
+    public static function uploadedFile($file, array $options = []): bool
     {
         $options += [
             'minSize' => null,
@@ -1470,10 +1382,16 @@ class Validation
         if ($options['optional'] && $error === UPLOAD_ERR_NO_FILE) {
             return true;
         }
-        if (isset($options['minSize']) && !static::fileSize($file, static::COMPARE_GREATER_OR_EQUAL, $options['minSize'])) {
+        if (
+            isset($options['minSize'])
+            && !static::fileSize($file, static::COMPARE_GREATER_OR_EQUAL, $options['minSize'])
+        ) {
             return false;
         }
-        if (isset($options['maxSize']) && !static::fileSize($file, static::COMPARE_LESS_OR_EQUAL, $options['maxSize'])) {
+        if (
+            isset($options['maxSize'])
+            && !static::fileSize($file, static::COMPARE_LESS_OR_EQUAL, $options['maxSize'])
+        ) {
             return false;
         }
         if (isset($options['types']) && !static::mimeType($file, $options['types'])) {
@@ -1491,17 +1409,22 @@ class Validation
      * @return bool
      * @throws \InvalidArgumentException
      */
-    public static function imageSize($file, $options)
+    public static function imageSize($file, array $options): bool
     {
         if (!isset($options['height']) && !isset($options['width'])) {
-            throw new InvalidArgumentException('Invalid image size validation parameters! Missing `width` and / or `height`.');
+            throw new InvalidArgumentException(
+                'Invalid image size validation parameters! Missing `width` and / or `height`.'
+            );
         }
 
-        $filename = static::getFilename($file);
+        $file = static::getFilename($file);
+        if ($file === false) {
+            return false;
+        }
 
-        list($width, $height) = getimagesize($filename);
-
-        $validHeight = $validWidth = null;
+        [$width, $height] = getimagesize($file);
+        $validHeight = null;
+        $validWidth = null;
 
         if (isset($options['height'])) {
             $validHeight = self::comparison($height, $options['height'][0], $options['height'][1]);
@@ -1510,7 +1433,7 @@ class Validation
             $validWidth = self::comparison($width, $options['width'][0], $options['width'][1]);
         }
         if ($validHeight !== null && $validWidth !== null) {
-            return ($validHeight && $validWidth);
+            return $validHeight && $validWidth;
         }
         if ($validHeight !== null) {
             return $validHeight;
@@ -1530,7 +1453,7 @@ class Validation
      * @param int $width Min or max width.
      * @return bool
      */
-    public static function imageWidth($file, $operator, $width)
+    public static function imageWidth(array $file, string $operator, int $width): bool
     {
         return self::imageSize($file, [
             'width' => [
@@ -1541,14 +1464,14 @@ class Validation
     }
 
     /**
-     * Validates the image height.
+     * Validates the image width.
      *
      * @param array $file The uploaded file data from PHP.
      * @param string $operator Comparison operator.
-     * @param int $height Min or max height.
+     * @param int $height Min or max width.
      * @return bool
      */
-    public static function imageHeight($file, $operator, $height)
+    public static function imageHeight(array $file, string $operator, int $height): bool
     {
         return self::imageSize($file, [
             'height' => [
@@ -1575,7 +1498,7 @@ class Validation
      * @param array $options Options for the validation logic.
      * @return bool
      */
-    public static function geoCoordinate($value, array $options = [])
+    public static function geoCoordinate($value, array $options = []): bool
     {
         if (!is_scalar($value)) {
             return false;
@@ -1611,7 +1534,7 @@ class Validation
      * @link https://en.wikipedia.org/wiki/Latitude
      * @see \Cake\Validation\Validation::geoCoordinate()
      */
-    public static function latitude($value, array $options = [])
+    public static function latitude($value, array $options = []): bool
     {
         $options['format'] = 'lat';
 
@@ -1627,7 +1550,7 @@ class Validation
      * @link https://en.wikipedia.org/wiki/Longitude
      * @see \Cake\Validation\Validation::geoCoordinate()
      */
-    public static function longitude($value, array $options = [])
+    public static function longitude($value, array $options = []): bool
     {
         $options['format'] = 'long';
 
@@ -1642,7 +1565,7 @@ class Validation
      * @param mixed $value The value to check
      * @return bool
      */
-    public static function ascii($value)
+    public static function ascii($value): bool
     {
         if (!is_string($value)) {
             return false;
@@ -1666,7 +1589,7 @@ class Validation
      * @param array $options An array of options. See above for the supported options.
      * @return bool
      */
-    public static function utf8($value, array $options = [])
+    public static function utf8($value, array $options = []): bool
     {
         if (!is_string($value)) {
             return false;
@@ -1688,7 +1611,7 @@ class Validation
      * @param mixed $value The value to check
      * @return bool
      */
-    public static function isInteger($value)
+    public static function isInteger($value): bool
     {
         if (is_int($value)) {
             return true;
@@ -1707,7 +1630,7 @@ class Validation
      * @param mixed $value The value to check
      * @return bool
      */
-    public static function isArray($value)
+    public static function isArray($value): bool
     {
         return is_array($value);
     }
@@ -1721,7 +1644,7 @@ class Validation
      * @param mixed $value The value to check
      * @return bool
      */
-    public static function isScalar($value)
+    public static function isScalar($value): bool
     {
         return is_scalar($value);
     }
@@ -1732,7 +1655,7 @@ class Validation
      * @param mixed $check The value to check
      * @return bool Success
      */
-    public static function hexColor($check)
+    public static function hexColor($check): bool
     {
         return static::_check($check, '/^#[0-9a-f]{6}$/iD');
     }
@@ -1745,7 +1668,7 @@ class Validation
      * @param mixed $check The value to check
      * @return bool Success
      */
-    public static function iban($check)
+    public static function iban($check): bool
     {
         if (
             !is_string($check) ||
@@ -1782,12 +1705,16 @@ class Validation
      * @param array $value The array representing a date or datetime.
      * @return string
      */
-    protected static function _getDateString($value)
+    protected static function _getDateString(array $value): string
     {
         $formatted = '';
         if (
             isset($value['year'], $value['month'], $value['day']) &&
-            (is_numeric($value['year']) && is_numeric($value['month']) && is_numeric($value['day']))
+            (
+                is_numeric($value['year']) &&
+                is_numeric($value['month']) &&
+                is_numeric($value['day'])
+            )
         ) {
             $formatted .= sprintf('%d-%02d-%02d ', $value['year'], $value['month'], $value['day']);
         }
@@ -1799,9 +1726,20 @@ class Validation
             if (isset($value['meridian'])) {
                 $value['hour'] = strtolower($value['meridian']) === 'am' ? $value['hour'] : $value['hour'] + 12;
             }
-            $value += ['minute' => 0, 'second' => 0];
-            if (is_numeric($value['hour']) && is_numeric($value['minute']) && is_numeric($value['second'])) {
-                $formatted .= sprintf('%02d:%02d:%02d', $value['hour'], $value['minute'], $value['second']);
+            $value += ['minute' => 0, 'second' => 0, 'microsecond' => 0];
+            if (
+                is_numeric($value['hour']) &&
+                is_numeric($value['minute']) &&
+                is_numeric($value['second']) &&
+                is_numeric($value['microsecond'])
+            ) {
+                $formatted .= sprintf(
+                    '%02d:%02d:%02d.%06d',
+                    $value['hour'],
+                    $value['minute'],
+                    $value['second'],
+                    $value['microsecond']
+                );
             }
         }
 
@@ -1813,8 +1751,9 @@ class Validation
      *
      * @return void
      */
-    protected static function _populateIp()
+    protected static function _populateIp(): void
     {
+        // phpcs:disable Generic.Files.LineLength
         if (!isset(static::$_pattern['IPv6'])) {
             $pattern = '((([0-9A-Fa-f]{1,4}:){7}(([0-9A-Fa-f]{1,4})|:))|(([0-9A-Fa-f]{1,4}:){6}';
             $pattern .= '(:|((25[0-5]|2[0-4]\d|[01]?\d{1,2})(\.(25[0-5]|2[0-4]\d|[01]?\d{1,2})){3})';
@@ -1837,6 +1776,7 @@ class Validation
             $pattern = '(?:(?:25[0-5]|2[0-4][0-9]|(?:(?:1[0-9])?|[1-9]?)[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|(?:(?:1[0-9])?|[1-9]?)[0-9])';
             static::$_pattern['IPv4'] = $pattern;
         }
+        // phpcs:enable Generic.Files.LineLength
     }
 
     /**
@@ -1844,7 +1784,7 @@ class Validation
      *
      * @return void
      */
-    protected static function _reset()
+    protected static function _reset(): void
     {
         static::$errors = [];
     }

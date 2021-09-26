@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -15,14 +17,15 @@
 namespace Cake\Error\Middleware;
 
 use Cake\Core\App;
-use Cake\Core\Configure;
-use Cake\Core\Exception\Exception as CakeException;
 use Cake\Core\InstanceConfigTrait;
+use Cake\Error\ErrorHandler;
 use Cake\Error\ExceptionRenderer;
-use Cake\Error\PHP7ErrorException;
-use Cake\Log\Log;
-use Error;
-use Exception;
+use Cake\Http\Response;
+use InvalidArgumentException;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
 
 /**
@@ -31,12 +34,14 @@ use Throwable;
  * Traps exceptions and converts them into HTML or content-type appropriate
  * error pages using the CakePHP ExceptionRenderer.
  */
-class ErrorHandlerMiddleware
+class ErrorHandlerMiddleware implements MiddlewareInterface
 {
     use InstanceConfigTrait;
 
     /**
      * Default configuration values.
+     *
+     * Ignored if contructor is passed an ErrorHandler instance.
      *
      * - `log` Enable logging of exceptions.
      * - `skipLog` List of exceptions to skip logging. Exceptions that
@@ -47,6 +52,9 @@ class ErrorHandlerMiddleware
      *   ```
      *
      * - `trace` Should error logs include stack traces?
+     * - `exceptionRenderer` The renderer instance or class name to use or a callable factory
+     *   which returns a \Cake\Error\ExceptionRendererInterface instance.
+     *   Defaults to \Cake\Error\ExceptionRenderer
      *
      * @var array
      */
@@ -54,210 +62,114 @@ class ErrorHandlerMiddleware
         'skipLog' => [],
         'log' => true,
         'trace' => false,
+        'exceptionRenderer' => ExceptionRenderer::class,
     ];
 
     /**
-     * Exception render.
+     * Error handler instance.
      *
-     * @var \Cake\Error\ExceptionRendererInterface|callable|string|null
+     * @var \Cake\Error\ErrorHandler|null
      */
-    protected $exceptionRenderer;
+    protected $errorHandler;
 
     /**
      * Constructor
      *
-     * @param string|callable|null $exceptionRenderer The renderer or class name
-     *   to use or a callable factory. If null, Configure::read('Error.exceptionRenderer')
-     *   will be used.
-     * @param array $config Configuration options to use. If empty, `Configure::read('Error')`
-     *   will be used.
+     * @param \Cake\Error\ErrorHandler|array $errorHandler The error handler instance
+     *  or config array.
+     * @throws \InvalidArgumentException
      */
-    public function __construct($exceptionRenderer = null, array $config = [])
+    public function __construct($errorHandler = [])
     {
-        if ($exceptionRenderer) {
-            $this->exceptionRenderer = $exceptionRenderer;
+        if (func_num_args() > 1) {
+            deprecationWarning(
+                'The signature of ErrorHandlerMiddleware::__construct() has changed. '
+                . 'Pass the config array as 1st argument instead.'
+            );
+
+            $errorHandler = func_get_arg(1);
         }
 
-        $config = $config ?: Configure::read('Error');
-        $this->setConfig($config);
+        if (is_array($errorHandler)) {
+            $this->setConfig($errorHandler);
 
-        if (PHP_VERSION_ID >= 70400 && Configure::read('debug')) {
-            ini_set('zend.exception_ignore_args', 0);
+            return;
         }
+
+        if (!$errorHandler instanceof ErrorHandler) {
+            throw new InvalidArgumentException(sprintf(
+                '$errorHandler argument must be a config array or ErrorHandler instance. Got `%s` instead.',
+                getTypeName($errorHandler)
+            ));
+        }
+
+        $this->errorHandler = $errorHandler;
     }
 
     /**
      * Wrap the remaining middleware with error handling.
      *
      * @param \Psr\Http\Message\ServerRequestInterface $request The request.
-     * @param \Psr\Http\Message\ResponseInterface $response The response.
-     * @param callable $next Callback to invoke the next middleware.
-     * @return \Psr\Http\Message\ResponseInterface A response
+     * @param \Psr\Http\Server\RequestHandlerInterface $handler The request handler.
+     * @return \Psr\Http\Message\ResponseInterface A response.
      */
-    public function __invoke($request, $response, $next)
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         try {
-            return $next($request, $response);
+            return $handler->handle($request);
         } catch (Throwable $exception) {
-            return $this->handleException($exception, $request, $response);
-        } catch (Exception $exception) {
-            return $this->handleException($exception, $request, $response);
+            return $this->handleException($exception, $request);
         }
     }
 
     /**
      * Handle an exception and generate an error response
      *
-     * @param \Exception $exception The exception to handle.
+     * @param \Throwable $exception The exception to handle.
      * @param \Psr\Http\Message\ServerRequestInterface $request The request.
-     * @param \Psr\Http\Message\ResponseInterface $response The response.
      * @return \Psr\Http\Message\ResponseInterface A response
      */
-    public function handleException($exception, $request, $response)
+    public function handleException(Throwable $exception, ServerRequestInterface $request): ResponseInterface
     {
-        $renderer = $this->getRenderer($exception, $request);
-        try {
-            $res = $renderer->render();
-            $this->logException($request, $exception);
+        $errorHandler = $this->getErrorHandler();
+        $renderer = $errorHandler->getRenderer($exception, $request);
 
-            return $res;
-        } catch (Throwable $exception) {
-            $this->logException($request, $exception);
-            $response = $this->handleInternalError($response);
-        } catch (Exception $exception) {
-            $this->logException($request, $exception);
-            $response = $this->handleInternalError($response);
+        try {
+            $response = $renderer->render();
+            $errorHandler->logException($exception, $request);
+        } catch (Throwable $internalException) {
+            $errorHandler->logException($internalException, $request);
+            $response = $this->handleInternalError();
         }
 
         return $response;
     }
 
     /**
-     * @param \Psr\Http\Message\ResponseInterface $response The response
+     * Handle internal errors.
+     *
      * @return \Psr\Http\Message\ResponseInterface A response
      */
-    protected function handleInternalError($response)
+    protected function handleInternalError(): ResponseInterface
     {
-        $body = $response->getBody();
-        $body->write('An Internal Server Error Occurred');
+        $response = new Response(['body' => 'An Internal Server Error Occurred']);
 
-        return $response->withStatus(500)
-            ->withBody($body);
+        return $response->withStatus(500);
     }
 
     /**
-     * Get a renderer instance
+     * Get a error handler instance
      *
-     * @param \Exception $exception The exception being rendered.
-     * @param \Psr\Http\Message\ServerRequestInterface $request The request.
-     * @return \Cake\Error\ExceptionRendererInterface The exception renderer.
-     * @throws \Exception When the renderer class cannot be found.
+     * @return \Cake\Error\ErrorHandler The error handler.
      */
-    protected function getRenderer($exception, $request)
+    protected function getErrorHandler(): ErrorHandler
     {
-        if (!$this->exceptionRenderer) {
-            $this->exceptionRenderer = $this->getConfig('exceptionRenderer') ?: ExceptionRenderer::class;
+        if ($this->errorHandler === null) {
+            /** @var class-string<\Cake\Error\ErrorHandler> $className */
+            $className = App::className('ErrorHandler', 'Error');
+            $this->errorHandler = new $className($this->getConfig());
         }
 
-        // For PHP5 backwards compatibility
-        if ($exception instanceof Error) {
-            $exception = new PHP7ErrorException($exception);
-        }
-
-        if (is_string($this->exceptionRenderer)) {
-            $class = App::className($this->exceptionRenderer, 'Error');
-            if (!$class) {
-                throw new Exception(sprintf(
-                    "The '%s' renderer class could not be found.",
-                    $this->exceptionRenderer
-                ));
-            }
-
-            return new $class($exception, $request);
-        }
-        $factory = $this->exceptionRenderer;
-
-        return $factory($exception, $request);
-    }
-
-    /**
-     * Log an error for the exception if applicable.
-     *
-     * @param \Psr\Http\Message\ServerRequestInterface $request The current request.
-     * @param \Exception $exception The exception to log a message for.
-     * @return void
-     */
-    protected function logException($request, $exception)
-    {
-        if (!$this->getConfig('log')) {
-            return;
-        }
-
-        foreach ((array)$this->getConfig('skipLog') as $class) {
-            if ($exception instanceof $class) {
-                return;
-            }
-        }
-
-        Log::error($this->getMessage($request, $exception));
-    }
-
-    /**
-     * Generate the error log message.
-     *
-     * @param \Psr\Http\Message\ServerRequestInterface $request The current request.
-     * @param \Exception $exception The exception to log a message for.
-     * @return string Error message
-     */
-    protected function getMessage($request, $exception)
-    {
-        $message = $this->getMessageForException($exception);
-
-        $message .= "\nRequest URL: " . $request->getRequestTarget();
-        $referer = $request->getHeaderLine('Referer');
-        if ($referer) {
-            $message .= "\nReferer URL: " . $referer;
-        }
-        $message .= "\n\n";
-
-        return $message;
-    }
-
-    /**
-     * Generate the message for the exception
-     *
-     * @param \Exception $exception The exception to log a message for.
-     * @param bool $isPrevious False for original exception, true for previous
-     * @return string Error message
-     */
-    protected function getMessageForException($exception, $isPrevious = false)
-    {
-        $message = sprintf(
-            '%s[%s] %s (%s:%s)',
-            $isPrevious ? "\nCaused by: " : '',
-            get_class($exception),
-            $exception->getMessage(),
-            $exception->getFile(),
-            $exception->getLine()
-        );
-        $debug = Configure::read('debug');
-
-        if ($debug && $exception instanceof CakeException) {
-            $attributes = $exception->getAttributes();
-            if ($attributes) {
-                $message .= "\nException Attributes: " . var_export($exception->getAttributes(), true);
-            }
-        }
-
-        if ($this->getConfig('trace')) {
-            $message .= "\n" . $exception->getTraceAsString();
-        }
-
-        $previous = $exception->getPrevious();
-        if ($previous) {
-            $message .= $this->getMessageForException($previous, true);
-        }
-
-        return $message;
+        return $this->errorHandler;
     }
 }

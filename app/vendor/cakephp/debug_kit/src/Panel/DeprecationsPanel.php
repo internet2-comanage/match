@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (http://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (http://cakefoundation.org)
@@ -12,19 +14,16 @@
  */
 namespace DebugKit\Panel;
 
-use Cake\Event\Event;
+use Cake\Event\EventInterface;
 use Cake\Utility\Hash;
-use Composer\Json\JsonFile;
 use DebugKit\DebugInclude;
 use DebugKit\DebugPanel;
 
 /**
  * Provides a list of deprecated methods for the current request
- *
  */
 class DeprecationsPanel extends DebugPanel
 {
-
     /**
      * The list of depreated errors.
      *
@@ -139,7 +138,7 @@ class DeprecationsPanel extends DebugPanel
             $data = $this->_prepare();
         }
 
-        return array_reduce($data, function ($carry, $item) {
+        return (string)array_reduce($data, function ($carry, $item) {
             if (empty($item)) {
                 return $carry;
             }
@@ -160,10 +159,10 @@ class DeprecationsPanel extends DebugPanel
     /**
      * Shutdown callback
      *
-     * @param \Cake\Event\Event $event Event
+     * @param \Cake\Event\EventInterface $event Event
      * @return void
      */
-    public function shutdown(Event $event)
+    public function shutdown(EventInterface $event)
     {
         $this->_data = $this->_prepare();
     }

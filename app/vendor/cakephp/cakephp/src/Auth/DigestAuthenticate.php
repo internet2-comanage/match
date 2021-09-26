@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -61,7 +63,7 @@ use Cake\Utility\Security;
  * `User.password` would store the password hash for use with other methods like
  * Basic or Form.
  *
- * @see https://book.cakephp.org/3/en/controllers/components/authentication.html
+ * @see https://book.cakephp.org/4/en/controllers/components/authentication.html
  */
 class DigestAuthenticate extends BasicAuthenticate
 {
@@ -121,7 +123,7 @@ class DigestAuthenticate extends BasicAuthenticate
         $password = $user[$field];
         unset($user[$field]);
 
-        $hash = $this->generateResponseHash($digest, $password, $request->getEnv('ORIGINAL_REQUEST_METHOD'));
+        $hash = $this->generateResponseHash($digest, $password, (string)$request->getEnv('ORIGINAL_REQUEST_METHOD'));
         if (hash_equals($hash, $digest['response'])) {
             return $user;
         }
@@ -133,9 +135,9 @@ class DigestAuthenticate extends BasicAuthenticate
      * Gets the digest headers from the request/environment.
      *
      * @param \Cake\Http\ServerRequest $request Request object.
-     * @return array|bool Array of digest information.
+     * @return array|null Array of digest information.
      */
-    protected function _getDigest(ServerRequest $request)
+    protected function _getDigest(ServerRequest $request): ?array
     {
         $digest = $request->getEnv('PHP_AUTH_DIGEST');
         if (empty($digest) && function_exists('apache_request_headers')) {
@@ -145,7 +147,7 @@ class DigestAuthenticate extends BasicAuthenticate
             }
         }
         if (empty($digest)) {
-            return false;
+            return null;
         }
 
         return $this->parseAuthData($digest);
@@ -157,7 +159,7 @@ class DigestAuthenticate extends BasicAuthenticate
      * @param string $digest The raw digest authentication headers.
      * @return array|null An array of digest authentication headers
      */
-    public function parseAuthData($digest)
+    public function parseAuthData(string $digest): ?array
     {
         if (substr($digest, 0, 7) === 'Digest ') {
             $digest = substr($digest, 7);
@@ -186,7 +188,7 @@ class DigestAuthenticate extends BasicAuthenticate
      * @param string $method Request method
      * @return string Response hash
      */
-    public function generateResponseHash($digest, $password, $method)
+    public function generateResponseHash(array $digest, string $password, string $method): string
     {
         return md5(
             $password .
@@ -203,7 +205,7 @@ class DigestAuthenticate extends BasicAuthenticate
      * @param string $realm The realm the password is for.
      * @return string the hashed password that can later be used with Digest authentication.
      */
-    public static function password($username, $password, $realm)
+    public static function password(string $username, string $password, string $realm): string
     {
         return md5($username . ':' . $realm . ':' . $password);
     }
@@ -214,7 +216,7 @@ class DigestAuthenticate extends BasicAuthenticate
      * @param \Cake\Http\ServerRequest $request Request object.
      * @return string[] Headers for logging in.
      */
-    public function loginHeaders(ServerRequest $request)
+    public function loginHeaders(ServerRequest $request): array
     {
         $realm = $this->_config['realm'] ?: $request->getEnv('SERVER_NAME');
 
@@ -250,7 +252,7 @@ class DigestAuthenticate extends BasicAuthenticate
      *
      * @return string
      */
-    protected function generateNonce()
+    protected function generateNonce(): string
     {
         $expiryTime = microtime(true) + $this->getConfig('nonceLifetime');
         $secret = $this->getConfig('secret');
@@ -266,7 +268,7 @@ class DigestAuthenticate extends BasicAuthenticate
      * @param string $nonce The nonce value to check.
      * @return bool
      */
-    protected function validNonce($nonce)
+    protected function validNonce(string $nonce): bool
     {
         $value = base64_decode($nonce);
         if ($value === false) {
@@ -276,7 +278,7 @@ class DigestAuthenticate extends BasicAuthenticate
         if (count($parts) !== 2) {
             return false;
         }
-        list($expires, $checksum) = $parts;
+        [$expires, $checksum] = $parts;
         if ($expires < microtime(true)) {
             return false;
         }

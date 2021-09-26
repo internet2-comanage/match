@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 /**
  * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
  * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
@@ -14,6 +16,8 @@
  */
 namespace Cake\Database;
 
+use Closure;
+
 /**
  * An interface used by Expression objects.
  */
@@ -25,7 +29,7 @@ interface ExpressionInterface
      * @param \Cake\Database\ValueBinder $generator Placeholder generator object
      * @return string
      */
-    public function sql(ValueBinder $generator);
+    public function sql(ValueBinder $generator): string;
 
     /**
      * Iterates over each part of the expression recursively for every
@@ -33,8 +37,8 @@ interface ExpressionInterface
      * passing as first parameter the instance of the expression currently
      * being iterated.
      *
-     * @param callable $visitor The callable to apply to all nodes.
-     * @return void
+     * @param \Closure $visitor The callable to apply to all nodes.
+     * @return $this
      */
-    public function traverse(callable $visitor);
+    public function traverse(Closure $visitor);
 }
