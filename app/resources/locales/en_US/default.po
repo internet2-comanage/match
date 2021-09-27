@@ -536,6 +536,9 @@ msgstr "Clear"
 msgid "match.op.clear.filters"
 msgstr "{0,plural,=1{Clear Filter} other{Clear Filters}}"
 
+msgid "match.op.configure"
+msgstr "Configure"
+
 msgid "match.op.configure.a"
 msgstr "Configure {0}"
 

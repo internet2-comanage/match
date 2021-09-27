@@ -90,7 +90,7 @@ class MatchgridsTable extends Table {
       ]
     ]);
     
-    $this->setAllowLookupPrimaryLink(['build', 'manage', 'pending', 'reconcile']);
+    $this->setAllowLookupPrimaryLink(['build', 'manage', 'configure', 'pending', 'reconcile']);
   }
   
   /**

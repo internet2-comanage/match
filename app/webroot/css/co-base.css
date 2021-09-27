@@ -166,6 +166,9 @@ body.logged-in #top-menu {
 #top-menu li a.dropdown-toggle {
   color: white;
 }
+#top-menu li a.dropdown-toggle:hover {
+  text-decoration: none;
+}
 #top-menu .material-icons {
   vertical-align: bottom;
   font-size: 23px;
@@ -1151,7 +1154,7 @@ td.indented {
 }
 .linked-row:hover,
 .linked-row:hover td {
-  background-color: #ffd !important;
+  background-color: #eee !important;
 }
 .menuitembutton {
   width: 250px;
@@ -1159,7 +1162,77 @@ td.indented {
 .submitCell {
   text-align: right;
 }
-/* Buttons */
+/* LOADING ANIMATION */
+@keyframes loading {
+  0%   { opacity: 0.3; }
+  30%  { opacity: 1.0; }
+  100% { opacity: 0.3; }
+}
+#co-loading {
+  display: none; /* revealed by JavaScript */
+  position: fixed;
+  z-index: 1100;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  margin: -25px 0 0 -60px;
+  padding: 2em 0;
+  line-height: 0;
+  text-align: center;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 60px;
+}
+#co-loading-redirect {
+  padding: 1em 1em 0;
+  text-align: center;
+}
+.co-loading-mini-input-container {
+  position: relative;
+}
+.co-loading-mini-input-container .co-loading-mini {
+  display: none;
+  position: relative;
+  right: 38px;
+  bottom: 2px;
+  margin-right: -26px;
+}
+#co-loading span,
+#co-loading-redirect span,
+.co-loading-mini span {
+  animation: 1.2s linear infinite both loading;
+  background-color: var(--cmg-spinner-blue);
+  display: inline-block;
+}
+#co-loading span {
+  height: 20px;
+  width: 20px;
+  border-radius: 10px;
+  margin: 0 2.5px;
+}
+#co-loading-redirect span {
+  height: 16px;
+  width: 16px;
+  border-radius: 8px;
+  margin: 0 2px;
+}
+.co-loading-mini span {
+  height: 6px;
+  width: 6px;
+  border-radius: 3px;
+  margin: 0 1px;
+}
+#co-loading span:nth-child(2),
+#co-loading-redirect span:nth-child(2),
+.co-loading-mini span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+#co-loading span:nth-child(3),
+#co-loading-redirect span:nth-child(3),
+.co-loading-mini span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+/* BUTTONS */
 .btn {
   text-transform: uppercase;
   font-weight: 500;

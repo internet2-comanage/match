@@ -111,7 +111,7 @@
                   'referenceid' => (!empty($c['referenceid']) ? $c['referenceid'] : 'new')
                 ],
                   'confirm' => __('match.op.assign.confirm'),
-                  'class'   => 'btn btn-primary']);
+                  'class'   => 'btn btn-primary nospin']);
             ?>
           </td>
         <?php endforeach; ?>

@@ -46,7 +46,6 @@ use \App\Lib\Enum\PermissionEnum;
   <div class="co-grid-header row">
     <div class="col"><?= __('match.ct.Matchgrids', [1]) ?></div>
     <div class="col"><?= __('match.fd.description') ?></div>
-    <div class="col col-md-2"><?= __('match.fd.action') ?></div>
   </div>
   <?php foreach($vv_matchgrids as $mg): ?>
   <?php
@@ -76,17 +75,6 @@ use \App\Lib\Enum\PermissionEnum;
     </div>
     <div class="col">
       <?= filter_var($mg['description'], FILTER_SANITIZE_SPECIAL_CHARS); ?>
-    </div>  
-    <div class="col col-md-2"> 
-      <?php
-        if($canManageGrid) {
-          print $this->Html->link(__('match.op.manage'),
-                                  ['controller' => 'Matchgrids',
-                                   'action'     => 'manage',
-                                   $mg['id']],
-                                  ['class' => 'btn btn-primary btn-sm']);
-        }
-      ?>
     </div>
   </div>
   <?php endforeach; // vv_matchgrids ?>

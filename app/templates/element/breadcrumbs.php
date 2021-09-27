@@ -30,9 +30,8 @@ use \Cake\Utility\Inflector;
 if($this->request->getRequestTarget(false) != '/') {
   // Don't bother rendering breadcrumbs if we're already at the top page
 
+  $controller = $this->request->getParam('controller');
   $action = $this->request->getParam('action');
-  // $this->name = Models
-  $modelsName = $this->name;
   
   $this->Breadcrumbs->setTemplates([
     'wrapper' => '{{content}}',
@@ -48,7 +47,7 @@ if($this->request->getRequestTarget(false) != '/') {
   );
 
   if(!empty($vv_cur_mg)
-     && ($modelsName != 'Matchgrids' || $action != 'manage')) {
+     && ($controller != 'Matchgrids' || $action != 'manage')) {
     // Link to matchgrid if set
     $this->Breadcrumbs->add(
       $vv_cur_mg->table_name,
@@ -82,15 +81,38 @@ if($this->request->getRequestTarget(false) != '/') {
        $vv_primary_link_obj->id]
     );
   }
+
+  // Insert Matchgrid "Configure" breadcrumb for matchgrid configuration pages
+  if (!empty($vv_cur_mg) &&
+      ($controller == 'MatchgridSettings' ||
+       $controller == 'Attributes'        ||
+       $controller == 'ApiUsers'          ||
+       $controller == 'AttributeGroups'   ||
+       $controller == 'AttributeMaps'     ||
+       $controller == 'Rules'             ||
+       $controller == 'RuleAttributes'    ||
+       $controller == 'SystemsOfRecord')) {
+    $crumbLinkText = 'match.op.configure';
+    $target = [
+      'controller' => 'matchgrids',
+      'action'     => 'configure',
+      $vv_cur_mg->id
+    ];
+
+    $this->Breadcrumbs->add(
+      __($crumbLinkText, [99]),
+      $target
+    );
+  }
   
-  if($action != 'index' && $action != 'manage'
-     && !($modelsName == 'Matchgrids' && $action == 'pending')) {
+  if($action != 'index' && $action != 'manage' && $action != 'configure'
+     && !($controller == 'Matchgrids' && $action == 'pending')) {
 
     // Default parent is index, to which we might need to append the Primary Link ID
-    $crumbLinkText = 'match.ct.'.$modelsName;
+    $crumbLinkText = 'match.ct.'.$controller;
 
     $target = [
-      'controller' => Inflector::dasherize($modelsName),
+      'controller' => Inflector::dasherize($controller),
       'action'     => 'index'
     ];
     
@@ -99,10 +121,10 @@ if($this->request->getRequestTarget(false) != '/') {
     }
 
     // Non-index special cases
-    if ($modelsName == 'Matchgrids' && $action == 'reconcile') {
+    if ($controller == 'Matchgrids' && $action == 'reconcile') {
       $crumbLinkText = 'match.ac.PendingRequests';
       $target = [
-        'controller' => Inflector::dasherize($modelsName),
+        'controller' => Inflector::dasherize($controller),
         'action'     => 'pending',
         $vv_cur_mg->id // will always be set for reconcile
       ];

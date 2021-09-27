@@ -162,13 +162,15 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       
     </div>
     
+    <!-- loading animation -->
+    <div id="co-loading"><span></span><span></span><span></span></div>
+    
     <!-- Load Javascript -->
     <?= $this->Html->script([
       'jquery/jquery-3.6.0.min.js',
       'bootstrap/bootstrap-4.6.0.bundle.min.js',
       'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
-      'jquery/spin/spin.min.js',
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',
       'jquery/noty/themes/comanage.js',
