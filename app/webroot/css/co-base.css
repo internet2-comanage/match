@@ -1117,10 +1117,11 @@ th {
   font-weight: 600;
 }
 th a {
-  color: white;
+  color: black;
+  text-decoration: underline;
 }
 th a:hover {
-  color: #ff3;
+  color: #555 !important;
   text-decoration: none !important;
 }
 td {
