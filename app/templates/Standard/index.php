@@ -235,7 +235,11 @@ function _column_key($modelsName, $c, $tz=null) {
                 foreach($linkActions as $a) {
                   // Does this user have permission for this action?
                   if($vv_permissions[$a]) {
-                    print $this->Html->link($label, ['action' => $a, $entity->id]);
+                    if(!empty($vv_cur_mg)) {
+                      print $this->Html->link($label, ['action' => $a, $entity->id, '?' => ['matchgrid_id' => $vv_cur_mg->id]]);
+                    } else {
+                      print $this->Html->link($label, ['action' => $a, $entity->id]);  
+                    }
                     $linked = true;
                     break 2;
                   }
