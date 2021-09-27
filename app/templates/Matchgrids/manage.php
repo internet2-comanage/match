@@ -34,6 +34,12 @@ declare(strict_types = 1);
 </div>
 
 <section class="inner-content">
+  <?php if(!empty($vv_cur_mg->description)): ?>
+    <p class="matchgrid-description">
+      <?= $vv_cur_mg->description; ?>
+    </p>
+  <?php endif; ?>
+  
   <!-- Matchgrid Management -->
   <div id="matchgrid-management" class="call-to-action-blocks">
     <div class="call-to-action">
