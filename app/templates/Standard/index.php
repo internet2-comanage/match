@@ -214,6 +214,34 @@ function _column_key($modelsName, $c, $tz=null) {
                 print $entity->$col;
               }
               break;
+            case 'button':
+              $buttonAttrs = [];
+              $buttonText = $entity->$col;
+              if(!empty($cfg['button']['attrs'])) {
+                $buttonAttrs = $cfg['button']['attrs'];
+              }
+              $buttonAttrs['type'] = 'button';
+              if(!empty($cfg['button']['text']) && $cfg['button']['text'] != 'fieldVal') {
+                $buttonText = $cfg['button']['text'];
+              }
+              if(!empty($cfg['truncate']) && is_int($cfg['truncate'])) {
+                $buttonText = (strlen($buttonText) > $cfg['truncate']) ? substr($buttonText,0,$cfg['truncate']).'...' : $buttonText;
+              }
+              if(!empty($cfg['button']['popover'])) {
+                if($cfg['button']['popover'] == 'fieldVal') {
+                  $buttonAttrs['data-content'] = $entity->$col;
+                } else {
+                  $buttonAttrs['data-content'] = $cfg['button']['popover'];  
+                }
+                $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
+                $buttonAttrs['title'] = $label;  
+                $buttonAttrs['data-toggle'] = 'popover';
+                $buttonAttrs['data-container'] = 'body';
+                $buttonAttrs['data-placement'] = 'top';
+                $buttonAttrs['data-animation'] = 'false';
+              }
+              print $this->Form->button($buttonText, $buttonAttrs);  
+              break;
             case 'link':
             case 'echo':
             default:
