@@ -282,7 +282,8 @@ class AppController extends Controller {
       } else {
         // We already have the primary link object in a viewvar
         
-        $plObj = $this->viewVars['vv_primary_link_obj'];
+        $ViewBuilder = $this->viewBuilder();
+        $plObj = $ViewBuilder->getVar('vv_primary_link_obj');
         
         if(!empty($plObj->matchgrid_id)) {
           $mgid = $plObj->matchgrid_id;
