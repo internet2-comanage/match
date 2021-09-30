@@ -259,19 +259,15 @@
        location.href = $(this).find('a.row-link').attr('href');
     });
 
-    // Add a spinner when a form is submitted or when any item is clicked with a "spin" class
-    $("input[type='submit'], .spin").click(function() {
+    // Add loading animation when a form is submitted, when any item with a "spin" class is clicked, 
+    // or on any button or anchor tag lacking the .nospin class.
+    $("input[type='submit'], button:not(.nospin), a:not(.nospin), .spin").click(function() {
 
-      var spinnerDiv = '<div id="coSpinner"></div>';
-      $("body").append(spinnerDiv);
-
-      var coSpinnerTarget = document.getElementById('coSpinner');
-      // coSpinnerOpts are set in js/comanage.js
-      var coSpinner = new Spinner(coSpinnerOpts).spin(coSpinnerTarget);
+      displaySpinner();
 
       // Test for invalid fields (HTML5) and turn off spinner explicitly if found
       if(document.querySelectorAll(":invalid").length) {
-        coSpinner.stop();
+        stopSpinner();
       }
 
     });

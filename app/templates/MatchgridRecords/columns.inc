@@ -36,7 +36,7 @@ $enableSearch = true;
 // force the model's table only to the one associated with the matchgrid
 $indexColumns = [
   'id' => [
-    'type'       => 'echo',
+    'type'       => 'link',
     'sortable'   => true
   ],
   'sor' => [

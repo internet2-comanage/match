@@ -66,4 +66,16 @@
       ?>
     </li>
   <?php endif; // $vv_menu_permissions['reconcile'] ?>
+  <?php if($vv_menu_permissions['matchgrid_settings']): ?>
+    <li class="configMenu">
+      <?= $this->Html->link(
+        '<em class="material-icons" aria-hidden="true">settings</em>
+         <span class="menu-title">' .  __('match.op.configure') . '</span>',
+        ['controller' => 'Matchgrids',
+          'action' => 'configure',
+          $vv_cur_mg->id],
+        ['escape' => false]);
+      ?>
+    </li>
+  <?php endif; // $vv_menu_permissions['matchgrid_settings'] ?>
 </ul>

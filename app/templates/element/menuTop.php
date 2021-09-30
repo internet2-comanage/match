@@ -30,11 +30,11 @@
   <ul>
     <?php if($vv_menu_permissions['matchgrids']): ?>
       <li id="top-menu-platform">
-        <a class="dropdown-toggle" href="#" role="button" id="platform-dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <a class="dropdown-toggle nospin" href="#" role="button" id="platform-dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
           <span class="top-menu-link-text">
             <?= __('match.op.platform'); ?>
           </span>
-          <em class="material-icons">settings</em>
+          <em class="material-icons">build</em>
         </a>
 
         <div class="dropdown-menu" aria-labelledby="platform-dropdown-toggle">
@@ -65,7 +65,7 @@
       </li>
     <?php endif; ?>
     <li id="top-menu-user">
-      <a class="dropdown-toggle" href="#" role="button" id="user-panel-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+      <a class="dropdown-toggle nospin" href="#" role="button" id="user-panel-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
         <span class="top-menu-link-text">
           <?= $vv_user['username']; ?>
         </span>

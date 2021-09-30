@@ -263,7 +263,7 @@ function _column_key($modelsName, $c, $tz=null) {
                 foreach($linkActions as $a) {
                   // Does this user have permission for this action?
                   if($vv_permissions[$a]) {
-                    print $this->Html->link($label, ['action' => $a, $entity->id]);
+                      print $this->Html->link($label, ['action' => $a, $entity->id]);  
                     $linked = true;
                     break 2;
                   }
@@ -306,7 +306,7 @@ function _column_key($modelsName, $c, $tz=null) {
               array_merge_recursive(['action' => 'delete'], $linkArgs),
               // XXX should be configurable which field we put in, maybe displayField?
               ['confirm' => __($product.'.op.delete.confirm', [$entity->id]),
-               'class'   => 'deletebutton']
+               'class'   => 'deletebutton nospin']
             );
           }
 
@@ -329,7 +329,7 @@ function _column_key($modelsName, $c, $tz=null) {
                       array_merge_recursive(['action' => $a['action']], $linkArgs),
                       // XXX should be configurable which field we put in, maybe displayField?
                       ['confirm' => __($confirmKey, [$entity->id]),
-                       'class'   => $a['class']]
+                       'class'   => $a['class'] . ' nospin']
                     );
                   } elseif(!empty($a['controller'])) {
                     // We're linking into a related controller

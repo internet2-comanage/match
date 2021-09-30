@@ -57,8 +57,8 @@
     display: inline;
   }
   #user-panel {
-    width: 400px;
-    min-width: 0;
+    min-width: 400px;
+    max-width: unset;
   }
   #user-panel-user-info {
     border-top: none;
@@ -204,9 +204,8 @@
   }
   /* MATCHGRID MANAGEMENT */
   #matchgrid-config-menu {
-    display: grid;
+    column-count: 3;
     column-gap: 1em;
-    grid-template-columns: 1fr 1fr 1fr 1fr;
     margin-bottom: 4em;
   }
   /* RECONCILE TABLE */

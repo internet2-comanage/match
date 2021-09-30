@@ -50,7 +50,7 @@ class MatchgridsController extends StandardController {
   public function beforeFilter(EventInterface $event) {
     // Only certain actions require a matchgrid ID
     if(in_array($this->request->getParam('action'), 
-                ['build', 'manage', 'pending', 'reconcile'])) {
+                ['build', 'manage', 'configure', 'pending', 'reconcile'])) {
       $this->Matchgrids->setRequiresMatchgrid(true);
     }
     
@@ -102,6 +102,7 @@ class MatchgridsController extends StandardController {
       'edit'      => $platformAdmin,
       'index'     => $platformAdmin,
       'manage'    => $platformAdmin || $mgAdmin,
+      'configure' => $platformAdmin || $mgAdmin,
       'pending'   => $platformAdmin || $mgAdmin || $recMgr,
       'reconcile' => $platformAdmin || $mgAdmin || $recMgr,
       // We allow anyone to access select since we don't have a matchgrid context yet.
@@ -123,6 +124,17 @@ class MatchgridsController extends StandardController {
   
   public function manage(string $id) {
     $this->set('vv_title', __('match.op.manage.a', [$this->cur_mg->table_name]));
+  }
+
+  /**
+   * Configure a matchgrid. This is an index of items to configure for the matchgrid.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  String $id Matchgrid ID
+   */
+
+  public function configure(string $id) {
+    $this->set('vv_title', __('match.op.configure.a', [$this->cur_mg->table_name]));
   }
   
   /**
