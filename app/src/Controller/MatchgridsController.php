@@ -64,9 +64,9 @@ class MatchgridsController extends StandardController {
    * @param  Integer $id Matchgrid ID
    */
   
-  public function build(int $id) {
+  public function build(string $id) {
     try {
-      $this->Matchgrids->build($id);
+      $this->Matchgrids->build((int)$id);
       $this->Flash->success(__('match.rs.build'));
     }
     catch(Exception $e) {

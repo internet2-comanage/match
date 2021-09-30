@@ -725,6 +725,13 @@ body.logged-in #top-menu {
   color: #222;
   margin-right: 0.5em;
 }
+/* MATCHGRID RECORDS INDEX */
+body.matchgridrecords .popover {
+  max-width: unset;
+}
+body.matchgridrecords .popover-header {
+  font-size: 1em;
+}
 /* PAGINATION */
 #pagination {
   margin: 0;
@@ -1270,9 +1277,6 @@ td.indented {
   color: white !important;
   text-decoration: none !important;
 }
-.btn:focus {
-  border: 1px dotted white;
-}
 .btn-primary.disabled,
 .btn-primary:disabled {
   color: #fff;
@@ -1293,6 +1297,12 @@ td.indented {
 .btn-secondary {
   background-color: #c33; /* red */
   color: white;
+}
+.btn.link {
+  font-size: 1em;
+  text-decoration: underline;
+  color: var(--cmg-blue-primary);
+  border: none;
 }
 /* Call to Action Blocks */
 .call-to-action {

@@ -291,7 +291,7 @@ class StandardController extends AppController {
     $link = $this->getPrimaryLink(true);
     
     if(!empty($link)) {
-      $redirect[ $link['linkattr'] ] = $link['linkvalue'];
+      $redirect['?'] = [ $link['linkattr'] => $link['linkvalue'] ];
     }
     
     return $this->redirect($redirect);

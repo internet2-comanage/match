@@ -171,6 +171,11 @@
 
     // Make all select form controls Bootstrappy
     $("select").addClass("form-control");
+    
+    // Enable Bootstrap Popovers. Unless needed elsewhere, constrain this to #content
+    $(function () {
+      $('#content [data-toggle="popover"]').popover()
+    });
 
     // Other buttons (jQuery)
     $(".addbutton").button({
