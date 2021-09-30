@@ -51,7 +51,7 @@ $indexColumns = [
     'type'       => 'button',
     'button'     => [
       'text'       => 'fieldVal',
-      'attrs'      => ['class' => 'btn link referenceid'],
+      'attrs'      => ['class' => 'btn link referenceid nospin'],
       'popover'    => 'fieldVal',
     ],
     'truncate'   => 8,
