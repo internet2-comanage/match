@@ -217,21 +217,21 @@ function _column_key($modelsName, $c, $tz=null) {
             case 'button':
               $buttonAttrs = [];
               $buttonText = $entity->$col;
-              if(!empty($cfg['buttonAttrs'])) {
-                $buttonAttrs = $cfg['buttonAttrs'];
+              if(!empty($cfg['button']['attrs'])) {
+                $buttonAttrs = $cfg['button']['attrs'];
               }
               $buttonAttrs['type'] = 'button';
-              if(!empty($cfg['buttonText']) && $cfg['buttonText'] != 'fieldVal') {
-                $buttonText = $cfg['buttonText'];
+              if(!empty($cfg['button']['text']) && $cfg['button']['text'] != 'fieldVal') {
+                $buttonText = $cfg['button']['text'];
               }
               if(!empty($cfg['truncate']) && is_int($cfg['truncate'])) {
                 $buttonText = (strlen($buttonText) > $cfg['truncate']) ? substr($buttonText,0,$cfg['truncate']).'...' : $buttonText;
               }
-              if(!empty($cfg['popover'])) {
-                if($cfg['popover'] == 'fieldVal') {
+              if(!empty($cfg['button']['popover'])) {
+                if($cfg['button']['popover'] == 'fieldVal') {
                   $buttonAttrs['data-content'] = $entity->$col;
                 } else {
-                  $buttonAttrs['data-content'] = $cfg['popover'];  
+                  $buttonAttrs['data-content'] = $cfg['button']['popover'];  
                 }
                 $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
                 $buttonAttrs['title'] = $label;  
