@@ -73,10 +73,10 @@ $hasActiveFilters = false;
           ?>
           <button class="top-search-active-filter deletebutton spin" type="button" aria-controls="<?php print $aria_controls; ?>" title="<?= __('match.op.clear.filters',[1]);?>">
              <span class="top-search-active-filter-title">
-               <?= print $vv_searchable_attributes[$key]['label']; ?>
+               <?= $vv_searchable_attributes[$key]['label']; ?>
              </span>
              <span class="top-search-active-filter-value">
-               <?= print filter_var($search_params[$key], FILTER_SANITIZE_SPECIAL_CHARS); ?>
+               <?= filter_var($search_params[$key], FILTER_SANITIZE_SPECIAL_CHARS); ?>
              </span>
           </button>
         <?php endforeach; ?>
