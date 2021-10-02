@@ -53,12 +53,21 @@ use \App\Lib\Enum\PermissionEnum;
        && !$vv_menu_permissions['matchgrids']) {
       continue;
     }
+    
     // Can manage this matchgrid?
-    $canManageGrid = isset($vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin])
-      && $vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin]
-      // Proxy for platform admin
-      || $vv_menu_permissions['matchgrids'];
+    $canManageGrid = (isset($vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin])
+                            && $vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::MatchgridAdmin])
+                      // Proxy for platform admin
+                      || $vv_menu_permissions['matchgrids'];
+    
+    // Can review pending requests for this matchgrid?
+    $canReconcile = (isset($vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::ReconciliationManager])
+                          && $vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::ReconciliationManager])
+                    ||
+                    (isset($vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::ReconciliationSupport])
+                                          && $vv_menu_permissions['gridroles'][$mg['id']][PermissionEnum::ReconciliationSupport]);
   ?>
+  <?php if($canManageGrid || $canReconcile): ?>
   <div class="row co-row linked-row spin">
     <div class="col">
       <?php
@@ -68,15 +77,21 @@ use \App\Lib\Enum\PermissionEnum;
               'action'     => 'manage',
               $mg['id']],
               ['class' => 'row-link']);
-        } else {
-          print filter_var($mg['table_name'], FILTER_SANITIZE_SPECIAL_CHARS);
+        } elseif($canReconcile) {
+          print $this->Html->link($mg['table_name'],
+            ['controller' => 'Matchgrids',
+              'action'     => 'pending',
+              $mg['id']],
+              ['class' => 'row-link']);
         }
+        // else the user has no permission, so why are we here?
       ?>
     </div>
     <div class="col">
       <?= filter_var($mg['description'], FILTER_SANITIZE_SPECIAL_CHARS); ?>
     </div>
   </div>
+  <?php endif; // canManageGrid || canReconcile ?>
   <?php endforeach; // vv_matchgrids ?>
 </div>
 <?php endif; // vv_matchgrids ?>
