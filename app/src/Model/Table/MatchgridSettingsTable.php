@@ -199,26 +199,30 @@ class MatchgridSettingsTable extends Table {
     $validator->add(
       'referenceid_start',
       'content',
-      [ 'rule' => [ 'range', 1, null ] ]
+      [ 'rule' => [ 'range', 1, PHP_INT_MAX ],
+        'message' => __('match.er.val.range', [1, PHP_INT_MAX])  ]
     );
-    $validator->allowEmpty('referenceid_start');
+    $validator->allowEmptyString('referenceid_start');
     
     $validator->add(
       'referenceid_prefix',
       'content',
-      [ 'rule' => [ 'maxLength', 32 ] ]
+      [ 'rule' => [ 'maxLength', 32 ],
+        'message' => __('match.er.val.length', [32]) ]
     );
     $validator->allowEmptyString('referenceid_prefix');
     
     $validator->add(
       'notification_email',
       'length',
-      [ 'rule' => [ 'maxLength', 80 ] ]
+      [ 'rule' => [ 'maxLength', 80 ],
+        'message' => __('match.er.val.length', [80]) ]
     );
     $validator->add(
       'notification_email',
       'content',
-      [ 'rule' => 'email' ]
+      [ 'rule' => 'email',
+        'message' => __('match.er.val.email') ]
     );
     $validator->allowEmptyString('notification_email');
     

@@ -79,7 +79,8 @@ class SystemsOfRecordTable extends Table {
     $validator->add(
       'label',
       'length',
-      [ 'rule' => [ 'maxLength', 80 ] ]
+      [ 'rule' => [ 'maxLength', 80 ],
+        'message' => __('match.er.val.length', [80]) ]
     );
     $validator->notEmptyString('label');
     
@@ -103,12 +104,14 @@ class SystemsOfRecordTable extends Table {
     $validator->add(
       'notification_email',
       'length',
-      [ 'rule' => [ 'maxLength', 80 ] ]
+      [ 'rule' => [ 'maxLength', 80 ],
+        'message' => __('match.er.val.length', [80]) ]
     );
     $validator->add(
       'notification_email',
       'content',
-      [ 'rule' => 'email' ]
+      [ 'rule' => 'email',
+        'message' => __('match.er.val.email') ]
     );
     $validator->allowEmptyString('notification_email');
     

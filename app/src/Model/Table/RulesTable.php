@@ -83,7 +83,8 @@ class RulesTable extends Table {
     $validator->add(
       'name',
       'length',
-      [ 'rule' => [ 'maxLength', 32 ] ]
+      [ 'rule' => [ 'maxLength', 32 ],
+        'message' => __('match.er.val.length', [32]) ]
     );
     $validator->notEmptyString('name');
     
@@ -97,7 +98,8 @@ class RulesTable extends Table {
     $validator->add(
       'description',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->allowEmptyString('description');
     

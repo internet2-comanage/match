@@ -69,7 +69,8 @@ class MetaTable extends Table {
     $validator->add(
       'upgrade_version',
       'length',
-      [ 'rule' => [ 'maxLength', 16 ] ]
+      [ 'rule' => [ 'maxLength', 16 ],
+        'message' => __('match.er.val.length', [16]) ]
     );
     $validator->notEmptyString('upgrade_version');
     

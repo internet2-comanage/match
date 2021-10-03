@@ -95,7 +95,8 @@ class PermissionsTable extends Table {
     $validator->add(
       'username',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->notEmptyString('username');
     
@@ -104,7 +105,7 @@ class PermissionsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('matchgrid_id');
+    $validator->allowEmptyString('matchgrid_id');
     
     $validator->add(
       'permission',

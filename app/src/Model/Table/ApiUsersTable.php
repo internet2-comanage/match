@@ -171,7 +171,8 @@ class ApiUsersTable extends Table {
     $validator->add(
       'username',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     // notEmpty is old style, use notBlank
     $validator->notEmptyString('username');
@@ -179,7 +180,8 @@ class ApiUsersTable extends Table {
     $validator->add(
       'password',
       'length',
-      [ 'rule' => [ 'maxLength', 80 ] ]
+      [ 'rule' => [ 'maxLength', 80 ],
+        'message' => __('match.er.val.length', [80]) ]
     );
     $validator->notEmptyString('password');
     
@@ -188,14 +190,14 @@ class ApiUsersTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('matchgrid_id');
+    $validator->allowEmptyString('matchgrid_id');
     
     $validator->add(
       'system_of_record_id',
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('system_of_record_id');
+    $validator->allowEmptyString('system_of_record_id');
     
     return $validator; 
   }

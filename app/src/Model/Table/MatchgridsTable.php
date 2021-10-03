@@ -171,7 +171,8 @@ class MatchgridsTable extends Table {
     $validator->add(
       'table_name',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->add(
       'table_name',
@@ -184,7 +185,8 @@ class MatchgridsTable extends Table {
     $validator->add(
       'description',
       'length',
-      [ 'rule' => [ 'maxLength', 128 ] ]
+      [ 'rule' => [ 'maxLength', 128 ],
+        'message' => __('match.er.val.length', [128]) ]
     );
     $validator->allowEmptyString('description');
     

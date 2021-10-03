@@ -309,6 +309,9 @@ msgstr "Unknown search type '{0}'"
 msgid "match.er.table"
 msgstr "Matchgrid table %1$s does not exist"
 
+msgid "match.er.val.email"
+msgstr "Provided value does not appear to be an email address"
+
 msgid "match.er.val.length"
 msgstr "Provided value exceeds maximum length of {0}"
 
@@ -503,7 +506,7 @@ msgid "match.in.matchgrid.reconcile"
 msgstr "Resolve matching records when COmanage determines the same person may be coming from multiple systems of record."
 
 msgid "match.in.matchgrid.select"
-msgstr "Select the Matchgrid you'd like to manage."
+msgstr "Select the Matchgrid you would like to work with."
 
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
