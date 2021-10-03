@@ -117,7 +117,7 @@ class RulesTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmpty('ordr');
+    $validator->allowEmptyString('ordr');
     
     return $validator; 
   }

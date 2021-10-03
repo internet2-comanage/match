@@ -583,6 +583,11 @@ class MatchService extends PostgresService {
     //     how we handle all this
           switch($ruleattr->search_type) {
             case SearchTypeEnum::Distance:
+              if(empty($attribute->search_distance)) {
+                // We're configured for search distance but we don't have a value
+                Log::write('debug', $sor . "/" . $sorid . " No search distance configured for attribute " . $attribute->name . ", skipping rule " . $rule->name);
+                continue 2;
+              }
               $maxdistance = (int)($attribute->search_distance)+1;
               $attrclause = "LEVENSHTEIN_LESS_EQUAL("
                           . $colclause 
@@ -595,6 +600,11 @@ class MatchService extends PostgresService {
               $attrclause = $colclause . "=?";
               break;
             case SearchTypeEnum::Mapping:
+              if(empty($attribute->attribute_map_id)) {
+                // We're configured for attribute mapping, but we don't have a Map
+                Log::write('debug', $sor . "/" . $sorid . " No Attribute Map configured for attribute " . $attribute->name . ", skipping rule " . $rule->name);
+                continue 2;
+              }
               $qclause = (!$attribute->case_sensitive ? "LOWER(query)" : "query");
               $attrclause = "(" . $colclause . "
                             IN (SELECT value
@@ -606,6 +616,11 @@ class MatchService extends PostgresService {
               $attrSql['vals'][$ruleattr->attribute->id][] = (!$attribute->case_sensitive ? strtolower($val) : $val);
               break;
             case SearchTypeEnum::Substring:
+              if(empty($attribute->search_substr_from) || empty($attribute->search_substr_for)) {
+                // We're configured for substring search but we don't have a value
+                Log::write('debug', $sor . "/" . $sorid . " Substring search values not properly configured for attribute " . $attribute->name . ", skipping rule " . $rule->name);
+                continue 2;
+              }
               $attrclause = "SUBSTRING("
                           . $colclause
                           . " FROM "
