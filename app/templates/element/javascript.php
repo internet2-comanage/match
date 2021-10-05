@@ -119,7 +119,7 @@
         $("#user-panel").hide();
       }
       // Hide popovers on click outside but don't close current popover when interacting with content inside it
-      $('#content [data-original-title]').each(function () {
+      $('#content [data-toggle="popover"]').each(function () {
         if (!$(this).is(e.target) && $('.popover.show').has(e.target).length === 0) {
           $(this).popover('hide');
         }
