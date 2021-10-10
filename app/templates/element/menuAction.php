@@ -20,7 +20,7 @@
  * limitations under the License.
  *
  * @link          http://www.internet2.edu/comanage COmanage Project
- * @package       registry
+ * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
