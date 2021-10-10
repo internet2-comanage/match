@@ -170,9 +170,6 @@
       $("#top-search-clear").click();
     });
 
-    // Accordion
-    $(".accordion").accordion();
-
     // Make all submit buttons pretty (Bootstrap)
     $("input:submit").addClass("spin submit-button btn btn-primary");
 
@@ -181,84 +178,7 @@
     
     // Enable Bootstrap Popovers. Unless needed elsewhere, constrain this to #content
     $('#content [data-toggle="popover"]').popover();
-
-    // Other buttons (jQuery)
-    $(".addbutton").button({
-      icons: {
-        primary: 'ui-icon-circle-plus'
-      },
-      text: true
-    });
-
-    $(".buildbutton").button({
-      icons: {
-        primary: 'ui-icon-gear'
-      },
-      text: true
-    });
-
-    $(".configurebutton").button({
-      icons: {
-        primary: 'ui-icon-pencil'
-      },
-      text: true
-    });
     
-    $(".copybutton").button({
-      icons: {
-        primary: 'ui-icon-copy'
-      },
-      text: true
-    });
-    
-    $(".deletebutton").button({
-      icons: {
-        primary: 'ui-icon-circle-close'
-      },
-      text: true
-    });
-    
-    $(".editbutton").button(
-      {  classes: {
-      "ui-button": "highlight"
-      },
-      icons: {
-        primary: 'ui-icon-pencil'
-      },
-      text: true
-    });
-    
-    $(".linkbutton").button({
-      icons: {
-        primary: 'ui-icon-extlink'
-      },
-      text: true
-    });
-    
-    $(".reconcilebutton").button({
-      icons: {
-        primary: 'ui-icon-transferthick-e-w'
-      },
-      text: true
-    });
-    
-    // Dialog
-    // This generic dialog gets modified by the calling function
-    $("#dialog").dialog({
-      autoOpen: false,
-      resizable: false,
-      modal: true,
-// XXX need to properly localize strings
-      buttons: {
-        '<?php print __('op.cancel'); ?>': function() {
-          $(this).dialog('close');
-        },
-        '<?php print __('op.ok'); ?>': function() {
-          $(this).dialog('close');
-        }
-      }
-    });
-
     // Generic row click handling
     $('.linked-row').click(function (e) {
        location.href = $(this).find('a.row-link').attr('href');

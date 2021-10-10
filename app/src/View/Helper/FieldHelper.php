@@ -152,7 +152,7 @@ class FieldHelper extends Helper {
         <span class="required">' . __('match.fd.req') . '</span>
       </div>
       <div class="field-info">
-        ' . $this->Form->submit($label) . '
+        ' . $this->Form->submit($label, ['class' => 'spin submit-button btn btn-primary']) . '
       </div>
     </li>';
   }

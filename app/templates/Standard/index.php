@@ -92,9 +92,10 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php if($vv_permissions['add']): ?>
     <ul id="topLinks">
       <li>
-        <?= $this->Html->link(__('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
+        <?= $this->Html->link('<em class="material-icons" aria-hidden="true">add_circle</em> ' . 
+          __('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
           array_merge($linkFilter, ['action' => 'add']),
-          ['class' => 'addbutton']); ?>
+          ['escape' => false, 'class' => 'addbutton']); ?>
       </li>
       <?php
         if(!empty($topLinks)) {
@@ -104,7 +105,7 @@ function _column_key($modelsName, $c, $tz=null) {
                 $this->Html->link(
                   $t['label'],
                   array_merge($linkFilter, $t['link']),
-                  ['class' => $t['class']]
+                  ['escape' => false, 'class' => $t['class']]
                 ) . '
               </li>';
             }
@@ -281,75 +282,134 @@ function _column_key($modelsName, $c, $tz=null) {
       <?php endforeach; // $indexColumns ?>
       <td>
         <?php
+
+          // Action list for command menu dropdown / button listing
+          $action_args = array();
+          $action_args['vv_attr_mdl'] = "Index";
+          $action_args['vv_attr_id'] =  $entity->id;
+          
+          // Edit
           if($vv_permissions['edit']) {
-            print $this->Html->link(
-              __('match.op.edit'),
-              array_merge_recursive(['action' => 'edit'], $linkArgs),
-              ['class' => 'editbutton']
+            $action_args['vv_actions'][] = array(
+              'order' => $this->Menu->getMenuOrder('Edit'),
+              'icon' => $this->Menu->getMenuIcon('Edit'),
+              'url' => $this->Url->build(array_merge_recursive(['action' => 'edit'], $linkArgs)),
+              'label' => __('match.op.edit')
             );
           }
 
+          // Duplicate
           if(isset($vv_permissions['duplicate']) && $vv_permissions['duplicate']) {
-            print $this->Html->link(
-              __('match.op.duplicate'),
-              array_merge_recursive(['action' => 'duplicate'], $linkArgs),
-              ['class' => 'copybutton']
+            $action_args['vv_actions'][] = array(
+              'order' => $this->Menu->getMenuOrder('Duplicate'),
+              'icon' => $this->Menu->getMenuIcon('Duplicate'),
+              'url' => $this->Url->build(array_merge_recursive(['action' => 'duplicate'], $linkArgs)),
+              'label' => __('match.op.duplicate')
             );
           }
 
-          if($vv_permissions['delete']) {
-            // XXX this is throwing CSRF error even though delete button on edit-record page is working?
-            //     probably because this is using Form helper, but we're outside of a form?
-            print $this->Form->postLink(
-              __('match.op.delete'),
-              array_merge_recursive(['action' => 'delete'], $linkArgs),
-              // XXX should be configurable which field we put in, maybe displayField?
-              ['confirm' => __('match.op.delete.confirm', [$entity->id]),
-               'class'   => 'deletebutton nospin']
-            );
-          }
-
+          // Insert additional actions as per the .inc file
           if(!empty($indexActions)) {
-            // Insert additional actions as per the .inc file
 
             if(!isset($entity->status) || $entity->status == StatusEnum::Active) {
+                $actionOrderDefault = $this->Menu->getMenuOrder('Default');
               foreach($indexActions as $a) {
                 if($vv_permissions[ $a['action'] ]) {
-                  // If we have a .confirm text, use postLink instead
+                  $actionOrder = !empty($a['order']) ? $a['order'] : $actionOrderDefault++;
+                  $actionIcon = !empty($a['icon']) ? $a['icon'] : $this->Menu->getMenuIcon('Default');
+                  $actionClass = !empty($a['class']) ? $a['class'] : '';
+                  $actionUrl = ''; 
+                  $actionLabel = '';
+                  $actionOnClick = []; // used for confirmation dialog 
 
+                  // Generate the link text and urls:
+
+                  // If we have a .confirm text, we need to generate a confirm dialog box
                   $confirmKey = 'match.op.'.$a['action'].'.confirm';
                   $confirmTxt = __($confirmKey);
 
                   if($confirmTxt != $confirmKey) {
                     // We found the localized string
-
-                    print $this->Form->postLink(
-                      __('match.op.' . $a['action']),
-                      array_merge_recursive(['action' => $a['action']], $linkArgs),
-                      // XXX should be configurable which field we put in, maybe displayField?
-                      ['confirm' => __($confirmKey, [$entity->id]),
-                       'class'   => $a['class'] . ' nospin']
+                    $actionPostBtnArray = array_merge_recursive(['action' => $a['action']], $linkArgs);
+                    $actionUrl = $this->Url->build(array_merge_recursive(['action' => $a['action']], $linkArgs));
+                    // XXX should be configurable which field we put in, maybe displayField?
+                    $action_args['vv_actions'][] = array(
+                      'order' => $actionOrder,
+                      'icon' =>  $actionIcon,
+                      'url' => 'javascript:void(0);',
+                      'label' => __('match.op.' . $a['action']),
+                      'class' => !empty($actionClass) ? $actionClass . ' nospin' : 'nospin',
+                      'onclick' => array(
+                        'dg_bd_txt' => __($confirmKey, [$entity->id]), // dialog body text
+                        'dg_post_btn_array' => $actionPostBtnArray,    // postButton array for building the postButton
+                        'dg_url' => $actionUrl,                        // action url for building a unique ID
+                        'dg_conf_btn' => __('match.op.confirm'),       // dialog confirm button text
+                        'dg_cancel_btn' => __('match.op.cancel'),      // dialog cancel button text
+                        'dg_title' => __('match.op.confirm')           // dialog box title
+                      ),
                     );
+                    
                   } elseif(!empty($a['controller'])) {
                     // We're linking into a related controller
-                    print $this->Html->link(
-                      __('match.ct.' . Inflector::camelize(Inflector::pluralize($a['controller'])), [99]),
+                    $actionLabel = __('match.ct.' . Inflector::camelize(Inflector::pluralize($a['controller'])), [99]);
+                    $actionUrl = $this->Url->build(
                       ['controller' => $a['controller'],
-                       'action'     => $a['action'],
-                       '?' => [ $tableFK => $entity->id] ],
-                      ['class' => $a['class']]
+                        'action'     => $a['action'],
+                        '?' => [ $tableFK => $entity->id] ]
                     );
                   } else {
-                    print $this->Html->link(
-                      __('match.op.' . $a['action']),
-                      array_merge_recursive(['action' => $a['action']], $linkArgs),
-                      ['class' => $a['class']]
+                    $actionLabel = __('match.op.' . $a['action']); 
+                    $actionUrl = $this->Url->build(
+                      array_merge_recursive(['action' => $a['action']], $linkArgs)
                     );
                   }
+
+                  // If a specific label is sent in the config, use it instead
+                  if(!empty($a['label'])) {
+                    $actionLabel = $a['label'];
+                  }
+
+                  // Set the action link configuration
+                  $action_args['vv_actions'][] = array(
+                    'order' => $actionOrder,
+                    'icon' => $actionIcon,
+                    'url' => $actionUrl,
+                    'label' => $actionLabel,
+                    'class' => $actionClass,
+                    'onclick' => $actionOnClick
+                  );    
                 }
               }
             }
           }
+
+          // Delete
+          if($vv_permissions['delete']) {
+            $actionPostBtnArray = array_merge_recursive(['action' => 'delete'], $linkArgs);
+            $actionUrl = $this->Url->build(array_merge_recursive(['action' => 'delete'], $linkArgs));
+            $action_args['vv_actions'][] = array(
+              'order' => $this->Menu->getMenuOrder('Delete'),
+              'icon' =>  $this->Menu->getMenuIcon('Delete'),
+              'url' => 'javascript:void(0);',
+              'label' => __('match.op.delete'),
+              'class' => 'deletebutton nospin',
+              'onclick' => array(
+                'dg_bd_txt' => __('match.op.delete.confirm', [$entity->id]),
+                'dg_post_btn_array' => $actionPostBtnArray,
+                'dg_url' => $actionUrl,
+                'dg_conf_btn' => __('match.op.remove'),
+                'dg_cancel_btn' => __('match.op.cancel'),
+                'dg_title' => __('match.op.remove')
+              ),
+            );
+          }
+
+          if(!empty($action_args['vv_actions'])) {
+            print '<div class="field-actions">';
+            print $this->element('menuAction', $action_args);
+            print '</div>';
+          }
+          
         ?>
       </td>
     </tr>
@@ -360,6 +420,6 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php endif; ?>
   </table>
 </div>
-
+  
 <?php
   print $this->element("pagination");

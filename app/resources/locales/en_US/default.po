@@ -533,6 +533,9 @@ msgstr "Build"
 msgid "match.op.build.confirm"
 msgstr "Are you sure you wish to (re)build this matchgrid?"
 
+msgid "match.op.cancel"
+msgstr "Cancel"
+
 msgid "match.op.clear"
 msgstr "Clear"
 
@@ -544,6 +547,9 @@ msgstr "Configure"
 
 msgid "match.op.configure.a"
 msgstr "Configure {0}"
+
+msgid "match.op.confirm"
+msgstr "Confirm"
 
 msgid "match.op.delete"
 msgstr "Delete"
@@ -625,6 +631,9 @@ msgstr "Generate New Reference ID"
 
 msgid "match.op.reconcile.request"
 msgstr "Reconcile Unresolved Request {0}/{1}"
+
+msgid "match.op.remove"
+msgstr "Remove"
 
 msgid "match.op.save"
 msgstr "Save"

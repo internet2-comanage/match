@@ -1,12 +1,21 @@
 :root {
-  --cmg-blue-primary: #0c75c0;
-  --cmg-banner-blue: #aed9f9;
-  --cmg-banner-green: #2a2;
-  --cmg-spinner-blue: #9fc6e2;
-  --cmg-spinner-green: #2a2;
-  --cmg-infobox-yellow: #fbec88;
-  --cmg-warn-yellow: #fcc;
-  --cmg-warn-red: #f5f5bb;
-  --cmg-gray-secondary: #555;
-  --cmg-gray-disabled: #666;
+  --cmg-color-blue-primary: #0c75c0;
+  --cmg-color-banner: #2a2; /* green for Match */
+  --cmg-color-spinner-blue: #9fc6e2;
+  --cmg-color-spinner-green: #2a2;
+  --cmg-color-infobox-yellow: #fbec88;
+  --cmg-color-warn-yellow: #fcc;
+  --cmg-color-warn-red: #f5f5bb;
+  --cmg-color-text-dark-low: #222;
+  --cmg-color-text-dark-mid: #555;
+  --cmg-color-link-primary: #06c; /* accessible on backgrounds down to #e7e7e7 */
+  --cmg-color-link-primary-hover: #0067A3; /* accessible on backgrounds down to #dfdfdf */ 
+  --cmg-color-gray-light-high: #f8f8f8;
+  --cmg-color-gray-light-mid: #f3f3f3;
+  --cmg-color-gray-light-low: #eee;
+  --cmg-color-gray-dark-mid: #666;
+  --cmg-color-gray-secondary: #555;
+  --cmg-color-gray-disabled: #666;
+  --cmg-color-white: #fff;
+  --cmg-color-black: #000;
 }

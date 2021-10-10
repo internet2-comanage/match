@@ -41,6 +41,7 @@ $indexColumns = [
 $indexActions = [
   [
     'action' => 'manage',
-    'class'  => 'configurebutton'
+    'class'  => 'manage',
+    'icon'   => 'manage_accounts'
   ]
 ];
