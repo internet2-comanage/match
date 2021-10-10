@@ -704,9 +704,6 @@ body.logged-in #top-menu {
   margin-bottom: 2em;
   font-style: italic;
 }
-.actions {
-  white-space: nowrap;
-}
 /* MATCHGRID CONFIGURATION */
 #matchgrid-config-menu {
   list-style: none;
@@ -855,10 +852,6 @@ ul.data-list li:nth-child(2n) {
 }
 ul.data-table li {
   background-color: unset;
-}
-.field-actions {
-   float: right;
-   padding: 2px;
 }
 .field-data {
   float: left;
@@ -1148,9 +1141,6 @@ tr td:last-child {
 }
 tr.noborder td {
   border: none;
-}
-th.actionButtons {
-  width:70px;
 }
 tr:nth-child(odd) td {
   background-color: #f8f8f8;

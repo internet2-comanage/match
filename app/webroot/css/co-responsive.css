@@ -212,6 +212,31 @@
   #reconcile-table {
     font-size: 1em;
   }
+  /* INDEX ACTION COMMAND MENUS */
+  /* convert the dropdown menus to be visible on wider screens */
+  .field-actions .action-menu-toggle {
+    display: none;
+  }
+  .field-actions .dropdown-menu {
+    position: static;
+    display: inline-block;
+    font-size: 0.9em;
+    border: none;
+    background-color: transparent;
+  }
+  .field-actions .action-list-item {
+    display: inline-block;
+  }
+  .field-actions a.dropdown-item {
+    padding: 0 0.5em;
+    color: var(--cmg-color-link-primary);
+  }
+  .field-actions a.dropdown-item:hover {
+    background-color: transparent;
+  }
+  th.actions {
+    padding-left: 1.5em;
+  }
   /* FOOTER */
   #co-footer {
     position: static;
