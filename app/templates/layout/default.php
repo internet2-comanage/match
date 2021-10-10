@@ -169,7 +169,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="dialog-title"><?= __('match.op.confirm'); ?></h5>
+            <h2 class="modal-title" id="dialog-title"><?= __('match.op.confirm'); ?></h2>
             <button type="button" class="close nospin" data-dismiss="modal" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>
