@@ -223,19 +223,28 @@
     font-size: 0.9em;
     border: none;
     background-color: transparent;
+    white-space: nowrap;
   }
   .field-actions .action-list-item {
     display: inline-block;
   }
   .field-actions a.dropdown-item {
     padding: 0 0.5em;
+  }
+  #main .field-actions a.dropdown-item:hover {
     color: var(--cmg-color-link-primary);
+    text-decoration: underline;
   }
   .field-actions a.dropdown-item:hover {
     background-color: transparent;
   }
   th.actions {
+    width: 100px; /* this is pushed wider by the nowrap on .field-actions .dropdown-menu */
     padding-left: 1.5em;
+    text-align: left;
+  }
+  td.actions {
+    text-align: left;
   }
   /* FOOTER */
   #co-footer {

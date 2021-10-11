@@ -726,6 +726,24 @@ body.matchgridrecords .popover {
 body.matchgridrecords .popover-header {
   font-size: 1em;
 }
+/* INDEX ACTION COMMAND MENUS */
+td.actions,
+th.actions {
+  text-align: center;
+}
+.field-actions .dropdown-menu {
+  padding: 0;
+  font-size: 1em;
+  border-radius: 0;
+}
+.field-actions a.dropdown-item {
+  padding: 0.5em 1em;
+  color: var(--cmg-color-link-primary);
+}
+#main .field-actions a.dropdown-item:hover {
+  color: var(--cmg-color-black);
+  text-decoration: none;
+}
 /* PAGINATION */
 #pagination {
   margin: 0;
