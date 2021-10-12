@@ -163,28 +163,8 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <!-- loading animation -->
     <div id="co-loading"><span></span><span></span><span></span></div>
 
-    <!-- modal dialog box - used for confirmations -->
-    <!-- the text of this box is overridden with JavaScript -->
-    <div class="modal fade co-dialog" id="dialog" tabindex="-1" aria-labelledby="dialog-title" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2 class="modal-title" id="dialog-title"><?= __('match.op.confirm'); ?></h2>
-            <button type="button" class="close nospin" data-dismiss="modal" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
-          </div>
-          <div id="dialog-text" class="modal-body">     
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn nospin" 
-                    id="dialog-cancel-button" data-dismiss="modal"><?= __('match.op.cancel'); ?></button>
-            <button type="button" class="btn btn-primary" data-dismiss="modal"
-                    id="dialog-confirm-button"><?= __('match.op.confirm'); ?></button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- modal dialog box -->
+    <?= $this->element('dialog'); ?>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
