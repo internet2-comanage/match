@@ -26,10 +26,10 @@
  */
 
 $indexColumns = [
-  'matchgrid_id' => [ 'type' => 'fk' ],
   'username' => [
     'type' => 'link'
   ],
+  'matchgrid_id' => [ 'type' => 'fk' ],
   'permission' => [
     'type' => 'enum',
     'class' => 'PermissionEnum'
