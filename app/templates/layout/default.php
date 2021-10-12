@@ -57,7 +57,6 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <!-- Load CSS -->
     <?= $this->Html->css([
       'bootstrap/bootstrap-4.4.1.min',
-      'jquery/jquery-ui-1.12.1.custom/jquery-ui.min',
       'co-color',
       'co-base',
       'co-responsive'
@@ -94,7 +93,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
           <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
         <nav id="top-menu">
-          <?php print $this->element('menuTop'); ?>
+          <?= $this->element('menuTop'); ?>
         </nav>
       </div>
 
@@ -156,7 +155,6 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       </div>
 
       <footer id="co-footer">
-        <!-- XXX we appear to need the footer (or the error) to get everything else to render? -->
         <?= $this->element('footer'); ?>
       </footer>
       
@@ -164,12 +162,14 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     
     <!-- loading animation -->
     <div id="co-loading"><span></span><span></span><span></span></div>
+
+    <!-- modal dialog box -->
+    <?= $this->element('dialog'); ?>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
       'jquery/jquery-3.6.0.min.js',
       'bootstrap/bootstrap-4.6.0.bundle.min.js',
-      'jquery/jquery-ui-1.12.1.custom/jquery-ui.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',

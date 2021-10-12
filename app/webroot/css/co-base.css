@@ -32,12 +32,12 @@ html * {
   font-family: 'Noto Sans','Trebuchet MS',Arial,Helvetica,sans-serif;
 }
 body {
-  color: #222;
+  color: var(--cmg-color-text-dark-low);
   -webkit-overflow-scrolling: touch; /* for dialog boxes */
   font-size: 14px; /* base font size */ 
 }
 h1,h2,h3,h4,h5 {
-  color: #555;
+  color: var(--cmg-color-text-dark-mid);
 }
 h1 {
   font-size: 2em;
@@ -67,12 +67,12 @@ h3 {
   margin: 0;
 }
 a {
-  color: #06c; /* slightly darker: passes accessibility contrast checks against white */
+  color: var(--cmg-color-link-primary);
   text-decoration: none;
 }
 #main a:active,
 #main a:hover {
-  color: #0067A3; /* to ensure accessibility on hover when backgrounds change as low as #e5e5e5 */
+  color: var(--cmg-color-link-primary-hover);
   text-decoration: underline;
 }
 #main a.ui-widget:active,
@@ -90,8 +90,8 @@ a {
 }
 #skip-to-content {
   position: relative;
-  background-color: #06c;
-  color: white;
+  background-color: var(--cmg-color-link-primary);
+  color: var(--cmg-color-white);
   padding: 0 1em 0.25em ;
   border-bottom-left-radius: 10px;
   border-bottom-right-radius: 10px;
@@ -109,15 +109,15 @@ a {
   justify-content: space-between;
   padding: 1em;
   margin: 0;
-  background-color: #2a2;
-  color: white;
+  background-color: var(--cmg-color-banner);
+  color: var(--cmg-color-white);
 }
 /* TOP MENU (BLACK BAR) */
 #top-bar {
   position: relative;
   line-height: 1.5em;
   height: 30px;
-  background-color: #222;
+  background-color: var(--cmg-color-text-dark-low);
 }
 /* LOGO */
 #logo {
@@ -164,7 +164,7 @@ body.logged-in #top-menu {
   margin-top: 2px;
 }
 #top-menu li a.dropdown-toggle {
-  color: white;
+  color: var(--cmg-color-white);
 }
 #top-menu li a.dropdown-toggle:hover {
   text-decoration: none;
@@ -189,9 +189,9 @@ body.logged-in #top-menu {
   right: 0;
   top: 27px;
   z-index: 200;
-  color: #222;
-  background-color: #f8f8f8;
-  border: 1px solid #eee;
+  color: var(--cmg-color-text-dark-low);
+  background-color: var(--cmg-color-gray-light-high);
+  border: 1px solid var(--cmg-color-gray-light-low);
   padding: 1em;
   min-width: calc(100vw - 50px);
   box-shadow: 0 2px 2px 0 rgba(0,0,0,.14),0 3px 1px -2px rgba(0,0,0,.2),0 1px 5px 0 rgba(0,0,0,.12);
@@ -223,20 +223,20 @@ body.logged-in #top-menu {
   padding-left: 2em;
 }
 #user-panel .co-info-topbox {
-  background-color: #f3f3f3;
+  background-color: var(--cmg-color-gray-light-mid);
   margin-top: 2em;
 }
 #user-panel .co-info-topbox strong {
   font-weight: normal;
 }
 #user-panel #co-profile-link:hover {
-  background-color: #eee;
+  background-color: var(--cmg-color-gray-light-low);
 }
 #user-panel #co-profile-link .material-icons {
   vertical-align: middle;
   margin-right: 0.25em;
   font-size: 16px;
-  color: #666;
+  color: var(--cmg-color-gray-dark-mid);
 }
 #user-panel h2 {
   font-size: 1.1em;
@@ -267,7 +267,7 @@ body.logged-in #top-menu {
 #login {
   margin-top: -2px;
   margin-right: 0;
-  color: white;
+  color: var(--cmg-color-white);
   cursor: pointer;
   display: inline-block;
   font-family: "Roboto","Helvetica","Arial",sans-serif;
@@ -324,7 +324,7 @@ body.logged-in #top-menu {
 .co-info-topbox {
   clear: both;
   padding: 1em;
-  background-color: #fbec88;
+  background-color: var(--cmg-color-infobox-yellow);
   margin-bottom: 1em;
 }
 #lastLogin p {
@@ -477,20 +477,18 @@ body.logged-in #top-menu {
 }
 /* TOP CONTENT LINKS (contextual) */
 #topLinks {
-  margin: 1.5em 0 0 0;
+  margin: 1.5em 0 -1.5em 0;
   padding: 0;
-}
-#topLinks.ui-widget-content {
-  border: none;
+  font-size: 0.9em;
 }
 #topLinks li {
   list-style: none;
   display: inline-block;
+  margin: 0.5em;
+  padding: 0 0.5em;
 }
 #topLinks a {
   text-decoration: none;
-  color: #1d5987;
-  /* override ui-icon settings: */
   border: none;
   background: none;
   background-color: white;
@@ -622,7 +620,6 @@ body.logged-in #top-menu {
 .top-search-active-filter {
   margin: 0 0.25em 0 0;
   white-space: nowrap;
-  /*color: #b00;*/
   font-style: italic;
 }
 .top-search-active-filter-title::after {
@@ -637,7 +634,7 @@ body.logged-in #top-menu {
   background-color: #f5f5f5;
 }
 .top-search-active-filters-remove button:hover {
-  background-color: #eee;
+  background-color: var(--cmg-color-gray-light-low);
 }
 /* RECONCILE TABLE */
 #reconcile-table {
@@ -707,9 +704,6 @@ body.logged-in #top-menu {
   margin-bottom: 2em;
   font-style: italic;
 }
-.actions {
-  white-space: nowrap;
-}
 /* MATCHGRID CONFIGURATION */
 #matchgrid-config-menu {
   list-style: none;
@@ -731,6 +725,24 @@ body.matchgridrecords .popover {
 }
 body.matchgridrecords .popover-header {
   font-size: 1em;
+}
+/* INDEX ACTION COMMAND MENUS */
+td.actions,
+th.actions {
+  text-align: center;
+}
+.field-actions .dropdown-menu {
+  padding: 0;
+  font-size: 1em;
+  border-radius: 0;
+}
+.field-actions a.dropdown-item {
+  padding: 0.5em 1em;
+  color: var(--cmg-color-link-primary);
+}
+#main .field-actions a.dropdown-item:hover {
+  color: var(--cmg-color-black);
+  text-decoration: none;
 }
 /* PAGINATION */
 #pagination {
@@ -858,10 +870,6 @@ ul.data-list li:nth-child(2n) {
 }
 ul.data-table li {
   background-color: unset;
-}
-.field-actions {
-   float: right;
-   padding: 2px;
 }
 .field-data {
   float: left;
@@ -1014,12 +1022,21 @@ ul.form-list li.field-stack textarea {
 }
 #content .material-icons {
   font-size: 17px;
-  margin-top: 2px;
+  margin-top: 1px;
   vertical-align: top;
+}
+/* DIALOG BOX */
+#dialog .modal-header {
+  background-color: var(--cmg-color-gray-light-mid);
+  border-bottom: none;
+}
+#dialog .modal-footer {
+  border-top: none;
 }
 /* GENERAL */
 .hidden,
-.invisible {
+.invisible,
+.co-dialog {
   display: none;
 }
 p { /* MDL override */
@@ -1096,7 +1113,7 @@ a.desc::before {
   font-weight: bold;
 }
 .co-grid .co-row {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--cmg-color-gray-light-low);
 }
 .co-grid .co-row:nth-child(even) {
   background-color: #f8f8f8;
@@ -1112,8 +1129,8 @@ code,
 table {
   width: 100%;
   border-collapse: collapse;
-  border-left: 1px solid #eee;
-  border-right: 1px solid #eee;
+  border-left: 1px solid var(--cmg-color-gray-light-low);
+  border-right: 1px solid var(--cmg-color-gray-light-low);
 }
 .table-container {
   overflow: auto;
@@ -1125,7 +1142,7 @@ th, td {
   font-weight: normal;
 }
 th {
-  background-color: #ddd;
+  background-color: var(--cmg-color-gray-light-low);
   color: black;
   font-weight: 600;
 }
@@ -1138,7 +1155,7 @@ th a:hover {
   text-decoration: none !important;
 }
 td {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--cmg-color-gray-light-low);
 }
 tr th:first-child,
 tr td:first-child {
@@ -1150,9 +1167,6 @@ tr td:last-child {
 }
 tr.noborder td {
   border: none;
-}
-th.actionButtons {
-  width:70px;
 }
 tr:nth-child(odd) td {
   background-color: #f8f8f8;
@@ -1168,7 +1182,7 @@ td.indented {
 }
 .linked-row:hover,
 .linked-row:hover td {
-  background-color: #eee !important;
+  background-color: var(--cmg-color-gray-light-low) !important;
 }
 .menuitembutton {
   width: 250px;
@@ -1215,7 +1229,7 @@ td.indented {
 #co-loading-redirect span,
 .co-loading-mini span {
   animation: 1.2s linear infinite both loading;
-  background-color: var(--cmg-spinner-blue);
+  background-color: var(--cmg-color-spinner-blue);
   display: inline-block;
 }
 #co-loading span {
@@ -1264,9 +1278,9 @@ td.indented {
 .btn-primary,
 .btn-primary:focus,
 .btn-primary:active {
-  background-color: var(--cmg-blue-primary);
+  background-color: var(--cmg-color-blue-primary);
   color: white;
-  border-color: var(--cmg-blue-primary);
+  border-color: var(--cmg-color-blue-primary);
 }
 .btn-primary,
 .btn-primary:active {
@@ -1286,11 +1300,11 @@ td.indented {
 }
 .btn-default,
 .btn-default:active {
-  background-color: #eee;
+  background-color: var(--cmg-color-gray-light-low);
   box-shadow: 0 2px 2px 0 rgba(0,0,0,.14),0 3px 1px -2px rgba(0,0,0,.2),0 1px 5px 0 rgba(0,0,0,.12);
 }
 .btn-default:hover {
-  background-color: var(--cmg-blue-primary);
+  background-color: var(--cmg-color-blue-primary);
   color: white !important;
   text-decoration: none !important;
 }
@@ -1301,7 +1315,7 @@ td.indented {
 .btn.link {
   font-size: 1em;
   text-decoration: underline;
-  color: var(--cmg-blue-primary);
+  color: var(--cmg-color-blue-primary);
   border: none;
 }
 /* Call to Action Blocks */

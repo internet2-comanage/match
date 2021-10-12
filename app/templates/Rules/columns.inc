@@ -42,6 +42,7 @@ $indexActions = [
   [
     'controller' => 'rule_attributes',
     'action' => 'index',
-    'class' => 'linkbutton'
+    'class' => 'rule-attributes',
+    'icon' => 'check'    
   ]
 ];

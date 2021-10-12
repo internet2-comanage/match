@@ -78,53 +78,50 @@ function replaceTokens(text,replacements) {
   return processedString;
 }
 
-// Generate a dialog box confirming <txt>.  On confirmation, forward to <url>.
+// Generate a dialog box confirming <txt>.  On confirmation, click a DOM element referenced by <clickId>.
+// The clickId DOM element is intended to be a CakePHP postButton or postLink (which may be visually hidden).
 // txt                - body text           (string, required)
-// url                - forward url         (string, required)
+// clickId            - id of DOM element   (string, required) 
 // confirmbtxt        - confirm button text (string, optional)
 // cancelbtxt         - cancel button text  (string, optional)
 // titletxt           - dialog title text   (string, optional)
 // tokenReplacements  - strings to replace tokens in dialog body text (array, optional)
-function js_confirm_generic(txt, url, confirmbtxt, cancelbtxt, titletxt, tokenReplacements) {
+function js_confirm_generic(txt, clickId, confirmbtxt, cancelbtxt, titletxt, tokenReplacements) {
 
   var bodyText = txt;
-  var forwardUrl = url;
+  var clickId = clickId;
   var confbutton = confirmbtxt;
   var cxlbutton = cancelbtxt;
   var title = titletxt;
   var replacements = tokenReplacements;
-
+  
   // Perform token replacements on the body text if they exist
   if (replacements != undefined) {
     bodyText = replaceTokens(bodyText,replacements);
   }
 
-  // Set defaults for confirm, cancel, and title
-  // Values for the default variables are set globally
-  if(confbutton == undefined) {
-    confbutton = defaultConfirmOk;
-  }
-  if(cxlbutton == undefined) {
-    cxlbutton = defaultConfirmCancel;
-  }
-  if(title == undefined) {
-    title = defaultConfirmTitle;
-  }
-
   // Set the title of the dialog
-  $("#dialog").dialog("option", "title", title);
+  $("#dialog-title").text(title);
 
   // Set the body text of the dialog
   $("#dialog-text").text(bodyText);
 
-  // Set the dialog buttons
-  var dbuttons = {};
-  dbuttons[cxlbutton] = function() { $(this).dialog("close"); };
-  dbuttons[confbutton] = function() { window.location = forwardUrl; };
-  $("#dialog").dialog("option", "buttons", dbuttons);
-
+  // Set the dialog confirmation button to click the DOM
+  // element referenced by the clickId
+  $("#dialog-confirm-button").click(function() {
+    $("#" + clickId).click();
+  });
+  
+  // Override the button texts if set
+  if(confbutton != '') {
+    $("#dialog-confirm-button").text(confbutton);
+  }
+  if(cxlbutton != '') {
+    $("#dialog-cancel-button").text(cxlbutton);
+  }
+  
   // Open the dialog
-  $('#dialog').dialog('open');
+  $("#dialog").modal('show');
 }
 
 // Generic goto page form handling for multi-page listings.

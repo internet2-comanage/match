@@ -34,7 +34,8 @@ $indexColumns = [
 $indexActions = [
   [
     'controller' => 'attribute_mappings',
-    'action' => 'index',
-    'class' => 'linkbutton'
+    'action'     => 'index',
+    'class'      => 'attribute-mappings',
+    'icon'       => 'swap_vert'
   ]
 ];
