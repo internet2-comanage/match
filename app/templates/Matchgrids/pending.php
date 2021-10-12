@@ -38,15 +38,12 @@ declare(strict_types = 1);
 
 <table>
   <tr>
-    <th><?= __('match.fd.sor'); ?></th>
     <th><?= __('match.fd.sorid'); ?></th>
+    <th><?= __('match.fd.sor'); ?></th>
     <th><?= __('match.fd.request_time'); ?></th>
   </tr>
   <?php foreach($vv_pending as $p): ?>
   <tr class="linked-row spin">
-    <td>
-      <?= $p['sor']; ?>
-    </td>
     <td>
       <?= $this->Html->link(
         $p['sorid'],
@@ -55,6 +52,9 @@ declare(strict_types = 1);
           '?' => [ 'rowid' => $p['id'] ] ],
         ['class' => 'row-link']
       ); ?>
+    </td>
+    <td>
+      <?= $p['sor']; ?>
     </td>
     <td>
       <?= $p['request_time']; ?>
