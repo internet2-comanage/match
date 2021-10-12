@@ -345,7 +345,8 @@ function _column_key($modelsName, $c, $tz=null) {
                         'dg_url' => $actionUrl,                        // action url for building a unique ID
                         'dg_conf_btn' => __('match.op.confirm'),       // dialog confirm button text
                         'dg_cancel_btn' => __('match.op.cancel'),      // dialog cancel button text
-                        'dg_title' => __('match.op.confirm')           // dialog box title
+                        'dg_title' => __('match.op.confirm'),          // dialog box title
+                        'dg_bd_txt_repl_str' => ''                     // dialog body text replacement strings 
                       ),
                     );
                     
@@ -399,7 +400,8 @@ function _column_key($modelsName, $c, $tz=null) {
                 'dg_url' => $actionUrl,
                 'dg_conf_btn' => __('match.op.remove'),
                 'dg_cancel_btn' => __('match.op.cancel'),
-                'dg_title' => __('match.op.remove')
+                'dg_title' => __('match.op.remove'),
+                'dg_bd_txt_repl_str' => ''
               ),
             );
           }
