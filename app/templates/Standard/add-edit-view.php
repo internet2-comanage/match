@@ -32,6 +32,11 @@ use \Cake\Utility\Inflector;
 $action = $this->request->getParam('action');
 // $this->name = Models
 $modelsName = $this->name;
+ 
+// include extra configuration if it exists  
+if(file_exists(TEMPLATES . $modelsName . "/fieldsConfig.inc")) {
+  include(TEMPLATES . $modelsName . "/fieldsConfig.inc");
+}  
 ?>
 <div class="titleNavContainer">
   <div class="pageTitle">
