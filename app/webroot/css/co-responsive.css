@@ -124,12 +124,9 @@
 /* Medium devices (tablets, 768px and up) */
 @media only screen and (min-width: 768px) {
   /* CONTENT LAYOUT */
-  #comanage-wrapper {
-    height: 100vh;
-  }
   #main-wrapper {
     display: flex;
-    height: calc(100vh - 112px);
+    min-height: calc(100vh - 112px);
   }
   #main {
     flex-basis: 100%;
