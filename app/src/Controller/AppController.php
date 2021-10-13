@@ -33,7 +33,6 @@ use Cake\Controller\Controller;
 use Cake\Datasource\Exception;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\EventInterface;
-use Cake\ORM\TableRegistry;
 use InvalidArgumentException;
 
 class AppController extends Controller {
@@ -217,7 +216,7 @@ class AppController extends Controller {
         // Look up the link value to find the related entity
         
         $linkModelName = $this->$modelsName->getPrimaryLinkTableName();
-        $linkModel = TableRegistry::get($linkModelName);
+        $linkModel = $this->getTableLocator()->get($linkModelName);
         
         $this->set('vv_primary_link_model', $linkModelName);
         $this->set('vv_primary_link_obj', $linkModel->findById($this->cur_pl['linkvalue'])->firstOrFail());

@@ -17,7 +17,7 @@ declare(strict_types=1);
 namespace Cake\Mailer;
 
 use Cake\Core\Configure;
-use Cake\Core\Exception\Exception;
+use Cake\Core\Exception\CakeException;
 use Cake\Http\Client\FormDataPart;
 use Cake\Utility\Hash;
 use Cake\Utility\Security;
@@ -101,7 +101,7 @@ class Message implements JsonSerializable, Serializable
     protected $sender = [];
 
     /**
-     * The email the recipient will reply to
+     * List of email(s) that the recipient will reply to
      *
      * @var array
      */
@@ -325,7 +325,7 @@ class Message implements JsonSerializable, Serializable
     /**
      * Sets "from" address.
      *
-     * @param string|array $email Null to get, String with email,
+     * @param string|array $email String with email,
      *   Array with email as key, name as value or email as value (without name)
      * @param string|null $name Name
      * @return $this
@@ -347,13 +347,14 @@ class Message implements JsonSerializable, Serializable
     }
 
     /**
-     * Sets "sender" address.
+     * Sets the "sender" address. See RFC link below for full explanation.
      *
      * @param string|array $email String with email,
      *   Array with email as key, name as value or email as value (without name)
      * @param string|null $name Name
      * @return $this
      * @throws \InvalidArgumentException
+     * @link https://tools.ietf.org/html/rfc2822.html#section-3.6.2
      */
     public function setSender($email, ?string $name = null)
     {
@@ -361,9 +362,10 @@ class Message implements JsonSerializable, Serializable
     }
 
     /**
-     * Gets "sender" address.
+     * Gets the "sender" address. See RFC link below for full explanation.
      *
      * @return array
+     * @link https://tools.ietf.org/html/rfc2822.html#section-3.6.2
      */
     public function getSender(): array
     {
@@ -381,7 +383,7 @@ class Message implements JsonSerializable, Serializable
      */
     public function setReplyTo($email, ?string $name = null)
     {
-        return $this->setEmailSingle('replyTo', $email, $name, 'Reply-To requires only 1 email address.');
+        return $this->setEmail('replyTo', $email, $name);
     }
 
     /**
@@ -392,6 +394,19 @@ class Message implements JsonSerializable, Serializable
     public function getReplyTo(): array
     {
         return $this->replyTo;
+    }
+
+    /**
+     * Add "Reply-To" address.
+     *
+     * @param string|array $email String with email,
+     *   Array with email as key, name as value or email as value (without name)
+     * @param string|null $name Name
+     * @return $this
+     */
+    public function addReplyTo($email, ?string $name = null)
+    {
+        return $this->addEmail('replyTo', $email, $name);
     }
 
     /**
@@ -473,7 +488,7 @@ class Message implements JsonSerializable, Serializable
     /**
      * Add "To" address.
      *
-     * @param string|array $email Null to get, String with email,
+     * @param string|array $email String with email,
      *   Array with email as key, name as value or email as value (without name)
      * @param string|null $name Name
      * @return $this
@@ -509,7 +524,7 @@ class Message implements JsonSerializable, Serializable
     /**
      * Add "cc" address.
      *
-     * @param string|array $email Null to get, String with email,
+     * @param string|array $email String with email,
      *   Array with email as key, name as value or email as value (without name)
      * @param string|null $name Name
      * @return $this
@@ -545,7 +560,7 @@ class Message implements JsonSerializable, Serializable
     /**
      * Add "bcc" address.
      *
-     * @param string|array $email Null to get, String with email,
+     * @param string|array $email String with email,
      *   Array with email as key, name as value or email as value (without name)
      * @param string|null $name Name
      * @return $this
@@ -706,7 +721,7 @@ class Message implements JsonSerializable, Serializable
             if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 return;
             }
-        } elseif (preg_match($this->emailPattern, (string)$email)) {
+        } elseif (preg_match($this->emailPattern, $email)) {
             return;
         }
 
@@ -878,10 +893,18 @@ class Message implements JsonSerializable, Serializable
             'replyTo' => 'Reply-To',
             'readReceipt' => 'Disposition-Notification-To',
             'returnPath' => 'Return-Path',
+            'to' => 'To',
+            'cc' => 'Cc',
+            'bcc' => 'Bcc',
         ];
+        $headersMultipleEmails = ['to', 'cc', 'bcc', 'replyTo'];
         foreach ($relation as $var => $header) {
             if ($include[$var]) {
-                $headers[$header] = (string)current($this->formatAddress($this->{$var}));
+                if (in_array($var, $headersMultipleEmails)) {
+                    $headers[$header] = implode(', ', $this->formatAddress($this->{$var}));
+                } else {
+                    $headers[$header] = (string)current($this->formatAddress($this->{$var}));
+                }
             }
         }
         if ($include['sender']) {
@@ -889,12 +912,6 @@ class Message implements JsonSerializable, Serializable
                 $headers['Sender'] = '';
             } else {
                 $headers['Sender'] = (string)current($this->formatAddress($this->sender));
-            }
-        }
-
-        foreach (['to', 'cc', 'bcc'] as $var) {
-            if ($include[$var]) {
-                $headers[ucfirst($var)] = implode(', ', $this->formatAddress($this->{$var}));
             }
         }
 
@@ -1836,6 +1853,7 @@ class Message implements JsonSerializable, Serializable
             'to', 'from', 'sender', 'replyTo', 'cc', 'bcc', 'subject',
             'returnPath', 'readReceipt', 'emailFormat', 'emailPattern', 'domain',
             'attachments', 'messageId', 'headers', 'appCharset', 'charset', 'headerCharset',
+            'textMessage', 'htmlMessage',
         ];
 
         $array = [];
@@ -1888,7 +1906,7 @@ class Message implements JsonSerializable, Serializable
     }
 
     /**
-     * Unserializes the Email object.
+     * Unserializes the Message object.
      *
      * @param string $data Serialized string.
      * @return void
@@ -1897,7 +1915,7 @@ class Message implements JsonSerializable, Serializable
     {
         $array = unserialize($data);
         if (!is_array($array)) {
-            throw new Exception('Unable to unserialize message.');
+            throw new CakeException('Unable to unserialize message.');
         }
 
         $this->createFromArray($array);

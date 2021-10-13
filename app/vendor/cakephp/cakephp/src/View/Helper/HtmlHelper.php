@@ -37,7 +37,7 @@ class HtmlHelper extends Helper
      *
      * @var array
      */
-    public $helpers = ['Url'];
+    protected $helpers = ['Url'];
 
     /**
      * Default config for this class
@@ -297,6 +297,30 @@ class HtmlHelper extends Helper
             'attrs' => $templater->formatAttributes($options),
             'content' => $title,
         ]);
+    }
+
+    /**
+     * Creates an HTML link from route path string.
+     *
+     * ### Options
+     *
+     * - `escape` Set to false to disable escaping of title and attributes.
+     * - `escapeTitle` Set to false to disable escaping of title. Takes precedence
+     *   over value of `escape`)
+     * - `confirm` JavaScript confirmation message.
+     *
+     * @param string $title The content to be wrapped by `<a>` tags.
+     * @param string $path Cake-relative route path.
+     * @param array $params An array specifying any additional parameters.
+     *   Can be also any special parameters supported by `Router::url()`.
+     * @param array $options Array of options and HTML attributes.
+     * @return string An `<a />` element.
+     * @see \Cake\Routing\Router::pathUrl()
+     * @link https://book.cakephp.org/3/en/views/helpers/html.html#creating-links
+     */
+    public function linkFromPath(string $title, string $path, array $params = [], array $options = []): string
+    {
+        return $this->link($title, ['_path' => $path] + $params, $options);
     }
 
     /**
@@ -704,7 +728,9 @@ class HtmlHelper extends Helper
         bool $useCount = false,
         bool $continueOddEven = true
     ): string {
-        if (is_string($data) || empty($data[0]) || !is_array($data[0])) {
+        if (!is_array($data)) {
+            $data = [[$data]];
+        } elseif (empty($data[0]) || !is_array($data[0])) {
             $data = [$data];
         }
 
@@ -766,7 +792,7 @@ class HtmlHelper extends Helper
                 }
             }
 
-            $cellsOut[] = $this->tableCell($cell, $cellOptions);
+            $cellsOut[] = $this->tableCell((string)$cell, $cellOptions);
         }
 
         return $cellsOut;

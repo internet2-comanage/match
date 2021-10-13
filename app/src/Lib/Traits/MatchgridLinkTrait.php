@@ -29,7 +29,7 @@ declare(strict_types = 1);
 
 namespace App\Lib\Traits;
 
-use Cake\ORM\TableRegistry;
+use Cake\Datasource\FactoryLocator;
 
 trait MatchgridLinkTrait {
   // Does the associated model require a matchgrid ID?
@@ -79,7 +79,7 @@ trait MatchgridLinkTrait {
         // Look up $linkAttr to get its Matchgrid. We currently assume only
         // one level of nesting.
         
-        $linkTable = TableRegistry::get($this->getPrimaryLinkTableName());
+        $linkTable = FactoryLocator::get($this->getPrimaryLinkTableName());
         
         return $linkTable->calculateMatchgridId($obj->$linkAttr);
       }

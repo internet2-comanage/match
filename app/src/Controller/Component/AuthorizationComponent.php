@@ -30,13 +30,13 @@ declare(strict_types = 1);
 namespace App\Controller\Component;
 
 use Cake\Controller\Component;
-use Cake\ORM\TableRegistry;
+use Cake\Datasource\FactoryLocator;
 use \App\Lib\Enum\PermissionEnum;
 
 class AuthorizationComponent extends Component {
   // Cached copy of permissions, by username
   protected $userPermissions = null;
-  
+
   /**
    * Class initializations.
    *
@@ -45,8 +45,6 @@ class AuthorizationComponent extends Component {
   
   public function initialize(array $config): void {
     parent::initialize($config);
-    
-    $this->Permissions = TableRegistry::get('Permissions');
   }
   
   /**
@@ -70,6 +68,7 @@ class AuthorizationComponent extends Component {
     ];
     
     // Pull the permissions from the database
+    $this->Permissions = FactoryLocator::get('Table')->get('Permissions');
     $perms = $this->Permissions->findForUser($username);
     
     foreach($perms as $mgid => $p) {

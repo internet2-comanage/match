@@ -217,7 +217,7 @@ class EagerLoadable
      */
     public function setCanBeJoined(bool $possible)
     {
-        $this->_canBeJoined = (bool)$possible;
+        $this->_canBeJoined = $possible;
 
         return $this;
     }
@@ -310,5 +310,17 @@ class EagerLoadable
                 'config' => $config,
             ],
         ];
+    }
+
+    /**
+     * Handles cloning eager loadables.
+     *
+     * @return void
+     */
+    public function __clone()
+    {
+        foreach ($this->_associations as $i => $association) {
+            $this->_associations[$i] = clone $association;
+        }
     }
 }

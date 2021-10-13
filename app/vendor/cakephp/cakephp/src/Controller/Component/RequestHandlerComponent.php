@@ -63,7 +63,7 @@ class RequestHandlerComponent extends Component
      *
      * - `checkHttpCache` - Whether to check for HTTP cache. Default `true`.
      * - `viewClassMap` - Mapping between type and view classes. If undefined
-     *   json, xml, and ajax will be mapped. Defining any types will omit the defaults.
+     *   JSON, XML, and AJAX will be mapped. Defining any types will omit the defaults.
      *
      * @var array
      */
@@ -188,7 +188,7 @@ class RequestHandlerComponent extends Component
      *   path will become `templates/Controller/xml/action.php`. Layout and template
      *   types will only switch to mime-types recognized by Cake\Http\Response.
      *   If you need to declare additional mime-types, you can do so using
-     *   Cake\Http\Response::type() in your controller's beforeFilter() method.
+     *   Cake\Http\Response::setTypeMap() in your controller's beforeFilter() method.
      * - If a helper with the same name as the extension exists, it is added to
      *   the controller.
      * - If the extension is of a type that RequestHandler understands, it will
@@ -244,7 +244,7 @@ class RequestHandlerComponent extends Component
      * $this->RequestHandler->accepts('xml');
      * ```
      *
-     * Returns true if the client accepts xml.
+     * Returns true if the client accepts XML.
      *
      * @param string|array|null $type Can be null (or no parameter), a string type name, or an
      *   array of types
@@ -386,7 +386,7 @@ class RequestHandlerComponent extends Component
      * $this->RequestHandler->renderAs($this, 'ajax');
      * ```
      *
-     * Render the response as an xml file and force the result as a file download.
+     * Render the response as an XML file and force the result as a file download.
      *
      * ```
      * $this->RequestHandler->renderAs($this, 'xml', ['attachment' => 'myfile.xml'];

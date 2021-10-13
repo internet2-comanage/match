@@ -35,7 +35,6 @@ use Cake\Console\Command;
 use Cake\Console\CommandRunner;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
-use Cake\ORM\TableRegistry;
 use Cake\Utility\Security;
 use \App\Lib\Enum\PermissionEnum;
 
@@ -105,7 +104,7 @@ class SetupCommand extends Command {
     // Create the initial admin permission
     $io->out(__('match.cmd.se.admin'));
     
-    $permissionsTable = TableRegistry::get('Permissions');
+    $permissionsTable = $this->getTableLocator()->get('Permissions');
     $permission = $permissionsTable->newEmptyEntity();
     
     $permission->username = $user;
@@ -122,7 +121,7 @@ class SetupCommand extends Command {
 
     $targetVersion = rtrim(file_get_contents($versionFile));
     
-    $metaTable = TableRegistry::get('Meta');
+    $metaTable = $this->getTableLocator()->get('Meta');
     $metaTable->setUpgradeVersion($targetVersion, true);
     
     // Write out the salt file

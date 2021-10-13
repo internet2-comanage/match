@@ -34,9 +34,7 @@ class RuleAttributesController extends StandardController {
     'order' => [
       'Attributes.name' => 'asc'
     ],
-// 'sortWhitelist' is renamed 'sortableFields' in Cake 4.1
-//    'sortableFields' => [
-    'sortWhitelist' => [
+    'sortableFields' => [
       'Attributes.name'
     ]
   ];

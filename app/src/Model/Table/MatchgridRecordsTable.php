@@ -30,7 +30,7 @@ declare(strict_types = 1);
 namespace App\Model\Table;
 
 use Cake\ORM\Table;
-use Cake\ORM\TableRegistry;
+use Cake\Datasource\FactoryLocator;
 
 class MatchgridRecordsTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
@@ -67,7 +67,7 @@ class MatchgridRecordsTable extends Table {
     // Use the matchgrid ID to figure out the attribute configuration for
     // search filter purposes
     
-    $Matchgrid = TableRegistry::get('Matchgrids');
+    $Matchgrid = FactoryLocator::get('Table')->get('Matchgrids');
     
     $mgconfig = $Matchgrid->getMatchgridConfig($config['matchgrid_id']);
     

@@ -32,6 +32,27 @@ use SplFileObject;
 class ConsoleIo
 {
     /**
+     * Output constant making verbose shells.
+     *
+     * @var int
+     */
+    public const VERBOSE = 2;
+
+    /**
+     * Output constant for making normal shells.
+     *
+     * @var int
+     */
+    public const NORMAL = 1;
+
+    /**
+     * Output constants for making quiet shells.
+     *
+     * @var int
+     */
+    public const QUIET = 0;
+
+    /**
      * The output stream
      *
      * @var \Cake\Console\ConsoleOutput
@@ -60,27 +81,6 @@ class ConsoleIo
     protected $_helpers;
 
     /**
-     * Output constant making verbose shells.
-     *
-     * @var int
-     */
-    public const VERBOSE = 2;
-
-    /**
-     * Output constant for making normal shells.
-     *
-     * @var int
-     */
-    public const NORMAL = 1;
-
-    /**
-     * Output constants for making quiet shells.
-     *
-     * @var int
-     */
-    public const QUIET = 0;
-
-    /**
      * The current output level.
      *
      * @var int
@@ -103,6 +103,11 @@ class ConsoleIo
     protected $forceOverwrite = false;
 
     /**
+     * @var bool
+     */
+    protected $interactive = true;
+
+    /**
      * Constructor
      *
      * @param \Cake\Console\ConsoleOutput|null $out A ConsoleOutput object for stdout.
@@ -121,6 +126,15 @@ class ConsoleIo
         $this->_in = $in ?: new ConsoleInput('php://stdin');
         $this->_helpers = $helpers ?: new HelperRegistry();
         $this->_helpers->setIo($this);
+    }
+
+    /**
+     * @param bool $value Value
+     * @return void
+     */
+    public function setInteractive(bool $value): void
+    {
+        $this->interactive = $value;
     }
 
     /**
@@ -184,7 +198,7 @@ class ConsoleIo
     public function out($message = '', int $newlines = 1, int $level = self::NORMAL): ?int
     {
         if ($level <= $this->_level) {
-            $this->_lastWritten = (int)$this->_out->write($message, $newlines);
+            $this->_lastWritten = $this->_out->write($message, $newlines);
 
             return $this->_lastWritten;
         }
@@ -205,6 +219,24 @@ class ConsoleIo
     public function info($message, int $newlines = 1, int $level = self::NORMAL): ?int
     {
         $messageType = 'info';
+        $message = $this->wrapMessageWithType($messageType, $message);
+
+        return $this->out($message, $newlines, $level);
+    }
+
+    /**
+     * Convenience method for out() that wraps message between <comment /> tag
+     *
+     * @param string|string[] $message A string or an array of strings to output
+     * @param int $newlines Number of newlines to append
+     * @param int $level The message's output level, see above.
+     * @return int|null The number of bytes returned from writing to stdout
+     *   or null if provided $level is greater than current level.
+     * @see https://book.cakephp.org/4/en/console-and-shells.html#ConsoleIo::out
+     */
+    public function comment($message, int $newlines = 1, int $level = self::NORMAL): ?int
+    {
+        $messageType = 'comment';
         $message = $this->wrapMessageWithType($messageType, $message);
 
         return $this->out($message, $newlines, $level);
@@ -477,6 +509,10 @@ class ConsoleIo
      */
     protected function _getInput(string $prompt, ?string $options, ?string $default): string
     {
+        if (!$this->interactive) {
+            return (string)$default;
+        }
+
         $optionsText = '';
         if (isset($options)) {
             $optionsText = " $options ";

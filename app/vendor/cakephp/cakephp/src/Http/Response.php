@@ -35,7 +35,7 @@ use SplFileInfo;
  *
  * There are external packages such as `fig/http-message-util` that provide HTTP
  * status code constants. These can be used with any method that accepts or
- * returns a status code integer. Keep in mind that these consants might
+ * returns a status code integer. Keep in mind that these constants might
  * include status codes that are now allowed which will throw an
  * `\InvalidArgumentException`.
  */
@@ -167,6 +167,8 @@ class Response implements ResponseInterface
         'gz' => 'application/x-gzip',
         'bz2' => 'application/x-bzip',
         '7z' => 'application/x-7z-compressed',
+        'haljson' => ['application/hal+json', 'application/vnd.hal+json'],
+        'halxml' => ['application/hal+xml', 'application/vnd.hal+xml'],
         'hdf' => 'application/x-hdf',
         'hqx' => 'application/mac-binhex40',
         'ico' => 'image/x-icon',
@@ -175,6 +177,7 @@ class Response implements ResponseInterface
         'js' => 'application/javascript',
         'jsonapi' => 'application/vnd.api+json',
         'latex' => 'application/x-latex',
+        'jsonld' => 'application/ld+json',
         'lha' => 'application/octet-stream',
         'lsp' => 'application/x-lisp',
         'lzh' => 'application/octet-stream',
@@ -496,7 +499,7 @@ class Response implements ResponseInterface
 
             return;
         }
-        $whitelist = [
+        $allowed = [
             'application/javascript', 'application/xml', 'application/rss+xml',
         ];
 
@@ -505,7 +508,7 @@ class Response implements ResponseInterface
             $this->_charset &&
             (
                 strpos($type, 'text/') === 0 ||
-                in_array($type, $whitelist, true)
+                in_array($type, $allowed, true)
             )
         ) {
             $charset = true;
@@ -596,7 +599,7 @@ class Response implements ResponseInterface
      *
      * There are external packages such as `fig/http-message-util` that provide HTTP
      * status code constants. These can be used with any method that accepts or
-     * returns a status code integer. However, keep in mind that these consants
+     * returns a status code integer. However, keep in mind that these constants
      * might include status codes that are now allowed which will throw an
      * `\InvalidArgumentException`.
      *
@@ -806,7 +809,7 @@ class Response implements ResponseInterface
     public function withDisabledCache()
     {
         return $this->withHeader('Expires', 'Mon, 26 Jul 1997 05:00:00 GMT')
-            ->withHeader('Last-Modified', gmdate('D, d M Y H:i:s') . ' GMT')
+            ->withHeader('Last-Modified', gmdate(DATE_RFC7231))
             ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0');
     }
 
@@ -828,7 +831,7 @@ class Response implements ResponseInterface
             }
         }
 
-        return $this->withHeader('Date', gmdate('D, j M Y G:i:s ', time()) . 'GMT')
+        return $this->withHeader('Date', gmdate(DATE_RFC7231, time()))
             ->withModified($since)
             ->withExpires($time)
             ->withSharable(true)
@@ -956,7 +959,7 @@ class Response implements ResponseInterface
     {
         $date = $this->_getUTCDate($time);
 
-        return $this->withHeader('Expires', $date->format('D, j M Y H:i:s') . ' GMT');
+        return $this->withHeader('Expires', $date->format(DATE_RFC7231));
     }
 
     /**
@@ -979,7 +982,7 @@ class Response implements ResponseInterface
     {
         $date = $this->_getUTCDate($time);
 
-        return $this->withHeader('Last-Modified', $date->format('D, j M Y H:i:s') . ' GMT');
+        return $this->withHeader('Last-Modified', $date->format(DATE_RFC7231));
     }
 
     /**
@@ -1206,7 +1209,7 @@ class Response implements ResponseInterface
      */
     public function checkNotModified(ServerRequest $request): bool
     {
-        $etags = preg_split('/\s*,\s*/', (string)$request->getHeaderLine('If-None-Match'), 0, PREG_SPLIT_NO_EMPTY);
+        $etags = preg_split('/\s*,\s*/', $request->getHeaderLine('If-None-Match'), 0, PREG_SPLIT_NO_EMPTY);
         $responseTag = $this->getHeaderLine('Etag');
         $etagMatches = null;
         if ($responseTag) {
@@ -1240,7 +1243,7 @@ class Response implements ResponseInterface
     {
         $this->stream->rewind();
 
-        return (string)$this->stream->getContents();
+        return $this->stream->getContents();
     }
 
     /**
@@ -1373,7 +1376,7 @@ class Response implements ResponseInterface
      * cors($request, '*');
      * ```
      *
-     * ### Whitelist of URIs
+     * ### Allowed list of URIs
      * ```
      * cors($request, ['http://www.cakephp.org', '*.google.com', 'https://myproject.github.io']);
      * ```

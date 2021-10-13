@@ -257,6 +257,6 @@ Inflector::rules('irregular', ['systems_of_record' => 'systems_of_record']);
  * Debug Kit should not be installed on a production system
  */
 //if (Configure::read('debug')) {
-// This mucks with CSS, maybe just remove it entirely?
+//// This mucks with CSS, maybe just remove it entirely?
 //    Plugin::load('DebugKit', ['bootstrap' => true]);
 //}

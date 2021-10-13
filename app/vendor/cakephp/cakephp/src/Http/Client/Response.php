@@ -64,9 +64,9 @@ use SimpleXMLElement;
  * as SimpleXML nodes:
  *
  * ```
- * // Get as xml
+ * // Get as XML
  * $content = $response->getXml()
- * // Get as json
+ * // Get as JSON
  * $content = $response->getJson()
  * ```
  *
@@ -247,7 +247,7 @@ class Response extends Message implements ResponseInterface
      */
     public function getStatusCode(): int
     {
-        return (int)$this->code;
+        return $this->code;
     }
 
     /**

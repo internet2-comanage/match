@@ -25,7 +25,7 @@ use Traversable;
 /**
  * Collection for Commands.
  *
- * Used by Applications to whitelist their console commands.
+ * Used by Applications to specify their console commands.
  * CakePHP will use the mapped commands to construct and dispatch
  * shell commands.
  */
@@ -36,6 +36,7 @@ class CommandCollection implements IteratorAggregate, Countable
      *
      * @var array
      * @psalm-var (\Cake\Console\Shell|\Cake\Console\CommandInterface|class-string)[]
+     * @psalm-suppress DeprecatedClass
      */
     protected $commands = [];
 
@@ -219,7 +220,7 @@ class CommandCollection implements IteratorAggregate, Countable
      * - CakePHP provided commands
      * - Application commands
      *
-     * Commands defined in the application will ovewrite commands with
+     * Commands defined in the application will overwrite commands with
      * the same name provided by CakePHP.
      *
      * @return string[] An array of command names and their classes.

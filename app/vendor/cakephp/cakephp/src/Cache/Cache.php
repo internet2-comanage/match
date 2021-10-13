@@ -68,7 +68,7 @@ class Cache
     use StaticConfigTrait;
 
     /**
-     * An array mapping url schemes to fully qualified caching engine
+     * An array mapping URL schemes to fully qualified caching engine
      * class names.
      *
      * @var string[]
@@ -206,6 +206,8 @@ class Cache
      */
     public static function engine(string $config)
     {
+        deprecationWarning('Cache::engine() is deprecated. Use Cache::pool() instead.');
+
         return static::pool($config);
     }
 
@@ -568,7 +570,7 @@ class Cache
      *
      * ```
      * $results = Cache::remember('all_articles', function () {
-     *      return $this->find('all');
+     *      return $this->find('all')->toArray();
      * });
      * ```
      *
@@ -587,7 +589,7 @@ class Cache
         if ($existing !== null) {
             return $existing;
         }
-        $results = call_user_func($callable);
+        $results = $callable();
         self::write($key, $results, $config);
 
         return $results;

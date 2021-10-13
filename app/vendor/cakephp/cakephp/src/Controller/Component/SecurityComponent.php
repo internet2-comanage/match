@@ -510,11 +510,13 @@ class SecurityComponent extends Component
      */
     protected function _callback(Controller $controller, string $method, array $params = [])
     {
-        if (!is_callable([$controller, $method])) {
+        $callable = [$controller, $method];
+
+        if (!is_callable($callable)) {
             throw new BadRequestException('The request has been black-holed');
         }
 
-        return call_user_func_array([&$controller, $method], $params);
+        return $callable(...$params);
     }
 
     /**
@@ -537,7 +539,7 @@ class SecurityComponent extends Component
         $messages = [];
         foreach ($dataFields as $key => $value) {
             if (is_int($key)) {
-                $foundKey = array_search($value, (array)$expectedFields, true);
+                $foundKey = array_search($value, $expectedFields, true);
                 if ($foundKey === false) {
                     $messages[] = sprintf($intKeyMessage, $value);
                 } else {
@@ -568,7 +570,7 @@ class SecurityComponent extends Component
         }
 
         $expectedFieldNames = [];
-        foreach ((array)$expectedFields as $key => $expectedField) {
+        foreach ($expectedFields as $key => $expectedField) {
             if (is_int($key)) {
                 $expectedFieldNames[] = $expectedField;
             } else {
