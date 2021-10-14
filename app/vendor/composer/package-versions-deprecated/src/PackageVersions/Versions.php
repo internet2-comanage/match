@@ -34,7 +34,7 @@ final class Versions
      */
     const VERSIONS          = array (
   'adodb/adodb-php' => 'v5.21.2@aa161c28dfffcab13a3cb9bd407917573987f0f6',
-  'cakephp/cakephp' => '4.2.9@6cb068fd328219d79a02ef6df439b73459071368',
+  'cakephp/cakephp' => '4.2.10@ea47e927083e2f4bfaed0c404756d9852b617cad',
   'cakephp/chronos' => '2.2.0@556e14da67307ffc2e68beeb7df0694dc8d1207d',
   'cakephp/migrations' => '3.1.0@d22737c31243db89774abfe6a077d254c0eae75a',
   'cakephp/plugin-installer' => '1.3.1@e27027aa2d3d8ab64452c6817629558685a064cb',
@@ -133,7 +133,7 @@ final class Versions
   'twig/markdown-extra' => 'v3.3.3@725a4ef89d93bb80fc63c67cf261bf7512649290',
   'twig/twig' => 'v3.3.3@a27fa056df8a6384316288ca8b0fa3a35fdeb569',
   'webmozart/assert' => '1.10.0@6964c76c7804814a842473e0c8fd15bab0f18e25',
-  'cakephp/app' => 'dev-develop@bc7c391854c6091aa816fa1f2157c35aaa9461b9',
+  'cakephp/app' => 'dev-develop@9cabecad7c9472d0821f2e2839dcddb3bf0657e7',
 );
 
     private function __construct()

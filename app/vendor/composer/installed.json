@@ -171,17 +171,17 @@
         },
         {
             "name": "cakephp/cakephp",
-            "version": "4.2.9",
-            "version_normalized": "4.2.9.0",
+            "version": "4.2.10",
+            "version_normalized": "4.2.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/cakephp.git",
-                "reference": "6cb068fd328219d79a02ef6df439b73459071368"
+                "reference": "ea47e927083e2f4bfaed0c404756d9852b617cad"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/cakephp/zipball/6cb068fd328219d79a02ef6df439b73459071368",
-                "reference": "6cb068fd328219d79a02ef6df439b73459071368",
+                "url": "https://api.github.com/repos/cakephp/cakephp/zipball/ea47e927083e2f4bfaed0c404756d9852b617cad",
+                "reference": "ea47e927083e2f4bfaed0c404756d9852b617cad",
                 "shasum": ""
             },
             "require": {
@@ -229,7 +229,7 @@
                 "lib-ICU": "The intl PHP library, to use Text::transliterate() or Text::slug()",
                 "paragonie/csp-builder": "CSP builder, to use the CSP Middleware"
             },
-            "time": "2021-09-11T00:24:13+00:00",
+            "time": "2021-10-14T01:50:57+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {

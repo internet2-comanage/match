@@ -5,7 +5,7 @@
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'reference' => 'bc7c391854c6091aa816fa1f2157c35aaa9461b9',
+        'reference' => '9cabecad7c9472d0821f2e2839dcddb3bf0657e7',
         'name' => 'cakephp/app',
         'dev' => true,
     ),
@@ -34,7 +34,7 @@
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
-            'reference' => 'bc7c391854c6091aa816fa1f2157c35aaa9461b9',
+            'reference' => '9cabecad7c9472d0821f2e2839dcddb3bf0657e7',
             'dev_requirement' => false,
         ),
         'cakephp/bake' => array(
@@ -49,16 +49,16 @@
         'cakephp/cache' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/cakephp' => array(
-            'pretty_version' => '4.2.9',
-            'version' => '4.2.9.0',
+            'pretty_version' => '4.2.10',
+            'version' => '4.2.10.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../cakephp/cakephp',
             'aliases' => array(),
-            'reference' => '6cb068fd328219d79a02ef6df439b73459071368',
+            'reference' => 'ea47e927083e2f4bfaed0c404756d9852b617cad',
             'dev_requirement' => false,
         ),
         'cakephp/cakephp-codesniffer' => array(
@@ -82,31 +82,31 @@
         'cakephp/collection' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/console' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/core' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/database' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/datasource' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/debug_kit' => array(
@@ -121,37 +121,37 @@
         'cakephp/event' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/filesystem' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/form' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/http' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/i18n' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/log' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/migrations' => array(
@@ -166,7 +166,7 @@
         'cakephp/orm' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/plugin-installer' => array(
@@ -190,13 +190,13 @@
         'cakephp/utility' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'cakephp/validation' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => '4.2.9',
+                0 => '4.2.10',
             ),
         ),
         'composer/ca-bundle' => array(
