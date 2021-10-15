@@ -48,7 +48,7 @@
   }
   #logout {
     display: block;
-    color: white;
+    color: var(--cmg-color-white);
   }
   #top-menu {
     right: 15px;
@@ -229,7 +229,7 @@
     padding: 0 0.5em;
   }
   #main .field-actions a.dropdown-item:hover {
-    color: var(--cmg-color-link-primary);
+    color: var(--cmg-color-blue-001);
     text-decoration: underline;
   }
   .field-actions a.dropdown-item:hover {
