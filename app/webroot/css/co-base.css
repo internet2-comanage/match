@@ -916,12 +916,12 @@ ul.form-list .fields-header {
 ul.form-list input[type="text"],
 ul.form-list input[type="number"],
 ul.form-list input[type="password"] {
-  width: 95%;
+  width: 100%;
   font-size: 1em;
   -webkit-border-radius: 0;
   -moz-border-radius: 0;
   border-radius: 0;
-  border: 1px solid ;
+  border: 1px solid var(--cmg-color-lightgray-007);
   padding: 4px 6px;
 }
 ul.form-list input[type="text"]:focus,
