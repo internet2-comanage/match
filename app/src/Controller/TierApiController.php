@@ -29,8 +29,7 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
-use Cake\Mailer\Email;
-use Cake\ORM\TableRegistry;
+use Cake\Mailer\Mailer;
 use Cake\Log\Log;
 use Cake\Routing\Router;
 
@@ -179,8 +178,8 @@ class TierApiController extends AppController {
     $sor = $this->request->getParam('sor');
     $sorid = $this->request->getParam('sorid');
     // Request attributes are here (json body)
-    $json = $this->request->input('json_decode');
-    
+    $json = $this->request->getParsedBody();
+
     Log::write('debug', $sor . "/" . $sorid . ($searchOnly ? " Search" : " Match") . " request received for matchgrid " . $matchgridId);
     
     try {
@@ -336,7 +335,7 @@ class TierApiController extends AppController {
           
           // Pull the SOR configuration
           
-          $SoR = TableRegistry::get('SystemsOfRecord');
+          $SoR = $this->getTableLocator()->get('SystemsOfRecord');
           
           $sorobj = $SoR->find('all')->where(['matchgrid_id' => $matchgridId, 'label' => $sor])->firstOrFail();
           
@@ -353,7 +352,7 @@ class TierApiController extends AppController {
             if(!empty($sorobj->notification_email)) {
               $notify = $sorobj->notification_email;
             } else {
-              $MatchgridSettings = TableRegistry::get('MatchgridSettings');
+              $MatchgridSettings = $this->getTableLocator()->get('MatchgridSettings');
               
               $notify = $MatchgridSettings->getNotificationEmail($matchgridId);
             }
@@ -364,7 +363,7 @@ class TierApiController extends AppController {
               
               $url = "/matchgrids/reconcile/" . $this->cur_mg->id . "?rowid=" . $matchRequest;
 
-              $email = new Email('default');
+              $email = new Mailer('default');
               $email->setViewVars([
                 'vv_matchgrid_id' => $this->cur_mg->id,
                 'vv_pending_url' => Router::url($url, true)
@@ -372,7 +371,7 @@ class TierApiController extends AppController {
               $email->viewBuilder()->setTemplate('potential_match');
               $email->setEmailFormat('text');
               $email->setTo($notify);
-              $email->send();
+              $email->deliver();
               
               Log::write('debug', $sor . "/" . $sorid . " Potential match requiring resolution, notification sent to " . $notify);
             }
@@ -426,8 +425,8 @@ class TierApiController extends AppController {
     // Reference ID we want to keep / merge to
     $targetId = $this->request->getParam('id');
     
-    $json = $this->request->input('json_decode');
-    
+    $json = $this->request->getParsedBody();
+
     if($targetId && !empty($json->referenceIds)) {
       $MatchService->merge($targetId, $json->referenceIds);
       

@@ -596,7 +596,7 @@ class RouteBuilder
      * Examples:
      *
      * ```
-     * $routes->connect('/:controller/:action/*');
+     * $routes->connect('/{controller}/{action}/*');
      * ```
      *
      * The first parameter will be used as a controller name while the second is
@@ -613,7 +613,7 @@ class RouteBuilder
      *
      * ```
      * $routes->connect(
-     *   '/:lang/:controller/:action/:id',
+     *   '/{lang}/{controller}/{action}/{id}',
      *   [],
      *   ['id' => '[0-9]+', 'lang' => '[a-z]{3}']
      * );
@@ -644,6 +644,10 @@ class RouteBuilder
      * - `_ext` is an array of filename extensions that will be parsed out of the url if present.
      *   See {@link \Cake\Routing\RouteCollection::setExtensions()}.
      * - `_method` Only match requests with specific HTTP verbs.
+     * - `_host` - Define the host name pattern if you want this route to only match
+     *   specific host names. You can use `.*` and to create wildcard subdomains/hosts
+     *   e.g. `*.example.com` matches all subdomains on `example.com`.
+     * - '_port` - Define the port if you want this route to only match specific port number.
      *
      * Example of using the `_method` condition:
      *
@@ -766,7 +770,7 @@ class RouteBuilder
      * Examples:
      *
      * ```
-     * $routes->redirect('/home/*', ['controller' => 'posts', 'action' => 'view']);
+     * $routes->redirect('/home/*', ['controller' => 'Posts', 'action' => 'view']);
      * ```
      *
      * Redirects /home/* to /posts/view and passes the parameters to /posts/view. Using an array as the
@@ -868,8 +872,14 @@ class RouteBuilder
      * Routes connected in the scoped collection will have the correct path segment
      * prepended, and have a matching plugin routing key set.
      *
+     * ### Options
+     *
+     * - `path` The path prefix to use. Defaults to `Inflector::dasherize($name)`.
+     * - `_namePrefix` Set a prefix used for named routes. The prefix is prepended to the
+     *   name of any route created in a scope callback.
+     *
      * @param string $name The plugin name to build routes for
-     * @param array|callable $options Either the options to use, or a callback
+     * @param array|callable $options Either the options to use, or a callback to build routes.
      * @param callable|null $callback The callback to invoke that builds the plugin routes
      *   Only required when $options is defined.
      * @return $this
@@ -881,9 +891,10 @@ class RouteBuilder
             $options = [];
         }
 
-        $params = ['plugin' => $name] + $this->_params;
         $path = $options['path'] ?? '/' . Inflector::dasherize($name);
-        $this->scope($path, $params, $callback);
+        unset($options['path']);
+        $options = ['plugin' => $name] + $options;
+        $this->scope($path, $options, $callback);
 
         return $this;
     }
@@ -894,6 +905,11 @@ class RouteBuilder
      * Scopes created with this method will inherit the properties of the scope they are
      * added to. This means that both the current path and parameters will be appended
      * to the supplied parameters.
+     *
+     * ### Special Keys in $params
+     *
+     * - `_namePrefix` Set a prefix used for named routes. The prefix is prepended to the
+     *   name of any route created in a scope callback.
      *
      * @param string $path The path to create a scope for.
      * @param array|callable $params Either the parameters to add to routes, or a callback.
@@ -937,7 +953,7 @@ class RouteBuilder
     }
 
     /**
-     * Connect the `/:controller` and `/:controller/:action/*` fallback routes.
+     * Connect the `/{controller}` and `/{controller}/{action}/*` fallback routes.
      *
      * This is a shortcut method for connecting fallback routes in a given scope.
      *

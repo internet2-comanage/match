@@ -28,9 +28,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 /**
  * Parse encoded request body data.
  *
- * Enables JSON and XML request payloads to be parsed into the request's
- * Provides CSRF protection & validation.
- *
+ * Enables JSON and XML request payloads to be parsed into the request's body.
  * You can also add your own request body parsers using the `addParser()` method.
  */
 class BodyParserMiddleware implements MiddlewareInterface
@@ -54,7 +52,7 @@ class BodyParserMiddleware implements MiddlewareInterface
      *
      * ### Options
      *
-     * - `json` Set to false to disable json body parsing.
+     * - `json` Set to false to disable JSON body parsing.
      * - `xml` Set to true to enable XML parsing. Defaults to false, as XML
      *   handling requires more care than JSON does.
      * - `methods` The HTTP methods to parse on. Defaults to PUT, POST, PATCH DELETE.
@@ -178,11 +176,19 @@ class BodyParserMiddleware implements MiddlewareInterface
      * Decode JSON into an array.
      *
      * @param string $body The request body to decode
-     * @return mixed
+     * @return array|null
      */
     protected function decodeJson(string $body)
     {
-        return json_decode($body, true);
+        if ($body === '') {
+            return [];
+        }
+        $decoded = json_decode($body, true);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            return (array)$decoded;
+        }
+
+        return null;
     }
 
     /**

@@ -34,6 +34,7 @@ use Cake\View\Exception\MissingTemplateException;
 use InvalidArgumentException;
 use LogicException;
 use RuntimeException;
+use Throwable;
 
 /**
  * View, the V in the MVC triad. View interacts with Helpers and view variables passed
@@ -120,11 +121,11 @@ class View implements EventDispatcherInterface
      *
      * @var string
      */
-    protected $templatePath;
+    protected $templatePath = '';
 
     /**
      * The name of the template file to render. The name specified
-     * is the filename in /templates/<SubFolder> without the .php extension.
+     * is the filename in `templates/<SubFolder>/` without the .php extension.
      *
      * @var string
      */
@@ -132,7 +133,7 @@ class View implements EventDispatcherInterface
 
     /**
      * The name of the layout file to render the template inside of. The name specified
-     * is the filename of the layout in /templates/Layout without the .php
+     * is the filename of the layout in `templates/layout/` without the .php
      * extension.
      *
      * @var string
@@ -222,7 +223,7 @@ class View implements EventDispatcherInterface
     /**
      * Default custom config options.
      *
-     * @var string[]
+     * @var array<string, mixed>
      */
     protected $_defaultConfig = [];
 
@@ -526,7 +527,7 @@ class View implements EventDispatcherInterface
 
     /**
      * Get the name of the template file to render. The name specified is the
-     * filename in /templates/<SubFolder> without the .php extension.
+     * filename in `templates/<SubFolder>/` without the .php extension.
      *
      * @return string
      */
@@ -537,7 +538,7 @@ class View implements EventDispatcherInterface
 
     /**
      * Set the name of the template file to render. The name specified is the
-     * filename in /templates/<SubFolder> without the .php extension.
+     * filename in `templates/<SubFolder>/` without the .php extension.
      *
      * @param string $name Template file name to set.
      * @return $this
@@ -551,7 +552,7 @@ class View implements EventDispatcherInterface
 
     /**
      * Get the name of the layout file to render the template inside of.
-     * The name specified is the filename of the layout in /templates/Layout
+     * The name specified is the filename of the layout in `templates/layout/`
      * without the .php extension.
      *
      * @return string
@@ -563,7 +564,7 @@ class View implements EventDispatcherInterface
 
     /**
      * Set the name of the layout file to render the template inside of.
-     * The name specified is the filename of the layout in /templates/Layout
+     * The name specified is the filename of the layout in `templates/layout/`
      * without the .php extension.
      *
      * @param string $name Layout file name to set.
@@ -615,7 +616,7 @@ class View implements EventDispatcherInterface
      * This realizes the concept of Elements, (or "partial layouts") and the $params array is used to send
      * data to be used in the element. Elements can be cached improving performance by using the `cache` option.
      *
-     * @param string $name Name of template file in the /templates/Element/ folder,
+     * @param string $name Name of template file in the `templates/element/` folder,
      *   or `MyPlugin.template` to use the template element from MyPlugin. If the element
      *   is not found in the plugin, the normal view path cascade will be searched.
      * @param array $data Array of data to be made available to the rendered view (i.e. the Element)
@@ -655,9 +656,9 @@ class View implements EventDispatcherInterface
         }
 
         if (empty($options['ignoreMissing'])) {
-            [$plugin] = $this->pluginSplit($name, $pluginCheck);
+            [$plugin, $elementName] = $this->pluginSplit($name, $pluginCheck);
             $paths = iterator_to_array($this->getElementPaths($plugin));
-            throw new MissingElementException($name . $this->_ext, $paths);
+            throw new MissingElementException([$name . $this->_ext, $elementName . $this->_ext], $paths);
         }
 
         return '';
@@ -687,8 +688,20 @@ class View implements EventDispatcherInterface
         if ($result) {
             return $result;
         }
+
+        $bufferLevel = ob_get_level();
         ob_start();
-        $block();
+
+        try {
+            $block();
+        } catch (Throwable $exception) {
+            while (ob_get_level() > $bufferLevel) {
+                ob_end_clean();
+            }
+
+            throw $exception;
+        }
+
         $result = ob_get_clean();
 
         Cache::write($options['key'], $result, $options['config']);
@@ -699,7 +712,7 @@ class View implements EventDispatcherInterface
     /**
      * Checks if an element exists
      *
-     * @param string $name Name of template file in the /templates/Element/ folder,
+     * @param string $name Name of template file in the `templates/element/` folder,
      *   or `MyPlugin.template` to check the template element from MyPlugin. If the element
      *   is not found in the plugin, the normal view path cascade will be searched.
      * @return bool Success
@@ -722,14 +735,14 @@ class View implements EventDispatcherInterface
      *
      * If View::$autoLayout is set to `false`, the template will be returned bare.
      *
-     * Template and layout names can point to plugin templates/layouts. Using the `Plugin.template` syntax
-     * a plugin template/layout can be used instead of the app ones. If the chosen plugin is not found
+     * Template and layout names can point to plugin templates or layouts. Using the `Plugin.template` syntax
+     * a plugin template/layout/ can be used instead of the app ones. If the chosen plugin is not found
      * the template will be located along the regular view path cascade.
      *
      * @param string|null $template Name of template file to use
      * @param string|false|null $layout Layout to use. False to disable.
      * @return string Rendered content.
-     * @throws \Cake\Core\Exception\Exception If there is an error in the view.
+     * @throws \Cake\Core\Exception\CakeException If there is an error in the view.
      * @triggers View.beforeRender $this, [$templateFileName]
      * @triggers View.afterRender $this, [$templateFileName]
      */
@@ -779,7 +792,7 @@ class View implements EventDispatcherInterface
      * @param string $content Content to render in a template, wrapped by the surrounding layout.
      * @param string|null $layout Layout name
      * @return string Rendered output.
-     * @throws \Cake\Core\Exception\Exception if there is an error in the view.
+     * @throws \Cake\Core\Exception\CakeException if there is an error in the view.
      * @triggers View.beforeLayout $this, [$layoutFileName]
      * @triggers View.afterLayout $this, [$layoutFileName]
      */
@@ -795,7 +808,7 @@ class View implements EventDispatcherInterface
 
         $title = $this->Blocks->get('title');
         if ($title === '') {
-            $title = Inflector::humanize(str_replace(DIRECTORY_SEPARATOR, '/', (string)$this->templatePath));
+            $title = Inflector::humanize(str_replace(DIRECTORY_SEPARATOR, '/', $this->templatePath));
             $this->Blocks->set('title', $title);
         }
 
@@ -1155,9 +1168,19 @@ class View implements EventDispatcherInterface
     protected function _evaluate(string $templateFile, array $dataForView): string
     {
         extract($dataForView);
+
+        $bufferLevel = ob_get_level();
         ob_start();
 
-        include func_get_arg(0);
+        try {
+            include func_get_arg(0);
+        } catch (Throwable $exception) {
+            while (ob_get_level() > $bufferLevel) {
+                ob_end_clean();
+            }
+
+            throw $exception;
+        }
 
         return ob_get_clean();
     }
@@ -1316,14 +1339,14 @@ class View implements EventDispatcherInterface
             } elseif (!$plugin || $this->templatePath !== $this->name) {
                 $name = $templatePath . $subDir . $name;
             } else {
-                $name = DIRECTORY_SEPARATOR . $subDir . $name;
+                $name = $subDir . $name;
             }
         }
 
         $name .= $this->_ext;
         $paths = $this->_paths($plugin);
         foreach ($paths as $path) {
-            if (file_exists($path . $name)) {
+            if (is_file($path . $name)) {
                 return $this->_checkFilePath($path . $name, $path);
             }
         }
@@ -1417,7 +1440,7 @@ class View implements EventDispatcherInterface
         $name .= $this->_ext;
 
         foreach ($this->getLayoutPaths($plugin) as $path) {
-            if (file_exists($path . $name)) {
+            if (is_file($path . $name)) {
                 return $this->_checkFilePath($path . $name, $path);
             }
         }
@@ -1460,7 +1483,7 @@ class View implements EventDispatcherInterface
 
         $name .= $this->_ext;
         foreach ($this->getElementPaths($plugin) as $path) {
-            if (file_exists($path . $name)) {
+            if (is_file($path . $name)) {
                 return $path . $name;
             }
         }

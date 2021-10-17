@@ -302,6 +302,25 @@ class ViewBuilder implements JsonSerializable, Serializable
     }
 
     /**
+     * Adds a helper to use.
+     *
+     * @param string $helper Helper to use.
+     * @param array $options Options.
+     * @return $this
+     * @since 4.1.0
+     */
+    public function addHelper(string $helper, array $options = [])
+    {
+        if ($options) {
+            $array = [$helper => $options];
+        } else {
+            $array = [$helper];
+        }
+
+        return $this->setHelpers($array);
+    }
+
+    /**
      * Sets the helpers to use.
      *
      * @param array $helpers Helpers to use.
@@ -354,7 +373,7 @@ class ViewBuilder implements JsonSerializable, Serializable
 
     /**
      * Sets the name of the view file to render. The name specified is the
-     * filename in /templates/<SubFolder> without the .php extension.
+     * filename in `templates/<SubFolder>/` without the .php extension.
      *
      * @param string|null $name View file name to set, or null to remove the template name.
      * @return $this
@@ -368,7 +387,7 @@ class ViewBuilder implements JsonSerializable, Serializable
 
     /**
      * Gets the name of the view file to render. The name specified is the
-     * filename in /templates/<SubFolder> without the .php extension.
+     * filename in `templates/<SubFolder>/` without the .php extension.
      *
      * @return string|null
      */
@@ -379,7 +398,7 @@ class ViewBuilder implements JsonSerializable, Serializable
 
     /**
      * Sets the name of the layout file to render the view inside of.
-     * The name specified is the filename of the layout in /templates/Layout
+     * The name specified is the filename of the layout in `templates/layout/`
      * without the .php extension.
      *
      * @param string|null $name Layout file name to set.
@@ -551,7 +570,6 @@ class ViewBuilder implements JsonSerializable, Serializable
         ];
         $data += $this->_options;
 
-        // phpcs:ignore SlevomatCodingStandard.Commenting.InlineDocCommentDeclaration.InvalidFormat
         /** @var \Cake\View\View */
         return new $className($request, $response, $events, $data);
     }

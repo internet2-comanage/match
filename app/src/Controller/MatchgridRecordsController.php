@@ -30,7 +30,6 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use Cake\Log\Log;
-use Cake\ORM\TableRegistry;
 use Cake\Utility\Hash;
 use Cake\Event\EventInterface;
 
@@ -61,8 +60,7 @@ class MatchgridRecordsController extends StandardController {
     // the table. We also can't manually call setMatchgrid() (or really anything)
     // since that will trigger the instantiation of the model.
 
-    $Matchgrids = TableRegistry::get('Matchgrids');
-    $obj = null;
+    $Matchgrids = $this->getTableLocator()->get('Matchgrids');
     
     // Note we allow matchgrid_id to be asserted by *all* actions, since the
     // record ID is specific to the matchgrid.
@@ -73,7 +71,7 @@ class MatchgridRecordsController extends StandardController {
     }
     
     // Set the table name and Matchgrid ID for MatchgridRecordsTable
-    TableRegistry::getTableLocator()->setConfig('MatchgridRecords', [
+    $this->getTableLocator()->setConfig('MatchgridRecords', [
       'table' => $obj->prefixed_table_name,
       'matchgrid_id' => $this->request->getQuery('matchgrid_id')
     ]);
@@ -166,7 +164,7 @@ class MatchgridRecordsController extends StandardController {
     // Pull the Matchgrid configuration in order to pass the attribute configuration.
     // We can almost, but not quite, use autoViewVars for this, since we need the
     // attribute grouping to create the full api name.
-    $Matchgrids = TableRegistry::get('Matchgrids');
+    $Matchgrids = $this->getTableLocator()->get('Matchgrids');
 
     try {
       $mg = $Matchgrids->getMatchgridConfig($this->cur_mg->id);

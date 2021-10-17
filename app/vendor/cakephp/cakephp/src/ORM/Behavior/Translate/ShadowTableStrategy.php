@@ -26,6 +26,7 @@ use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Marshaller;
 use Cake\ORM\Query;
 use Cake\ORM\Table;
+use Cake\Utility\Hash;
 
 /**
  * This class provides a way to translate dynamic data by keeping translations
@@ -81,7 +82,10 @@ class ShadowTableStrategy implements TranslateStrategyInterface
 
         $this->setConfig($config);
         $this->table = $table;
-        $this->translationTable = $this->getTableLocator()->get($this->_config['translationTable']);
+        $this->translationTable = $this->getTableLocator()->get(
+            $this->_config['translationTable'],
+            ['allowFallbackClass' => true]
+        );
 
         $this->setupAssociations();
     }
@@ -98,7 +102,8 @@ class ShadowTableStrategy implements TranslateStrategyInterface
     {
         $config = $this->getConfig();
 
-        $this->table->hasMany($config['translationTable'], [
+        $targetAlias = $this->translationTable->getAlias();
+        $this->table->hasMany($targetAlias, [
             'className' => $config['translationTable'],
             'foreignKey' => 'id',
             'strategy' => $config['strategy'],
@@ -119,13 +124,53 @@ class ShadowTableStrategy implements TranslateStrategyInterface
      */
     public function beforeFind(EventInterface $event, Query $query, ArrayObject $options)
     {
-        $locale = $this->getLocale();
+        $locale = Hash::get($options, 'locale', $this->getLocale());
+        $config = $this->getConfig();
 
-        if ($locale === $this->getConfig('defaultLocale')) {
+        if ($locale === $config['defaultLocale']) {
             return;
         }
 
+        $this->setupHasOneAssociation($locale, $options);
+
+        $fieldsAdded = $this->addFieldsToQuery($query, $config);
+        $orderByTranslatedField = $this->iterateClause($query, 'order', $config);
+        $filteredByTranslatedField = $this->traverseClause($query, 'where', $config);
+
+        if (!$fieldsAdded && !$orderByTranslatedField && !$filteredByTranslatedField) {
+            return;
+        }
+
+        $query->contain([$config['hasOneAlias']]);
+
+        $query->formatResults(function ($results) use ($locale) {
+            return $this->rowMapper($results, $locale);
+        }, $query::PREPEND);
+    }
+
+    /**
+     * Create a hasOne association for record with required locale.
+     *
+     * @param string $locale Locale
+     * @param \ArrayObject $options Find options
+     * @return void
+     */
+    protected function setupHasOneAssociation(string $locale, ArrayObject $options): void
+    {
         $config = $this->getConfig();
+
+        [$plugin] = pluginSplit($config['translationTable']);
+        $hasOneTargetAlias = $plugin ? ($plugin . '.' . $config['hasOneAlias']) : $config['hasOneAlias'];
+        if (!$this->getTableLocator()->exists($hasOneTargetAlias)) {
+            // Load table before hand with fallback class usage enabled
+            $this->getTableLocator()->get(
+                $hasOneTargetAlias,
+                [
+                    'className' => $config['translationTable'],
+                    'allowFallbackClass' => true,
+                ]
+            );
+        }
 
         if (isset($options['filterByCurrentLocale'])) {
             $joinType = $options['filterByCurrentLocale'] ? 'INNER' : 'LEFT';
@@ -142,20 +187,6 @@ class ShadowTableStrategy implements TranslateStrategyInterface
                 $config['hasOneAlias'] . '.locale' => $locale,
             ],
         ]);
-
-        $fieldsAdded = $this->addFieldsToQuery($query, $config);
-        $orderByTranslatedField = $this->iterateClause($query, 'order', $config);
-        $filteredByTranslatedField = $this->traverseClause($query, 'where', $config);
-
-        if (!$fieldsAdded && !$orderByTranslatedField && !$filteredByTranslatedField) {
-            return;
-        }
-
-        $query->contain([$config['hasOneAlias']]);
-
-        $query->formatResults(function ($results) use ($locale) {
-            return $this->rowMapper($results, $locale);
-        }, $query::PREPEND);
     }
 
     /**
@@ -232,6 +263,7 @@ class ShadowTableStrategy implements TranslateStrategyInterface
                     return $c;
                 }
 
+                /** @psalm-suppress ParadoxicalCondition */
                 if (in_array($field, $fields, true)) {
                     $joinRequired = true;
                     $field = "$alias.$field";
@@ -288,6 +320,7 @@ class ShadowTableStrategy implements TranslateStrategyInterface
                     return;
                 }
 
+                /** @psalm-suppress ParadoxicalCondition */
                 if (in_array($field, $mainTableFields, true)) {
                     $expression->setField("$mainTableAlias.$field");
                 }
@@ -438,7 +471,7 @@ class ShadowTableStrategy implements TranslateStrategyInterface
     {
         $allowEmpty = $this->_config['allowEmptyTranslations'];
 
-        return $results->map(function ($row) use ($allowEmpty) {
+        return $results->map(function ($row) use ($allowEmpty, $locale) {
             /** @var \Cake\Datasource\EntityInterface|array|null $row */
             if ($row === null) {
                 return $row;
@@ -447,10 +480,11 @@ class ShadowTableStrategy implements TranslateStrategyInterface
             $hydrated = !is_array($row);
 
             if (empty($row['translation'])) {
-                $row['_locale'] = $this->getLocale();
+                $row['_locale'] = $locale;
                 unset($row['translation']);
 
                 if ($hydrated) {
+                    /** @psalm-suppress PossiblyInvalidMethodCall */
                     $row->clean();
                 }
 
@@ -482,6 +516,7 @@ class ShadowTableStrategy implements TranslateStrategyInterface
             unset($row['translation']);
 
             if ($hydrated) {
+                /** @psalm-suppress PossiblyInvalidMethodCall */
                 $row->clean();
             }
 

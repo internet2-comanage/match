@@ -236,7 +236,7 @@ class Cookie implements CookieInterface
      * Converts non null expiry value into DateTimeInterface instance.
      *
      * @param mixed $expires Expiry value.
-     * @return \DateTimeInterface|null
+     * @return \DateTime|\DatetimeImmutable|null
      */
     protected static function dateTimeInstance($expires): ?DateTimeInterface
     {
@@ -431,6 +431,8 @@ class Cookie implements CookieInterface
      */
     public function getStringValue()
     {
+        deprecationWarning('Cookie::getStringValue() is deprecated. Use getScalarValue() instead.');
+
         return $this->getScalarValue();
     }
 
@@ -793,7 +795,7 @@ class Cookie implements CookieInterface
      * Implode method to keep keys are multidimensional arrays
      *
      * @param array $array Map of key and values
-     * @return string A json encoded string.
+     * @return string A JSON encoded string.
      */
     protected function _flatten(array $array): string
     {

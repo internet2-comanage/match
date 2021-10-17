@@ -74,7 +74,7 @@ class Number
     /**
      * Default currency format used by Number::currency()
      *
-     * @var string
+     * @var string|null
      */
     protected static $_defaultCurrencyFormat;
 
@@ -141,7 +141,7 @@ class Number
     {
         $options += ['multiply' => false, 'type' => NumberFormatter::PERCENT];
         if (!$options['multiply']) {
-            $value /= 100;
+            $value = (float)$value / 100;
         }
 
         return static::precision($value, $precision, $options);
@@ -259,11 +259,7 @@ class Number
 
         $before = $options['before'] ?? '';
         $after = $options['after'] ?? '';
-        if ($currency) {
-            $value = $formatter->formatCurrency($value, $currency);
-        } else {
-            $formatter->format($value, NumberFormatter::TYPE_CURRENCY);
-        }
+        $value = $formatter->formatCurrency($value, $currency);
 
         return $before . $value . $after;
     }
@@ -404,14 +400,17 @@ class Number
         /** @var \NumberFormatter $formatter */
         $formatter = static::$_formatters[$locale][$type];
 
-        $options = array_intersect_key($options, [
-            'places' => null,
-            'precision' => null,
-            'pattern' => null,
-            'useIntlCode' => null,
-        ]);
-        if (empty($options)) {
-            return $formatter;
+        // PHP 8.0.0 - 8.0.6 throws an exception when cloning NumberFormatter after a failed parse
+        if (version_compare(PHP_VERSION, '8.0.6', '>') || version_compare(PHP_VERSION, '8.0.0', '<')) {
+            $options = array_intersect_key($options, [
+                'places' => null,
+                'precision' => null,
+                'pattern' => null,
+                'useIntlCode' => null,
+            ]);
+            if (empty($options)) {
+                return $formatter;
+            }
         }
 
         $formatter = clone $formatter;

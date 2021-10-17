@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace Cake\Controller;
 
 use Cake\Controller\Exception\MissingActionException;
+use Cake\Core\App;
 use Cake\Datasource\ModelAwareTrait;
 use Cake\Event\EventDispatcherInterface;
 use Cake\Event\EventDispatcherTrait;
@@ -81,6 +82,8 @@ use UnexpectedValueException;
  * @property \Cake\Controller\Component\FormProtectionComponent $FormProtection
  * @property \Cake\Controller\Component\PaginatorComponent $Paginator
  * @property \Cake\Controller\Component\RequestHandlerComponent $RequestHandler
+ * @property \Cake\Controller\Component\SecurityComponent $Security
+ * @property \Cake\Controller\Component\AuthComponent $Auth
  * @link https://book.cakephp.org/4/en/controllers.html
  */
 class Controller implements EventListenerInterface, EventDispatcherInterface
@@ -147,7 +150,7 @@ class Controller implements EventListenerInterface, EventDispatcherInterface
     /**
      * Instance of ComponentRegistry used to create Components
      *
-     * @var \Cake\Controller\ComponentRegistry
+     * @var \Cake\Controller\ComponentRegistry|null
      */
     protected $_components;
 
@@ -248,12 +251,14 @@ class Controller implements EventListenerInterface, EventDispatcherInterface
      */
     public function components(?ComponentRegistry $components = null): ComponentRegistry
     {
-        if ($components === null && $this->_components === null) {
-            $this->_components = new ComponentRegistry($this);
-        }
         if ($components !== null) {
             $components->setController($this);
-            $this->_components = $components;
+
+            return $this->_components = $components;
+        }
+
+        if ($this->_components === null) {
+            $this->_components = new ComponentRegistry($this);
         }
 
         return $this->_components;
@@ -266,10 +271,10 @@ class Controller implements EventListenerInterface, EventDispatcherInterface
      * For example:
      *
      * ```
-     * $this->loadComponent('Acl.Acl');
+     * $this->loadComponent('Authentication.Authentication');
      * ```
      *
-     * Will result in a `Toolbar` property being set.
+     * Will result in a `Authentication` property being set.
      *
      * @param string $name The name of the component to load.
      * @param array $config The config for the component.
@@ -292,9 +297,14 @@ class Controller implements EventListenerInterface, EventDispatcherInterface
     public function __get(string $name)
     {
         if (!empty($this->modelClass)) {
-            [$plugin, $class] = pluginSplit($this->modelClass, true);
+            if (strpos($this->modelClass, '\\') === false) {
+                [, $class] = pluginSplit($this->modelClass, true);
+            } else {
+                $class = App::shortName($this->modelClass, 'Model/Table', 'Table');
+            }
+
             if ($class === $name) {
-                return $this->loadModel((string)$plugin . $class);
+                return $this->loadModel();
             }
         }
 
@@ -639,6 +649,7 @@ class Controller implements EventListenerInterface, EventDispatcherInterface
      *   Any other parameters passed to this method will be passed as parameters to the new action.
      * @param mixed ...$args Arguments passed to the action
      * @return mixed Returns the return value of the called action
+     * @deprecated 4.2.0 Refactor your code use `redirect()` instead of forwarding actions.
      */
     public function setAction(string $action, ...$args)
     {

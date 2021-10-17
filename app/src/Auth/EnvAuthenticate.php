@@ -33,7 +33,7 @@ use Cake\Auth\BaseAuthenticate;
 use Cake\Core\InstanceConfigTrait;
 use Cake\Http\ServerRequest;
 use Cake\Http\Response;
-use Cake\ORM\TableRegistry;
+use Cake\Datasource\FactoryLocator;
 
 use Cake\Log\Log;
 

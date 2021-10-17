@@ -373,7 +373,7 @@ class ConsoleOptionParser
      */
     public function enableSubcommandSort(bool $value = true)
     {
-        $this->_subcommandSort = (bool)$value;
+        $this->_subcommandSort = $value;
 
         return $this;
     }
@@ -425,6 +425,7 @@ class ConsoleOptionParser
                 'boolean' => false,
                 'multiple' => false,
                 'choices' => [],
+                'required' => false,
             ];
             $options += $defaults;
             $option = new ConsoleInputOption(
@@ -434,7 +435,8 @@ class ConsoleOptionParser
                 $options['boolean'],
                 $options['default'],
                 $options['choices'],
-                $options['multiple']
+                $options['multiple'],
+                $options['required']
             );
         }
         $this->_options[$name] = $option;
@@ -685,6 +687,7 @@ class ConsoleOptionParser
             array_shift($argv);
         }
         if (isset($this->_subcommands[$command]) && $this->_subcommands[$command]->parser()) {
+            /** @psalm-suppress PossiblyNullReference */
             return $this->_subcommands[$command]->parser()->parse($argv);
         }
         $params = $args = [];
@@ -705,7 +708,7 @@ class ConsoleOptionParser
         foreach ($this->_args as $i => $arg) {
             if ($arg->isRequired() && !isset($args[$i]) && empty($params['help'])) {
                 throw new ConsoleException(
-                    sprintf('Missing required arguments. The `%s` argument is required.', $arg->name())
+                    sprintf('Missing required argument. The `%s` argument is required.', $arg->name())
                 );
             }
         }
@@ -720,6 +723,11 @@ class ConsoleOptionParser
             if ($isBoolean && !isset($params[$name])) {
                 $params[$name] = false;
             }
+            if ($option->isRequired() && !isset($params[$name])) {
+                throw new ConsoleException(
+                    sprintf('Missing required option. The `%s` option is required and has no default value.', $name)
+                );
+            }
         }
 
         return [$params, $args];
@@ -733,7 +741,7 @@ class ConsoleOptionParser
      *
      * @param string|null $subcommand If present and a valid subcommand that has a linked parser.
      *    That subcommands help will be shown instead.
-     * @param string $format Define the output format, can be text or xml
+     * @param string $format Define the output format, can be text or XML
      * @param int $width The width to format user content to. Defaults to 72
      * @return string Generated help.
      */
@@ -785,7 +793,7 @@ class ConsoleOptionParser
         throw new MissingOptionException(
             $message,
             $subcommand,
-            array_keys((array)$this->subcommands())
+            array_keys($this->subcommands())
         );
     }
 
@@ -797,7 +805,7 @@ class ConsoleOptionParser
      */
     public function setRootName(string $name)
     {
-        $this->rootName = (string)$name;
+        $this->rootName = $name;
 
         return $this;
     }

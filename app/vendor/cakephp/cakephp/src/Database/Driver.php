@@ -17,8 +17,10 @@ declare(strict_types=1);
 namespace Cake\Database;
 
 use Cake\Core\App;
+use Cake\Core\Retry\CommandRetry;
 use Cake\Database\Exception\MissingConnectionException;
-use Cake\Database\Schema\BaseSchema;
+use Cake\Database\Retry\ErrorCodeWaitStrategy;
+use Cake\Database\Schema\SchemaDialect;
 use Cake\Database\Schema\TableSchema;
 use Cake\Database\Statement\PDOStatement;
 use Closure;
@@ -36,6 +38,11 @@ abstract class Driver implements DriverInterface
      * @var int|null Maximum alias length or null if no limit
      */
     protected const MAX_ALIAS_LENGTH = null;
+
+    /**
+     * @var int[] DB-specific error codes that allow connect retry
+     */
+    protected const RETRY_ERROR_CODES = [];
 
     /**
      * Instance of PDO.
@@ -68,6 +75,27 @@ abstract class Driver implements DriverInterface
     protected $_autoQuoting = false;
 
     /**
+     * Whether or not the server supports common table expressions.
+     *
+     * @var bool|null
+     */
+    protected $supportsCTEs = null;
+
+    /**
+     * The server version
+     *
+     * @var string|null
+     */
+    protected $_version;
+
+    /**
+     * The last number of connection retry attempts.
+     *
+     * @var int
+     */
+    protected $connectRetries = 0;
+
+    /**
      * Constructor
      *
      * @param array $config The configuration for the driver.
@@ -96,13 +124,18 @@ abstract class Driver implements DriverInterface
      */
     protected function _connect(string $dsn, array $config): bool
     {
-        try {
-            $connection = new PDO(
+        $action = function () use ($dsn, $config) {
+            $this->setConnection(new PDO(
                 $dsn,
                 $config['username'] ?: null,
                 $config['password'] ?: null,
                 $config['flags']
-            );
+            ));
+        };
+
+        $retry = new CommandRetry(new ErrorCodeWaitStrategy(static::RETRY_ERROR_CODES, 5), 4);
+        try {
+            $retry->run($action);
         } catch (PDOException $e) {
             throw new MissingConnectionException(
                 [
@@ -112,8 +145,9 @@ abstract class Driver implements DriverInterface
                 null,
                 $e
             );
+        } finally {
+            $this->connectRetries = $retry->getRetries();
         }
-        $this->setConnection($connection);
 
         return true;
     }
@@ -130,6 +164,22 @@ abstract class Driver implements DriverInterface
     {
         /** @psalm-suppress PossiblyNullPropertyAssignmentValue */
         $this->_connection = null;
+        $this->_version = null;
+    }
+
+    /**
+     * Returns connected server version.
+     *
+     * @return string
+     */
+    public function version(): string
+    {
+        if ($this->_version === null) {
+            $this->connect();
+            $this->_version = (string)$this->_connection->getAttribute(PDO::ATTR_SERVER_VERSION);
+        }
+
+        return $this->_version;
     }
 
     /**
@@ -221,53 +271,29 @@ abstract class Driver implements DriverInterface
     /**
      * @inheritDoc
      */
-    abstract public function releaseSavePointSQL($name): string;
-
-    /**
-     * @inheritDoc
-     */
-    abstract public function savePointSQL($name): string;
-
-    /**
-     * @inheritDoc
-     */
-    abstract public function rollbackSavePointSQL($name): string;
-
-    /**
-     * @inheritDoc
-     */
-    abstract public function disableForeignKeySQL(): string;
-
-    /**
-     * @inheritDoc
-     */
-    abstract public function enableForeignKeySQL(): string;
-
-    /**
-     * @inheritDoc
-     */
-    abstract public function supportsDynamicConstraints(): bool;
-
-    /**
-     * @inheritDoc
-     */
     public function supportsSavePoints(): bool
     {
         return true;
     }
 
     /**
-     * {@inheritDoc}
+     * Returns true if the server supports common table expressions.
      *
-     * @param mixed $value The value to quote.
-     * @param int $type Type to be used for determining kind of quoting to perform.
-     * @return string
+     * @return bool
+     */
+    public function supportsCTEs(): bool
+    {
+        return $this->supportsCTEs === true;
+    }
+
+    /**
+     * @inheritDoc
      */
     public function quote($value, $type = PDO::PARAM_STR): string
     {
         $this->connect();
 
-        return $this->_connection->quote($value, $type);
+        return $this->_connection->quote((string)$value, $type);
     }
 
     /**
@@ -290,7 +316,7 @@ abstract class Driver implements DriverInterface
     /**
      * @inheritDoc
      */
-    abstract public function schemaDialect(): BaseSchema;
+    abstract public function schemaDialect(): SchemaDialect;
 
     /**
      * @inheritDoc
@@ -330,7 +356,7 @@ abstract class Driver implements DriverInterface
             return (string)$value;
         }
 
-        return $this->_connection->quote($value, PDO::PARAM_STR);
+        return $this->_connection->quote((string)$value, PDO::PARAM_STR);
     }
 
     /**
@@ -404,13 +430,13 @@ abstract class Driver implements DriverInterface
     /**
      * @inheritDoc
      */
-    public function compileQuery(Query $query, ValueBinder $generator): array
+    public function compileQuery(Query $query, ValueBinder $binder): array
     {
         $processor = $this->newCompiler();
         $translator = $this->queryTranslator($query->type());
         $query = $translator($query);
 
-        return [$query, $processor->compile($query, $generator)];
+        return [$query, $processor->compile($query, $binder)];
     }
 
     /**
@@ -444,6 +470,16 @@ abstract class Driver implements DriverInterface
     public function getMaxAliasLength(): ?int
     {
         return static::MAX_ALIAS_LENGTH;
+    }
+
+    /**
+     * Returns the number of connection retry attempts made.
+     *
+     * @return int
+     */
+    public function getConnectRetries(): int
+    {
+        return $this->connectRetries;
     }
 
     /**

@@ -17,7 +17,7 @@ declare(strict_types=1);
 namespace Cake\View\Helper;
 
 use Cake\Core\App;
-use Cake\Core\Exception\Exception;
+use Cake\Core\Exception\CakeException;
 use Cake\I18n\Number;
 use Cake\View\Helper;
 use Cake\View\View;
@@ -58,7 +58,7 @@ class NumberHelper extends Helper
      *
      * @param \Cake\View\View $view The View this helper is being attached to.
      * @param array $config Configuration settings for the helper
-     * @throws \Cake\Core\Exception\Exception When the engine class could not be found.
+     * @throws \Cake\Core\Exception\CakeException When the engine class could not be found.
      */
     public function __construct(View $view, array $config = [])
     {
@@ -69,7 +69,7 @@ class NumberHelper extends Helper
         /** @psalm-var class-string<\Cake\I18n\Number>|null $engineClass */
         $engineClass = App::className($config['engine'], 'Utility');
         if ($engineClass === null) {
-            throw new Exception(sprintf('Class for %s could not be found', $config['engine']));
+            throw new CakeException(sprintf('Class for %s could not be found', $config['engine']));
         }
 
         $this->_engine = new $engineClass($config);
@@ -84,7 +84,7 @@ class NumberHelper extends Helper
      */
     public function __call(string $method, array $params)
     {
-        return call_user_func_array([$this->_engine, $method], $params);
+        return $this->_engine->{$method}(...$params);
     }
 
     /**
@@ -222,9 +222,14 @@ class NumberHelper extends Helper
      * if $currency argument is not provided. If boolean false is passed, it will clear the
      * currently stored value. Null reads the current default.
      * @return string|null Currency
+     * @deprecated 3.9.0 Use setDefaultCurrency()/getDefaultCurrency() instead.
      */
     public function defaultCurrency($currency): ?string
     {
+        deprecationWarning(
+            'NumberHelper::defaultCurrency() is deprecated. Use setDefaultCurrency() and getDefaultCurrency() instead.'
+        );
+
         return $this->_engine->defaultCurrency($currency);
     }
 

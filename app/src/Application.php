@@ -14,13 +14,12 @@
  */
 namespace App;
 
-use Cake\Core\Configure;
 use Cake\Error\Middleware\ErrorHandlerMiddleware;
 use Cake\Http\BaseApplication;
 use Cake\Http\Middleware\CsrfProtectionMiddleware;
+use Cake\Http\Middleware\BodyParserMiddleware;
 use Cake\Routing\Middleware\AssetMiddleware;
 use Cake\Routing\Middleware\RoutingMiddleware;
-use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -37,17 +36,17 @@ class Application extends BaseApplication {
    * @return \Cake\Http\MiddlewareQueue The updated middleware queue.
    */
   
-  public function middleware($middlewareQueue): \Cake\Http\MiddlewareQueue {
+  public function middleware(\Cake\Http\MiddlewareQueue $middlewareQueue): \Cake\Http\MiddlewareQueue {
     // loading csrf Middleware
     $csrf = new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']);
-    $csrf->whitelistCallback(function (ServerRequestInterface $request) {
+    $csrf->skipCheckCallback(function (ServerRequestInterface $request) {
       // skip controllers
       $skipedControllers = ['TierApi']; // Controllers list
       if(in_array($request->getParam('controller'), $skipedControllers, true)) {
         return true;
       }
       // skip debugkit
-      if($request->getParam('plugin') == 'DebugKit') {
+      if($request->getParam('plugin') === 'DebugKit') {
         return true;
       }
       return $request;
@@ -63,6 +62,12 @@ class Application extends BaseApplication {
 
         // Add routing middleware.
         ->add(new RoutingMiddleware($this))
+
+        // https://book.cakephp.org/4/en/controllers/middleware.html#body-parser-middleware
+        // Enable requests decoding into an array that is available via $request->getParsedData()
+        // and $request->getData()
+        // // only JSON will be parsed
+        ->add(new BodyParserMiddleware())
         
         // Enable CSRF protection using Cake v3.5+ approach.
         // Initially, we use the default options, except a different CSRF cookie

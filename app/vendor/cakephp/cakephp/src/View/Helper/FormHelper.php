@@ -17,7 +17,7 @@ declare(strict_types=1);
 namespace Cake\View\Helper;
 
 use Cake\Core\Configure;
-use Cake\Core\Exception\Exception;
+use Cake\Core\Exception\CakeException;
 use Cake\Form\FormProtector;
 use Cake\Routing\Router;
 use Cake\Utility\Hash;
@@ -28,6 +28,7 @@ use Cake\View\Helper;
 use Cake\View\StringTemplateTrait;
 use Cake\View\View;
 use Cake\View\Widget\WidgetLocator;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
@@ -54,7 +55,7 @@ class FormHelper extends Helper
      *
      * @var array
      */
-    public $helpers = ['Url', 'Html'];
+    protected $helpers = ['Url', 'Html'];
 
     /**
      * Default config for the helper.
@@ -206,7 +207,7 @@ class FormHelper extends Helper
     /**
      * Context factory.
      *
-     * @var \Cake\View\Form\ContextFactory
+     * @var \Cake\View\Form\ContextFactory|null
      */
     protected $_contextFactory;
 
@@ -219,11 +220,23 @@ class FormHelper extends Helper
     protected $_lastAction = '';
 
     /**
-     * The sources to be used when retrieving prefilled input values.
+     * The supported sources that can be used to populate input values.
+     *
+     * `context` - Corresponds to `ContextInterface` instances.
+     * `data` - Corresponds to request data (POST/PUT).
+     * `query` - Corresponds to request's query string.
      *
      * @var string[]
      */
-    protected $_valueSources = ['context'];
+    protected $supportedValueSources = ['context', 'data', 'query'];
+
+    /**
+     * The default sources.
+     *
+     * @see FormHelper::$supportedValueSources for valid values.
+     * @var string[]
+     */
+    protected $_valueSources = ['data', 'context'];
 
     /**
      * Grouped input types.
@@ -559,7 +572,7 @@ class FormHelper extends Helper
         $this->templater()->pop();
         $this->requestType = null;
         $this->_context = null;
-        $this->_valueSources = ['context'];
+        $this->_valueSources = ['data', 'context'];
         $this->_idPrefix = $this->getConfig('idPrefix');
         $this->formProtector = null;
 
@@ -595,7 +608,7 @@ class FormHelper extends Helper
             $this->formProtector->addField($field, true, $value);
         }
 
-        $debugSecurity = Configure::read('debug');
+        $debugSecurity = (bool)Configure::read('debug');
         if (isset($secureAttributes['debugSecurity'])) {
             $debugSecurity = $debugSecurity && $secureAttributes['debugSecurity'];
             unset($secureAttributes['debugSecurity']);
@@ -660,12 +673,15 @@ class FormHelper extends Helper
      * Get form protector instance.
      *
      * @return \Cake\Form\FormProtector
-     * @throws \Cake\Core\Exception\Exception
+     * @throws \Cake\Core\Exception\CakeException
      */
     public function getFormProtector(): FormProtector
     {
         if ($this->formProtector === null) {
-            throw new Exception('FormHelper::create() must be called first for FormProtector instance to be created.');
+            throw new CakeException(
+                '`FormProtector` instance has not been created. Ensure you have loaded the `FormProtectionComponent`'
+                . ' in your controller and called `FormHelper::create()` before calling `FormHelper::unlockField()`.'
+            );
         }
 
         return $this->formProtector;
@@ -1222,9 +1238,12 @@ class FormHelper extends Helper
             return 'select';
         }
 
+        $type = 'text';
         $internalType = $context->type($fieldName);
         $map = $this->_config['typeMap'];
-        $type = $map[$internalType] ?? 'text';
+        if ($internalType !== null && isset($map[$internalType])) {
+            $type = $map[$internalType];
+        }
         $fieldName = array_slice(explode('.', $fieldName), -1)[0];
 
         switch (true) {
@@ -1319,7 +1338,7 @@ class FormHelper extends Helper
     }
 
     /**
-     * Set required attribute and custom validity js.
+     * Set required attribute and custom validity JS.
      *
      * @param string $fieldName The name of the field to generate options for.
      * @param array $options Options list.
@@ -1556,13 +1575,13 @@ class FormHelper extends Helper
      * @param string $method Method name / input type to make.
      * @param array $params Parameters for the method call
      * @return string Formatted input method.
-     * @throws \Cake\Core\Exception\Exception When there are no params for the method call.
+     * @throws \Cake\Core\Exception\CakeException When there are no params for the method call.
      */
     public function __call(string $method, array $params)
     {
         $options = [];
         if (empty($params)) {
-            throw new Exception(sprintf('Missing field name for FormHelper::%s', $method));
+            throw new CakeException(sprintf('Missing field name for FormHelper::%s', $method));
         }
         if (isset($params[1])) {
             $options = $params[1];
@@ -1619,7 +1638,7 @@ class FormHelper extends Helper
             $this->formProtector->addField(
                 $options['name'],
                 true,
-                (string)$options['val']
+                $options['val'] === false ? '0' : (string)$options['val']
             );
         }
 
@@ -2481,17 +2500,42 @@ class FormHelper extends Helper
     }
 
     /**
+     * Validate value sources.
+     *
+     * @param string[] $sources A list of strings identifying a source.
+     * @return void
+     * @throws \InvalidArgumentException If sources list contains invalid value.
+     */
+    protected function validateValueSources(array $sources): void
+    {
+        $diff = array_diff($sources, $this->supportedValueSources);
+
+        if ($diff) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid value source(s): %s. Valid values are: %s',
+                implode(', ', $diff),
+                implode(', ', $this->supportedValueSources)
+            ));
+        }
+    }
+
+    /**
      * Sets the value sources.
      *
-     * Valid values are `'context'`, `'data'` and `'query'`.
-     * You need to supply one valid context or multiple, as a list of strings. Order sets priority.
+     * You need to supply one or more valid sources, as a list of strings.
+     * Order sets priority.
      *
+     * @see FormHelper::$supportedValueSources for valid values.
      * @param string|string[] $sources A string or a list of strings identifying a source.
      * @return $this
+     * @throws \InvalidArgumentException If sources list contains invalid value.
      */
     public function setValueSources($sources)
     {
-        $this->_valueSources = array_values(array_intersect((array)$sources, ['context', 'data', 'query']));
+        $sources = (array)$sources;
+
+        $this->validateValueSources($sources);
+        $this->_valueSources = $sources;
 
         return $this;
     }

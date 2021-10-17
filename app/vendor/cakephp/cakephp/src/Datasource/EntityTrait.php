@@ -54,7 +54,7 @@ trait EntityTrait
     /**
      * List of computed or virtual fields that **should** be included in JSON or array
      * representations of this Entity. If a field is present in both _hidden and _virtual
-     * the field will **not** be in the array/json versions of the entity.
+     * the field will **not** be in the array/JSON versions of the entity.
      *
      * @var string[]
      */
@@ -104,10 +104,10 @@ trait EntityTrait
      * means no fields are accessible
      *
      * The special field '\*' can also be mapped, meaning that any other field
-     * not defined in the map will take its value. For example, `'\*' => true`
+     * not defined in the map will take its value. For example, `'*' => true`
      * means that any field not defined in the map will be accessible by default
      *
-     * @var array
+     * @var bool[]
      */
     protected $_accessible = ['*' => true];
 
@@ -235,6 +235,7 @@ trait EntityTrait
         $options += ['setter' => true, 'guard' => $guard];
 
         foreach ($field as $name => $value) {
+            $name = (string)$name;
             if ($options['guard'] === true && !$this->isAccessible($name)) {
                 continue;
             }
@@ -393,7 +394,7 @@ trait EntityTrait
                 empty($value) ||
                 (
                     is_string($value) &&
-                    empty($value)
+                    $value === ''
                 )
             )
         ) {
@@ -456,6 +457,8 @@ trait EntityTrait
      */
     public function unsetProperty($field)
     {
+        deprecationWarning('EntityTrait::unsetProperty() is deprecated. Use unset() instead.');
+
         return $this->unset($field);
     }
 
@@ -1149,18 +1152,29 @@ trait EntityTrait
     {
         if ($field === '*') {
             $this->_accessible = array_map(function ($p) use ($set) {
-                return (bool)$set;
+                return $set;
             }, $this->_accessible);
-            $this->_accessible['*'] = (bool)$set;
+            $this->_accessible['*'] = $set;
 
             return $this;
         }
 
         foreach ((array)$field as $prop) {
-            $this->_accessible[$prop] = (bool)$set;
+            $this->_accessible[$prop] = $set;
         }
 
         return $this;
+    }
+
+    /**
+     * Returns the raw accessible configuration for this entity.
+     * The `*` wildcard refers to all fields.
+     *
+     * @return bool[]
+     */
+    public function getAccessible(): array
+    {
+        return $this->_accessible;
     }
 
     /**
@@ -1177,8 +1191,7 @@ trait EntityTrait
      */
     public function isAccessible(string $field): bool
     {
-        $value = $this->_accessible[$field] ??
-            null;
+        $value = $this->_accessible[$field] ?? null;
 
         return ($value === null && !empty($this->_accessible['*'])) || $value;
     }
