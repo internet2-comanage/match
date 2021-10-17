@@ -263,7 +263,7 @@ function _column_key($modelsName, $c, $tz=null) {
                 foreach($linkActions as $a) {
                   // Does this user have permission for this action?
                   if($vv_permissions[$a]) {
-                      print $this->Html->link($label, ['action' => $a, $entity->id]);  
+                    print $this->Html->link($label, array_merge_recursive(['action' => $a], $linkArgs));  
                     $linked = true;
                     break 2;
                   }
