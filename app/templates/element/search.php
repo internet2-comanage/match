@@ -71,7 +71,8 @@ $hasActiveFilters = false;
             // We have active filters - not just a sort.
             $hasActiveFilters = true;
           ?>
-          <button class="top-search-active-filter deletebutton spin" type="button" aria-controls="<?php print $aria_controls; ?>" title="<?= __('match.op.clear.filters',[1]);?>">
+          <button class="top-search-active-filter deletebutton spin btn btn-default btn-sm" type="button" aria-controls="<?php print $aria_controls; ?>" title="<?= __('match.op.clear.filters',[1]);?>">
+             <em class="material-icons">cancel</em>
              <span class="top-search-active-filter-title">
                <?= $vv_searchable_attributes[$key]['label']; ?>
              </span>
