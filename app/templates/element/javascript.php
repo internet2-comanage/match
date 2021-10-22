@@ -175,11 +175,27 @@
     
     // Enable Bootstrap Popovers. Unless needed elsewhere, constrain this to #content
     $('#content [data-toggle="popover"]').popover();
-    
-    // Generic row click handling
-    $('.linked-row').click(function (e) {
-       location.href = $(this).find('a.row-link').attr('href');
+
+    // Generic row click handling for div-based rows
+    $('div.linked-row').click(function (e) {
+      location.href = $(this).find('a.row-link').attr('href');
     });
+    
+    // Generic row click handling for table rows
+    $('td.row-link').each(function (e) {
+      url = $(this).find('a').attr('href');
+      if(url != undefined && url != '') {
+        $(this).closest('tr').addClass('linked-row').attr('data-target',url).click(function (e) {
+          location.href = $(this).attr('data-target');
+        }).find('a').on('click',function(e){
+          // don't propagate on other links to avoid redirecting dialog boxes
+          e.stopPropagation();
+        });  
+      }
+    });
+    
+    // Ensure that other links on table rows don't propigate
+    
 
     // Add loading animation when a form is submitted, when any item with a "spin" class is clicked, 
     // or on any button or anchor tag lacking the .nospin class.

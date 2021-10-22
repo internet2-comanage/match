@@ -35,7 +35,8 @@ if(!empty($vv_cur_mg)) {
 
 $indexColumns = [
   'username' => [
-    'type' => 'link'
+    'type' => 'link',
+    'cssClass' => 'row-link'
   ]
 ];
 

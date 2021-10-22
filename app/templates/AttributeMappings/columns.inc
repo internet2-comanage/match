@@ -29,7 +29,8 @@
 $indexColumns = [
   'query' => [
     'type' => 'link',
-    'sortable' => true
+    'sortable' => true,
+    'cssClass' => 'row-link'
   ],
   'value' => [
     'type' => 'echo',

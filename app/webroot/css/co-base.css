@@ -1161,7 +1161,7 @@ td.indented {
 }
 .linked-row:hover,
 .linked-row:hover td {
-  background-color: var(--cmg-color-lightgray-002) !important;
+  background-color: var(--cmg-color-lightgray-004) !important;
 }
 .menuitembutton {
   width: 250px;

@@ -27,7 +27,8 @@
 
 $indexColumns = [
   'name' => [
-    'type' => 'link'
+    'type' => 'link',
+    'cssClass' => 'row-link'
   ],
   'attribute_group_id' => [
     'type' => 'fk'

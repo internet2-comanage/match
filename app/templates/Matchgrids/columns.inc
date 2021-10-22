@@ -27,7 +27,8 @@
 
 $indexColumns = [
   'table_name' => [
-    'type' => 'link'
+    'type' => 'link',
+    'cssClass' => 'row-link'
   ],
   'status' => [
     'type' => 'enum',
