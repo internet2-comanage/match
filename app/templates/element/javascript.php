@@ -63,9 +63,6 @@
         } else {
           $("#navigation-drawer").addClass("half-closed");
           $("#main").addClass("drawer-half-closed");
-          // ensure all the sub-menus collapse when half-closing the menu
-          $("#navigation .metismenu li ul").removeClass("in");
-          $("#navigation .metismenu li").removeClass("active");
           // set a cookie to hold drawer half-open state between requests
           Cookies.set("desktop-drawer-state", "half-closed");
         }
