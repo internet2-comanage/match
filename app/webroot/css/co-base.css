@@ -511,17 +511,15 @@ body.logged-in #top-menu {
   padding: 0;
   border: 1px solid var(--cmg-color-lightgray-005);
 }
-.top-search legend .material-icons {
-  vertical-align: middle;
-}
-.top-search legend button.cm-toggle {
+#content .top-search legend button.cm-toggle {
   position: absolute;
   right: 0.5em;
   border: none;
   background-color: transparent;
 }
 #content .top-search legend .material-icons {
-  font-size: 20px;
+  font-size: 1.4em;
+  vertical-align: top;
 }
 #content .top-search legend button.cm-toggle .material-icons {
   font-size: 34px;
@@ -601,7 +599,7 @@ body.logged-in #top-menu {
   width: auto;
   height: auto;
   line-height: unset;
-  margin: 0;
+  margin: -6px 0 0;
   padding: 0 1em;
 }
 .top-search .filter-clear-all-button:hover {
@@ -612,13 +610,20 @@ body.logged-in #top-menu {
   display: none;
 }
 #top-search-active-filters {
-  margin-left: 1em;
+  margin-left: 0.25em;
   padding: 0.5em 0;
 }
-.top-search-active-filter {
-  margin: 0 0.25em 0 0;
+.top-search-active-filter.btn.btn-sm {
+  padding: 0.2em 0.4em;
   white-space: nowrap;
-  font-style: italic;
+  box-shadow: none;
+  text-transform: none;
+  font-size: 0.8em;
+  border: 1px solid var(--cmg-color-lightgray-007);
+}
+.top-search-active-filter.btn.btn-sm:hover {
+  background-color: var(--cmg-color-lightgray-006);
+  color: black !important;
 }
 .top-search-active-filter-title::after {
   content: ": ";
@@ -1066,20 +1071,20 @@ p { /* MDL override */
 .warn-level-b td {
   background-color: var(--cmg-color-yellow-001);
 }
-.asc, .desc {
-  font-style: italic;
-  text-decoration: none;
+.asc, 
+.desc {
+  color: black;
 }
-a.asc::before, a.desc::before {
+a.asc::after, 
+a.desc::after {
   position: relative;
-  left: -2px;
+  right: -2px;
   font-style: normal;
 }
-a.asc::before {
+a.asc::after {
   content: "▲"; /*\25b2 in escaped hex*/
-  top: -2px;
 }
-a.desc::before {
+a.desc::after {
   content: "▼"; /*\25bc in escaped hex*/
 }
 .co-grid {
@@ -1123,19 +1128,10 @@ table {
 th, td {
   padding: 0.75em;
   text-align: left;
-  font-weight: normal;
 }
 th {
   background-color: var(--cmg-color-lightgray-005);
   color: var(--cmg-color-black);
-}
-th a {
-  color: var(--cmg-color-black);
-  text-decoration: underline;
-}
-th a:hover {
-  color: var(--cmg-color-gray-002) !important;
-  text-decoration: none !important;
 }
 td {
   border-bottom: 1px solid var(--cmg-color-lightgray-005);
