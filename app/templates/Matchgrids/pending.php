@@ -44,13 +44,12 @@ declare(strict_types = 1);
   </tr>
   <?php foreach($vv_pending as $p): ?>
   <tr class="linked-row spin">
-    <td>
+    <td class="row-link">
       <?= $this->Html->link(
         $p['sorid'],
         ['action' => 'reconcile',
           $vv_matchgrid_id,
-          '?' => [ 'rowid' => $p['id'] ] ],
-        ['class' => 'row-link']
+          '?' => [ 'rowid' => $p['id'] ] ]
       ); ?>
     </td>
     <td>
