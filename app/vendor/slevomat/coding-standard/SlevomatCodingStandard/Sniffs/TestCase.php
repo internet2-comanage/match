@@ -87,7 +87,9 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 			sprintf(
 				'Expected error %s%s, but none found on line %d.%sErrors found on line %d:%s%s%s',
 				$sniffCode,
-				$message !== null ? sprintf(' with message "%s"', $message) : '',
+				$message !== null
+					? sprintf(' with message "%s"', $message)
+					: '',
 				$line,
 				PHP_EOL . PHP_EOL,
 				$line,
@@ -120,7 +122,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 		self::assertStringEqualsFile(preg_replace('~(\\.php)$~', '.fixed\\1', $phpcsFile->getFilename()), $phpcsFile->fixer->getContents());
 	}
 
-	protected static function getSniffName(): string
+	private static function getSniffName(): string
 	{
 		return preg_replace(
 			[
@@ -137,12 +139,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 		);
 	}
 
-	protected static function getSniffClassName(): string
+	private static function getSniffClassName(): string
 	{
 		return substr(static::class, 0, -strlen('Test'));
 	}
 
-	protected static function getSniffClassReflection(): ReflectionClass
+	private static function getSniffClassReflection(): ReflectionClass
 	{
 		static $reflections = [];
 

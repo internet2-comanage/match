@@ -188,7 +188,7 @@ class MatchgridBuilder {
       }
 
       // $stmt just returns the query string so we don't bother examining it
-      $stmt = $dbc->query($sql);
+      $stmt = $dbc->executeQuery($sql);
     }
   }
 
