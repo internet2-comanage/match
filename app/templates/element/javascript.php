@@ -192,10 +192,7 @@
           e.stopPropagation();
         });  
       }
-    });
-    
-    // Ensure that other links on table rows don't propigate
-    
+    });    
 
     // Add loading animation when a form is submitted, when any item with a "spin" class is clicked, 
     // or on any button or anchor tag lacking the .nospin class.
