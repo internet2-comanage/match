@@ -83,11 +83,27 @@ function _column_key($modelsName, $c, $tz=null) {
   // Otherwise look for the general key
   return __('match.fd.'.$c);
 }
+
+$action = $this->request->getParam('action');
+
+// navigation
+$hasSubnav = false;
+if(file_exists(TEMPLATES . $modelsName . "/nav.inc")) {
+  include(TEMPLATES . $modelsName . "/nav.inc");
+  if(!empty($subnavigation) && in_array($action, $subnavigation['actions'])) {
+    $hasSubnav = true;
+  }
+}
+
 ?>
 <div class="titleNavContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
+  <?= $this->element('links',['links' => $links,'linkFilter' => $linkFilter,'hasSubnav' => $hasSubnav]); ?>
+  <?php if($hasSubnav): ?>
+    <?= $this->element('subnavigation',['subnav' => $subnavigation]); ?>
+  <?php endif; // $subnavigation ?>
   
   <?php if($vv_permissions['add']): ?>
     <?php 

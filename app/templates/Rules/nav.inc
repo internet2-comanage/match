@@ -1,6 +1,6 @@
 <?php
   /** 
-   * COmanage Match Rules Fields Configuration
+   * COmanage Match Rules Navigation
    *
    * Portions licensed to the University Corporation for Advanced Internet
    * Development, Inc. ("UCAID") under one or more contributor license agreements.
@@ -24,20 +24,23 @@
    * @since         COmanage Match v1.0.0
    * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
    */
-
-if($this->request->getParam('action') == 'edit') {
-  $topLinks = [
+  
+$subnavigation = [
+  'links' => [
     [
-      'label' => '<em class="material-icons" aria-hidden="true">check</em> ' .
-        __('match.ct.RuleAttributes', 2),
+      'label' => __('match.ti.properties'),
+      'status' => 'active'
+    ],
+    [
+      'label' => __('match.ct.RuleAttributes', 2),
       'link' => [
         'controller' => 'rule_attributes',
         'action' => 'index',
         '?' => [
           'rule_id' => filter_var($this->request->getParam('pass')[0], FILTER_SANITIZE_SPECIAL_CHARS)
         ]
-      ],
-      'class' => 'rule-attributes-button'
+      ]
     ]
-  ];
-}  
+  ],
+  'actions' => ['edit']
+];

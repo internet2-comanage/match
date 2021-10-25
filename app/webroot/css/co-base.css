@@ -1091,6 +1091,25 @@ ul.form-list li.field-stack textarea {
 #dialog .modal-footer {
   border-top: none;
 }
+/* SUBNAVIGATION */
+.cm-subnav-tabs {
+  margin-top: 1em;
+}
+.cm-subnav-tabs .nav-tabs {
+  border-bottom: 1px solid var(--cmg-color-lightgray-005);
+  width: 100%;
+}
+.cm-subnav-tabs .nav-tabs .nav-item.show .nav-link,
+.cm-subnav-tabs .nav-tabs .nav-link.active {
+  border-color: var(--cmg-color-lightgray-005) var(--cmg-color-lightgray-005) var(--cmg-color-white);
+}
+ul.form-list.with-subnav {
+  border-top: none;
+  margin-top: -0.5em;
+}
+.cm-subnav-tabs + .table-container {
+  margin-top: 3px;
+}
 /* GENERAL */
 .hidden,
 .invisible,

@@ -1,6 +1,6 @@
 <?php
-  /**
-   * COmanage Match Attribute Maps Fields Configuration
+  /*
+   * COmanage Match Subnavigation
    *
    * Portions licensed to the University Corporation for Advanced Internet
    * Development, Inc. ("UCAID") under one or more contributor license agreements.
@@ -18,25 +18,31 @@
    * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    * See the License for the specific language governing permissions and
    * limitations under the License.
-   *
+   * 
    * @link          http://www.internet2.edu/comanage COmanage Project
    * @package       match
    * @since         COmanage Match v1.0.0
    * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
    */
+
+  // Get the action
+  $action = $this->request->getParam('action')
+?>
   
-if($this->request->getParam('action') == 'edit') {
-  $topLinks = [
-    [
-      'label' => '<em class="material-icons" aria-hidden="true">swap_vert</em> ' .
-        __('match.ct.AttributeMappings',2),
-      'link'  => [
-        'controller' => 'attribute-mappings',
-        '?' => [
-          'attribute_map_id' => filter_var($this->request->getParam('pass')[0],FILTER_SANITIZE_SPECIAL_CHARS)
-        ]
-      ],
-      'class' => 'rule-attributes-button'
-    ]
-  ];  
-}   
+<?php if(in_array($action, $subnav['actions'])): ?>
+  <nav class="cm-subnav-tabs">
+    <ul class="nav nav-tabs">
+      <?php foreach($subnav['links'] as $tab): ?>
+        <li class="nav-item">
+          <?php if(!empty($tab['status'] && $tab['status'] == 'active')): ?>
+            <span class="nav-link active">
+              <?= $tab['label']; ?>
+            </span>
+          <?php else: ?>
+            <?= $this->Html->link($tab['label'],$tab['link'],['class' => 'nav-link']); ?>
+          <?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </nav>
+<?php endif; ?>

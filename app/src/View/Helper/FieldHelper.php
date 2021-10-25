@@ -191,18 +191,24 @@ class FieldHelper extends Helper {
    * Start a set of form controls.
    *
    * @since  COmanage Match v1.0.0
-   * @param  object $viewObj   View object as provided by StandardController
-   * @param  string $modelName Model name for form
-   * @param  string $action    Current action
-   * @param  string $editable  True if controls are read/write, false for read only
+   * @param  object $viewObj    View object as provided by StandardController
+   * @param  string $modelName  Model name for form
+   * @param  string $action     Current action
+   * @param  string $editable   True if controls are read/write, false for read only
+   * @param  string $cssClasses CSS classes to add to the form list 
    * @return string
    */
   
-  public function startControlSet($viewObj, $modelName, $action, $editable=true) {
+  public function startControlSet($viewObj, $modelName, $action, $editable=true, $cssClasses) {
     $this->viewObj = $viewObj;
     $this->editable = $editable;
     $this->modelName = $modelName;
     
-    return '<ul id="' . $action . '_' . $modelName . '" class="fields form-list">' . "\n";
+    $classes = "fields form-list";
+    if(!empty($cssClasses)) {
+      $classes .= ' ' . $cssClasses;
+    }
+        
+    return '<ul id="' . $action . '_' . $modelName . '" class="' . $classes . '">' . "\n";
   }
 }

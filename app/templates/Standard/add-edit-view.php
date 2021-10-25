@@ -36,12 +36,24 @@ $modelsName = $this->name;
 // include extra configuration if it exists  
 if(file_exists(TEMPLATES . $modelsName . "/fieldsConfig.inc")) {
   include(TEMPLATES . $modelsName . "/fieldsConfig.inc");
-}  
+}
+
+// navigation
+$hasSubnav = false;
+if(file_exists(TEMPLATES . $modelsName . "/nav.inc")) {
+  include(TEMPLATES . $modelsName . "/nav.inc");
+  if(!empty($subnavigation) && in_array($action, $subnavigation['actions'])) {
+    $hasSubnav = true;
+  }
+}
 ?>
 <div class="titleNavContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
+  <?php if($hasSubnav): ?>
+    <?= $this->element('subnavigation',['subnav' => $subnavigation]); ?>
+  <?php endif; // $subnavigation ?>
   
   <?php if(
     $action == 'edit' &&
@@ -199,7 +211,6 @@ if(file_exists(TEMPLATES . $modelsName . "/fieldsConfig.inc")) {
   <?php endforeach; // $banners ?>
 <?php endif; // $banners ?>
 
-
 <?php    
 // By default, the form will POST to the current controller
 print $this->Form->create($vv_obj);
@@ -215,8 +226,13 @@ if(!empty($vv_primary_link)) {
     $linkId = $vv_obj->$vv_primary_link;
   }
 }
-
-print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'));
+  
+$cssClasses = '';
+if($hasSubnav) {
+  $cssClasses = "with-subnav";
+}  
+  
+print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'), $cssClasses);
 
 include(TEMPLATES . $modelsName . DS . "fields.inc");
 
