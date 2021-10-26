@@ -27,7 +27,8 @@
 
 $indexColumns = [
   'username' => [
-    'type' => 'link'
+    'type' => 'link',
+    'cssClass' => 'row-link'
   ],
   'matchgrid_id' => [ 'type' => 'fk' ],
   'permission' => [

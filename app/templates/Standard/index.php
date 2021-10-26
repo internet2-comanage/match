@@ -143,7 +143,7 @@ function _column_key($modelsName, $c, $tz=null) {
   <table id="<?= $vv_tablename . '-table'; ?>">
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
-      <th><?php
+      <th<?= !empty($cfg['cssClass']) ? ' class="' . $cfg['cssClass'] . '"' : ''; ?>><?php
         $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
         
         if(isset($cfg['sortable']) && $cfg['sortable']) {
@@ -171,7 +171,7 @@ function _column_key($modelsName, $c, $tz=null) {
     ?>
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
-      <td>
+      <td<?= !empty($cfg['cssClass']) ? ' class="' . $cfg['cssClass'] . '"' : ''; ?>>
         <?php
           switch($cfg['type']) {
             case 'boolean':

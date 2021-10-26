@@ -27,7 +27,8 @@
 
 $indexColumns = [
   'label' => [
-    'type' => 'link'
+    'type' => 'link',
+    'cssClass' => 'row-link'
   ],
   'resolution_mode' => [
     'type' => 'enum',

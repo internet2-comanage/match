@@ -30,7 +30,8 @@ $indexColumns = [
     'type' => 'link',
     'model' => 'attribute',
     'field' => 'name',
-    'sortable' => 'Attributes.name'
+    'sortable' => 'Attributes.name',
+    'cssClass' => 'row-link'
   ],
   'crosscheck_attribute_id' => [
     'type' => 'fk',
