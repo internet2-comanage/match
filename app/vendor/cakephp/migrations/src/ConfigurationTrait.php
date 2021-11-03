@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 namespace Migrations;
 
+use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Migrations\Util\UtilTrait;
 use Phinx\Config\Config;
@@ -78,11 +79,11 @@ trait ConfigurationTrait
         $seedsPath = $this->getOperationsPath($this->input(), 'Seeds');
         $plugin = $this->getPlugin($this->input());
 
-        if (!is_dir($migrationsPath)) {
+        if (Configure::read('debug') && !is_dir($migrationsPath)) {
             mkdir($migrationsPath, 0777, true);
         }
 
-        if (!is_dir($seedsPath)) {
+        if (Configure::read('debug') && !is_dir($seedsPath)) {
             mkdir($seedsPath, 0777, true);
         }
 
@@ -146,28 +147,15 @@ trait ConfigurationTrait
                  */
                 $config['environments']['default']['mysql_attr_ssl_ca'] = $connectionConfig['ssl_ca'];
             }
-
-            /** @psalm-suppress PossiblyNullReference */
-            if (!empty($connectionConfig['flags'])) {
-                /**
-                 * @psalm-suppress PossiblyNullArrayAccess
-                 * @psalm-suppress PossiblyNullArgument
-                 */
-                $config['environments']['default'] +=
-                    $this->translateConnectionFlags($connectionConfig['flags'], $adapterName);
-            }
         }
 
-        if ($adapterName === 'sqlsrv') {
-            /** @psalm-suppress PossiblyNullReference */
-            if (!empty($connectionConfig['flags'])) {
-                /**
-                 * @psalm-suppress PossiblyNullArrayAccess
-                 * @psalm-suppress PossiblyNullArgument
-                 */
-                $config['environments']['default'] +=
-                    $this->translateConnectionFlags($connectionConfig['flags'], $adapterName);
-            }
+        if (!empty($connectionConfig['flags'])) {
+            /**
+             * @psalm-suppress PossiblyNullArrayAccess
+             * @psalm-suppress PossiblyNullArgument
+             */
+            $config['environments']['default'] +=
+                $this->translateConnectionFlags($connectionConfig['flags'], $adapterName);
         }
 
         return $this->configuration = new Config($config);
@@ -218,8 +206,12 @@ trait ConfigurationTrait
      * Translates driver specific connection flags (PDO attributes) to
      * Phinx compatible adapter options.
      *
-     * Currently Phinx supports the `PDO::MYSQL_ATTR_*` and
-     * `PDO::SQLSRV_ATTR_*` attributes.
+     * Currently Phinx supports of the following flags:
+     *
+     * - *Most* of `PDO::ATTR_*`
+     * - `PDO::MYSQL_ATTR_*`
+     * - `PDO::PGSQL_ATTR_*`
+     * - `PDO::SQLSRV_ATTR_*`
      *
      * ### Example:
      *
@@ -253,7 +245,7 @@ trait ConfigurationTrait
         $attributes = [];
         foreach ($constants as $name => $value) {
             $name = strtolower($name);
-            if (strpos($name, "{$adapterName}_attr_") === 0) {
+            if (strpos($name, "{$adapterName}_attr_") === 0 || strpos($name, 'attr_') === 0) {
                 $attributes[$value] = $name;
             }
         }

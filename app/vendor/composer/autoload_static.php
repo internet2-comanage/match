@@ -44,8 +44,9 @@ class ComposerStaticInit8d81387c26c532d7a48feda4036c56c7
         'b1fc73705e1bec51cd2b20a32cf1c60a' => __DIR__ . '/..' . '/cakephp/cakephp/src/Utility/bootstrap.php',
         '667aeda72477189d0494fecd327c3641' => __DIR__ . '/..' . '/symfony/var-dumper/Resources/functions/dump.php',
         '6124b4c8570aa390c21fafd04a26c69f' => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy/deep_copy.php',
-        'bf9f5270ae66ac6fa0290b4bf47867b7' => __DIR__ . '/..' . '/adodb/adodb-php/adodb.inc.php',
         '801c31d8ed748cfa537fa45402288c95' => __DIR__ . '/..' . '/psy/psysh/src/functions.php',
+        'bf9f5270ae66ac6fa0290b4bf47867b7' => __DIR__ . '/..' . '/adodb/adodb-php/adodb.inc.php',
+        '9e907be52ac44624247b526b1e9ccfae' => __DIR__ . '/..' . '/cakephp/repl/src/functions.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -141,6 +142,7 @@ class ComposerStaticInit8d81387c26c532d7a48feda4036c56c7
             'Composer\\' => 9,
             'Cake\\TwigView\\' => 14,
             'Cake\\Test\\' => 10,
+            'Cake\\Repl\\' => 10,
             'Cake\\Composer\\' => 14,
             'Cake\\Chronos\\' => 13,
             'Cake\\' => 5,
@@ -162,8 +164,8 @@ class ComposerStaticInit8d81387c26c532d7a48feda4036c56c7
         'phpDocumentor\\Reflection\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpdocumentor/reflection-common/src',
-            1 => __DIR__ . '/..' . '/phpdocumentor/reflection-docblock/src',
-            2 => __DIR__ . '/..' . '/phpdocumentor/type-resolver/src',
+            1 => __DIR__ . '/..' . '/phpdocumentor/type-resolver/src',
+            2 => __DIR__ . '/..' . '/phpdocumentor/reflection-docblock/src',
         ),
         'Webmozart\\Assert\\' => 
         array (
@@ -402,6 +404,10 @@ class ComposerStaticInit8d81387c26c532d7a48feda4036c56c7
         'Cake\\Test\\' => 
         array (
             0 => __DIR__ . '/..' . '/cakephp/cakephp/tests',
+        ),
+        'Cake\\Repl\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/cakephp/repl/src',
         ),
         'Cake\\Composer\\' => 
         array (

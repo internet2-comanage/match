@@ -126,7 +126,7 @@ class AppController extends Controller {
     }
     
     // Available Matchgrids
-    $this->loadModel('Matchgrids');
+    $this->Matchgrids = $this->fetchTable('Matchgrids');
     $this->set('vv_matchgrids', $this->Matchgrids->find('all')->find('activeMatchGrids')->order(['table_name' => 'ASC'])->toArray());
     
     // The set of menu permissions, so the layout knows what to render
@@ -303,7 +303,7 @@ class AppController extends Controller {
     }
     
     if($mgid) {
-      $this->loadModel('Matchgrids');
+      $this->Matchgrids = $this->fetchTable('Matchgrids');
       
       // This throws Cake\Datasource\Exception\RecordNotFoundException which
       // we just let pass up the stack.

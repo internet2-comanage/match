@@ -33,7 +33,6 @@ declare(strict_types = 1);
 namespace App\Lib\Match;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
-use Cake\I18n\Time;
 
 class ResultManager {
   // Results are keyed on referenceId and rowId (so we can track multiple SOR data

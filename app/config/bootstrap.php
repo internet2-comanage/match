@@ -199,31 +199,27 @@ ServerRequest::addDetector('tablet', function ($request) {
 });
 
 /*
- * You can set whether the ORM uses immutable or mutable Time types.
- * The default changed in 4.0 to immutable types. You can uncomment
- * below to switch back to mutable types.
- *
  * You can enable default locale format parsing by adding calls
  * to `useLocaleParser()`. This enables the automatic conversion of
  * locale specific date formats. For details see
  * @link https://book.cakephp.org/4/en/core-libraries/internationalization-and-localization.html#parsing-localized-datetime-data
  */
- \Cake\Database\TypeFactory::build('time')
-    ->useMutable();
- \Cake\Database\TypeFactory::build('date')
-    ->useMutable();
- \Cake\Database\TypeFactory::build('datetime')
-    ->useMutable();
- \Cake\Database\TypeFactory::build('timestamp')
-    ->useMutable();
+// \Cake\Database\TypeFactory::build('time')
+//    ->useLocaleParser();
+// \Cake\Database\TypeFactory::build('date')
+//    ->useLocaleParser();
+// \Cake\Database\TypeFactory::build('datetime')
+//    ->useLocaleParser();
+// \Cake\Database\TypeFactory::build('timestamp')
+//    ->useLocaleParser();
 // \Cake\Database\TypeFactory::build('datetimefractional')
-//    ->useMutable();
+//    ->useLocaleParser();
 // \Cake\Database\TypeFactory::build('timestampfractional')
-//    ->useMutable();
+//    ->useLocaleParser();
 // \Cake\Database\TypeFactory::build('datetimetimezone')
-//    ->useMutable();
+//    ->useLocaleParser();
 // \Cake\Database\TypeFactory::build('timestamptimezone')
-//    ->useMutable();
+//    ->useLocaleParser();
 
 // There is no time-specific type in Cake
 TypeFactory::map('time', StringType::class);

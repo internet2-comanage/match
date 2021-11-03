@@ -578,7 +578,7 @@ class TierApiController extends AppController {
     }
     
     if($sor && $mgid) {
-      $this->loadModel('SystemsOfRecord');
+      $this->SystemsOfRecord = $this->fetchTable('SystemsOfRecord');
       
       $count = $this->SystemsOfRecord->find()->where(['matchgrid_id' => $mgid, 'label' => $sor])->count();
       
@@ -688,7 +688,7 @@ class TierApiController extends AppController {
     $mgid = $this->request->getParam('matchgrid_id');
     
     if($mgid) {
-      $this->loadModel('Matchgrids');
+      $this->Matchgrids = $this->fetchTable('Matchgrids');
       
       // This throws Cake\Datasource\Exception\RecordNotFoundException which
       // we just let pass up the stack.
