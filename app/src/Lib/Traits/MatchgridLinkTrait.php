@@ -79,8 +79,8 @@ trait MatchgridLinkTrait {
         // Look up $linkAttr to get its Matchgrid. We currently assume only
         // one level of nesting.
         
-        $linkTable = FactoryLocator::get($this->getPrimaryLinkTableName());
-        
+        $linkTable = FactoryLocator::get('Table')->get($this->getPrimaryLinkTableName());
+
         return $linkTable->calculateMatchgridId($obj->$linkAttr);
       }
     }

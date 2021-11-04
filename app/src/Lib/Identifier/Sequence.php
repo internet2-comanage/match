@@ -41,7 +41,7 @@ class Sequence extends ReferenceIdService {
    */
   
   public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
-    $MatchgridSettings = Cake\Datasource\FactoryLocator::get('MatchgridSettings');
+    $MatchgridSettings = Cake\Datasource\FactoryLocator::get('Table')->get('MatchgridSettings');
     
     // We'll use the matchgrid ID rather than name in the sequence name to avoid
     // issues if the matchgrid is renamed for some reason.
