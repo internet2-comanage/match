@@ -1311,6 +1311,62 @@ td.indented {
   vertical-align: text-bottom;
   margin-right: 0.25em;
 }
+/*Bootstrap badge*/
+.badge {
+  font-size: 0.95em;
+  font-weight: normal;
+  height: min-content;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+.bg-secondary,
+.bg-success,
+.bg-danger,
+.bg-warning,
+.bg-info,
+.bg-light,
+.bg-dark,
+.bg-primary {
+  border: 1px solid transparent;
+}
+.bg-warning {
+  background-color: var(--cmg-color-yellow-002);
+}
+.bg-primary {
+  background-color: var(--cmg-color-blue-003);
+}
+.bg-secondary {
+  background-color: var(--cmg-color-gray-002);
+}
+/* Bootstrap bg-outline */
+.bg-outline-primary {
+  color: var(--cmg-color-blue-003);
+  border: 1px solid var(--cmg-color-blue-003);
+}
+.bg-outline-info {
+  color: var(--cmg-color-blue-006);
+  border: 1px solid var(--cmg-color-blue-006);
+}
+.bg-outline-danger {
+  color: var(--cmg-color-red-005);;
+  border: 1px solid var(--cmg-color-red-005);;
+}
+.bg-outline-success {
+  color: var(--cmg-color-green-007);
+  border: 1px solid var(--cmg-color-green-007);
+}
+.bg-outline-warning {
+  color: var(--cmg-color-yellow-002);
+  border: 1px solid var(--cmg-color-yellow-002);
+}
+.bg-outline-light {
+  color: var(--cmg-color-gray-004);
+  border: 1px solid var(--cmg-color-gray-004);
+}
+.bg-outline-secondary {
+  color: var(--cmg-color-gray-002);
+  border: 1px solid var(--cmg-color-gray-002);
+}
 /* FOOTER */
 footer {
   text-align: center;

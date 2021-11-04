@@ -187,7 +187,14 @@ function _column_key($modelsName, $c, $tz=null) {
               break;
             case 'enum':
               if($entity->$col) {
-                print __('match.en.'.$cfg['class'].'.'.$entity->$col);
+                $warning_level = __('match.en.'.$cfg['class'].'.'.$entity->$col . '.warn.level');
+                $title = __('match.en.'.$cfg['class'].'.'.$entity->$col);
+
+                if(!empty($warning_level) && strpos($warning_level, '.warn.level') === false) {
+                  print $this->Badge->badgeIt($title, $this->Badge->getBadgeColor($warning_level));
+                } else {
+                  print $title;
+                }
               }
               break;
             case 'fk':

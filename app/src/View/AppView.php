@@ -41,5 +41,7 @@ class AppView extends View {
   public function initialize(): void {
     parent::initialize();
     $this->loadHelper('Field');
+    $this->loadHelper('Menu');
+    $this->loadHelper('Badge');
   }
 }
