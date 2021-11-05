@@ -521,6 +521,7 @@ body.logged-in #top-menu {
 #content .top-search legend .material-icons {
   font-size: 1.4em;
   vertical-align: text-top;
+  color: var(--cmg-color-gray-002);
 }
 #content .top-search legend button.cm-toggle .material-icons {
   font-size: 34px;
