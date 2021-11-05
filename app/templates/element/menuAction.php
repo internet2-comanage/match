@@ -38,7 +38,7 @@ $actionsMenuUid = md5($vv_attr_mdl . $vv_attr_id);
     'id' => 'action-menu-content_' . $actionsMenuUid,
     'class' => 'nospin action-menu-toggle',
     'escape' => false,
-    'data-toggle' => 'dropdown',
+    'data-bs-toggle' => 'dropdown',
     'aria-haspopup' => true,
     'aria-expanded' => false,
     'title' => __('match.fd.action')
@@ -82,7 +82,7 @@ $actionsMenuUid = md5($vv_attr_mdl . $vv_attr_id);
             . '\']);';
           ?>
           <a class="<?= $actionCssClass; ?>" href="#" onclick="<?= $dg_onclick; ?>"  
-             data-toggle="modal" data-target="#dialog">
+             data-bs-toggle="modal" data-bs-target="#dialog">
             <?php if(!empty($action['icon'])): ?>
               <em class="material-icons"><?= $action['icon']; ?></em>
             <?php endif; ?>

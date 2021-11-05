@@ -35,16 +35,14 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title" id="dialog-title"><?= __('match.op.confirm'); ?></h2>
-        <button type="button" class="close nospin" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <button type="button" class="btn-close nospin" data-bs-dismiss="modal" aria-label="Close"/>
       </div>
       <div id="dialog-text" class="modal-body">
       </div>
       <div class="modal-footer">
         <button type="button" class="btn nospin"
-                id="dialog-cancel-button" data-dismiss="modal"><?= __('match.op.cancel'); ?></button>
-        <button type="button" class="btn btn-primary" data-dismiss="modal"
+                id="dialog-cancel-button" data-bs-dismiss="modal"><?= __('match.op.cancel'); ?></button>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
                 id="dialog-confirm-button"><?= __('match.op.confirm'); ?></button>
       </div>
     </div>

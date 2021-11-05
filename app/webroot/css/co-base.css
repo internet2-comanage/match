@@ -195,6 +195,7 @@ body.logged-in #top-menu {
   padding: 1em;
   min-width: calc(100vw - 50px);
   box-shadow: 0 2px 2px 0 rgba(0,0,0,.14),0 3px 1px -2px rgba(0,0,0,.2),0 1px 5px 0 rgba(0,0,0,.12);
+  font-size: 1em;
 }
 #user-panel a:hover {
   text-decoration: underline;
@@ -519,7 +520,7 @@ body.logged-in #top-menu {
 }
 #content .top-search legend .material-icons {
   font-size: 1.4em;
-  vertical-align: top;
+  vertical-align: text-top;
 }
 #content .top-search legend button.cm-toggle .material-icons {
   font-size: 34px;
@@ -538,8 +539,6 @@ body.logged-in #top-menu {
 .top-search legend {
   width: 100%;
   background-color: var(--cmg-color-lightgray-001);
-  margin: 0 -0.5em;
-  padding: 0.5em 0.5em 0;
   line-height: 1.8em;
   cursor: pointer;
   font-size: 1em;

@@ -94,29 +94,11 @@
       }
     });
     // END DESKTOP MENU DRAWER BEHAVIOR
-
-    // USER MENU BEHAVIORS
-
-    // Toggle the custom user panel in the user menu
-    $("#user-panel-toggle").click(function(e) {
-      e.stopPropagation();
-      if ($("#user-panel").is(":visible")) {
-        $("#user-panel").hide();
-        $("#user-panel").attr("aria-expanded","false");
-      } else {
-        $("#user-panel").show();
-        $("#user-panel").attr("aria-expanded","true");
-      }
-    });
-
+    
     // Click outside behaviors
     $(document).on('click', function (e) {
-      // Hide custom user menu items on click outside
-      if ($(e.target).closest("#user-panel").length === 0) {
-        $("#user-panel").hide();
-      }
       // Hide popovers on click outside but don't close current popover when interacting with content inside it
-      $('#content [data-toggle="popover"]').each(function () {
+      $('#content [data-bs-toggle="popover"]').each(function () {
         if (!$(this).is(e.target) && $('.popover.show').has(e.target).length === 0) {
           $(this).popover('hide');
         }
@@ -171,10 +153,10 @@
     $("input:submit").addClass("spin submit-button btn btn-primary");
 
     // Make all select form controls Bootstrappy
-    $("select").addClass("form-control");
+    $("select").addClass("form-select");
     
     // Enable Bootstrap Popovers. Unless needed elsewhere, constrain this to #content
-    $('#content [data-toggle="popover"]').popover();
+    $('#content [data-bs-toggle="popover"]').popover();
 
     // Generic row click handling for div-based rows
     $('div.linked-row').click(function (e) {
@@ -185,8 +167,8 @@
     $('td.row-link').each(function (e) {
       url = $(this).find('a').attr('href');
       if(url != undefined && url != '') {
-        $(this).closest('tr').addClass('linked-row').attr('data-target',url).click(function (e) {
-          location.href = $(this).attr('data-target');
+        $(this).closest('tr').addClass('linked-row').attr('data-cm-target',url).click(function (e) {
+          location.href = $(this).attr('data-cm-target');
         }).find('a').on('click',function(e){
           // don't propagate on other links to avoid redirecting dialog boxes
           e.stopPropagation();
