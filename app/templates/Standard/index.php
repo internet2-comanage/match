@@ -228,16 +228,16 @@ function _column_key($modelsName, $c, $tz=null) {
                 }
                 if(!empty($cfg['button']['popover'])) {
                   if($cfg['button']['popover'] == 'fieldVal') {
-                    $buttonAttrs['data-content'] = $entity->$col;
+                    $buttonAttrs['data-bs-content'] = $entity->$col;
                   } else {
-                    $buttonAttrs['data-content'] = $cfg['button']['popover'];  
+                    $buttonAttrs['data-bs-content'] = $cfg['button']['popover'];  
                   }
                   $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
                   $buttonAttrs['title'] = $label;  
-                  $buttonAttrs['data-toggle'] = 'popover';
-                  $buttonAttrs['data-container'] = 'body';
-                  $buttonAttrs['data-placement'] = 'top';
-                  $buttonAttrs['data-animation'] = 'false';
+                  $buttonAttrs['data-bs-toggle'] = 'popover';
+                  $buttonAttrs['data-bs-container'] = 'body';
+                  $buttonAttrs['data-bs-placement'] = 'top';
+                  $buttonAttrs['data-bs-animation'] = 'false';
                 }
                 print $this->Form->button($buttonText, $buttonAttrs);
               }

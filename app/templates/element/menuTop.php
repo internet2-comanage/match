@@ -30,7 +30,7 @@
   <ul>
     <?php if($vv_menu_permissions['matchgrids']): ?>
       <li id="top-menu-platform">
-        <a class="dropdown-toggle nospin" href="#" role="button" id="platform-dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <a class="dropdown-toggle nospin" href="#" role="button" id="platform-dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
           <span class="top-menu-link-text">
             <?= __('match.op.platform'); ?>
           </span>
@@ -65,14 +65,14 @@
       </li>
     <?php endif; ?>
     <li id="top-menu-user">
-      <a class="dropdown-toggle nospin" href="#" role="button" id="user-panel-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+      <a class="dropdown-toggle nospin" href="#" role="button" id="user-panel-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
         <span class="top-menu-link-text">
           <?= $vv_user['username']; ?>
         </span>
         <em class="material-icons icon-adjust">person</em>
       </a>
       <!-- Account Dropdown -->
-      <div id="user-panel" aria-expanded="false"  style="display: none;">
+      <div id="user-panel"  class="dropdown-menu" aria-labelledby="user-panel-toggle">
         <div id="logout-in-panel">
           <?php
           print $this->Html->link(__('match.op.logout'),
