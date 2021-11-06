@@ -5,7 +5,7 @@
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'reference' => '62c80206e35723686c94d5127c2ccbfd47df8082',
+        'reference' => '009a4763a555805b8aa0e5542fde04a978cde75c',
         'name' => 'cakephp/app',
         'dev' => true,
     ),
@@ -34,7 +34,7 @@
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
-            'reference' => '62c80206e35723686c94d5127c2ccbfd47df8082',
+            'reference' => '009a4763a555805b8aa0e5542fde04a978cde75c',
             'dev_requirement' => false,
         ),
         'cakephp/bake' => array(
@@ -207,6 +207,15 @@
             'replaced' => array(
                 0 => '4.3.0',
             ),
+        ),
+        'components/jquery' => array(
+            'pretty_version' => '3.6.0',
+            'version' => '3.6.0.0',
+            'type' => 'component',
+            'install_path' => __DIR__ . '/../components/jquery',
+            'aliases' => array(),
+            'reference' => '6cf38ee1fd04b6adf8e7dda161283aa35be818c3',
+            'dev_requirement' => false,
         ),
         'composer/ca-bundle' => array(
             'pretty_version' => '1.2.11',
@@ -1030,6 +1039,15 @@
             'reference' => '34a41e998c2183e22995f158c581e7b5e755ab9e',
             'dev_requirement' => true,
         ),
+        'twbs/bootstrap' => array(
+            'pretty_version' => 'v5.1.3',
+            'version' => '5.1.3.0',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../twbs/bootstrap',
+            'aliases' => array(),
+            'reference' => '1a6fdfae6be09b09eaced8f0e442ca6f7680a61e',
+            'dev_requirement' => false,
+        ),
         'twig/markdown-extra' => array(
             'pretty_version' => 'v3.3.3',
             'version' => '3.3.3.0',
@@ -1047,6 +1065,12 @@
             'aliases' => array(),
             'reference' => 'a27fa056df8a6384316288ca8b0fa3a35fdeb569',
             'dev_requirement' => true,
+        ),
+        'twitter/bootstrap' => array(
+            'dev_requirement' => false,
+            'replaced' => array(
+                0 => 'v5.1.3',
+            ),
         ),
         'webmozart/assert' => array(
             'pretty_version' => '1.10.0',

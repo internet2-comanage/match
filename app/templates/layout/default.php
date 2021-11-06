@@ -56,7 +56,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
 
     <!-- Load CSS -->
     <?= $this->Html->css([
-      'bootstrap/bootstrap-5.0.2.min',
+      'bootstrap/bootstrap.min',
       'co-color',
       'co-base',
       'co-responsive'
@@ -168,8 +168,8 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'jquery/jquery-3.6.0.min.js',
-      'bootstrap/bootstrap-5.0.2.bundle.min.js',
+      'jquery/jquery.min.js',
+      'bootstrap/bootstrap.bundle.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',
