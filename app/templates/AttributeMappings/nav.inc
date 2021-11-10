@@ -44,7 +44,7 @@
         'link'  => [
           'controller' => 'attribute-maps',
           'action' => 'edit',
-          filter_var($this->request->getQuery('attribute_map_id'),FILTER_SANITIZE_SPECIAL_CHARS)
+          $vv_primary_link_obj->id
         ]
       ],
       [

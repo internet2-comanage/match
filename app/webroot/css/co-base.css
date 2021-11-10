@@ -1110,6 +1110,10 @@ ul.form-list.with-subnav {
 .cm-subnav-tabs + .table-container {
   margin-top: 3px;
 }
+#main a.nav-link,
+#main a.nav-link:hover {
+  color: var(--cmg-color-blue-002);
+}
 /* GENERAL */
 .hidden,
 .invisible,

@@ -32,7 +32,7 @@ $subnavigation = [
       'link'  => [
         'controller' => 'rules',
         'action' => 'edit',
-        filter_var($this->request->getQuery('rule_id'),FILTER_SANITIZE_SPECIAL_CHARS)
+        $vv_primary_link_obj->id
       ]
     ],
     [
