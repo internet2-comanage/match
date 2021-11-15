@@ -146,19 +146,13 @@ msgstr "{0,plural,=1{Pending Request} other{Pending Requests}}"
 msgid "match.en.ConfidenceModeEnum.C"
 msgstr "Canonical"
 
-msgid "match.en.ConfidenceModeEnum.C.warn.level"
-msgstr "Light"
-
 msgid "match.en.ConfidenceModeEnum.P"
 msgstr "Potential"
-
-msgid "match.en.ConfidenceModeEnum.P.warn.level"
-msgstr "Light"
 
 msgid "match.en.ConfidenceModeEnum.S"
 msgstr "Suspended"
 
-msgid "match.en.ConfidenceModeEnum.S.warn.level"
+msgid "match.en.ConfidenceModeEnum.S.badge"
 msgstr "Danger"
 
 msgid "match.en.PermissionEnum.A"
@@ -206,13 +200,10 @@ msgstr "Substring"
 msgid "match.en.StatusEnum.A"
 msgstr "Active"
 
-msgid "match.en.StatusEnum.A.warn.level"
-msgstr "Light"
-
 msgid "match.en.StatusEnum.S"
 msgstr "Suspended"
 
-msgid "match.en.StatusEnum.S.warn.level"
+msgid "match.en.StatusEnum.S.badge"
 msgstr "Danger"
 
 ### Error Messages
