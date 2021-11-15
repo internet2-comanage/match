@@ -61,6 +61,11 @@ h2 {
   line-height: 2.5em;
   margin: 0;
 }
+h2.subtitle {
+  padding: 0.25em 0.5em;
+  border-left: 1px solid var(--cmg-color-lightgray-005);
+  border-right: 1px solid var(--cmg-color-lightgray-005);
+}
 h3 {
   font-size: 1.6em;
   line-height: 1.6em;
