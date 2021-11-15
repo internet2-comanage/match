@@ -47,8 +47,8 @@ class StandardEnum {
     
     $consts = $reflect->getConstants();
     
-    $className = substr(strrchr(get_called_class(), '\\'), 1);
-    
+    $className = $reflect->getShortName();
+
     foreach(array_values($consts) as $key) {
       $ret[$key] = __('match.en.'.$className.'.'.$key);
     }
