@@ -38,6 +38,7 @@ final class Versions
   'cakephp/chronos' => '2.3.0@3ecd6e7ae191c676570cd1bed51fd561de4606dd',
   'cakephp/migrations' => '3.2.0@3da702e619880ade5a50313f9dcf65c968b65363',
   'cakephp/plugin-installer' => '1.3.1@e27027aa2d3d8ab64452c6817629558685a064cb',
+  'components/jquery' => '3.6.0@6cf38ee1fd04b6adf8e7dda161283aa35be818c3',
   'composer/ca-bundle' => '1.2.11@0b072d51c5a9c6f3412f7ea3ab043d6603cb2582',
   'composer/package-versions-deprecated' => '1.11.99.4@b174585d1fe49ceed21928a945138948cb394600',
   'doctrine/cache' => '2.1.1@331b4d5dbaeab3827976273e9356b3b453c300ce',
@@ -71,6 +72,7 @@ final class Versions
   'symfony/polyfill-php81' => 'v1.23.0@e66119f3de95efc359483f810c4c3e6436279436',
   'symfony/service-contracts' => 'v1.1.2@191afdcb5804db960d26d8566b7e9a2843cab3a0',
   'symfony/string' => 'v5.3.7@8d224396e28d30f81969f083a58763b8b9ceb0a5',
+  'twbs/bootstrap' => 'v5.1.3@1a6fdfae6be09b09eaced8f0e442ca6f7680a61e',
   'brick/varexporter' => '0.3.5@05241f28dfcba2b51b11e2d750e296316ebbe518',
   'cakephp/bake' => '2.6.0@793ab54ad56f505284eafd30fcffe26835f74b8e',
   'cakephp/cakephp-codesniffer' => '4.5.1@6b17905db024b8d7e64a15296688545c61ab6694',
@@ -134,7 +136,7 @@ final class Versions
   'twig/markdown-extra' => 'v3.3.3@725a4ef89d93bb80fc63c67cf261bf7512649290',
   'twig/twig' => 'v3.3.3@a27fa056df8a6384316288ca8b0fa3a35fdeb569',
   'webmozart/assert' => '1.10.0@6964c76c7804814a842473e0c8fd15bab0f18e25',
-  'cakephp/app' => 'dev-develop@62c80206e35723686c94d5127c2ccbfd47df8082',
+  'cakephp/app' => 'dev-develop@009a4763a555805b8aa0e5542fde04a978cde75c',
 );
 
     private function __construct()
