@@ -176,7 +176,8 @@ class Log
      */
     protected static function _init(): void
     {
-        if (empty(static::$_registry)) {
+        /** @psalm-suppress RedundantPropertyInitializationCheck */
+        if (!isset(static::$_registry)) {
             static::$_registry = new LogEngineRegistry();
         }
         if (static::$_dirtyConfig) {
@@ -215,7 +216,8 @@ class Log
      */
     public static function reset(): void
     {
-        if (!empty(static::$_registry)) {
+        /** @psalm-suppress RedundantPropertyInitializationCheck */
+        if (isset(static::$_registry)) {
             static::$_registry->reset();
         }
         static::$_config = [];
@@ -270,8 +272,8 @@ class Log
      * Log::setConfig($arrayOfConfig);
      * ```
      *
-     * @param array|string $key The name of the logger config, or an array of multiple configs.
-     * @param array|null $config An array of name => config data for adapter.
+     * @param array<string, mixed>|string $key The name of the logger config, or an array of multiple configs.
+     * @param array<string, mixed>|null $config An array of name => config data for adapter.
      * @return void
      * @throws \BadMethodCallException When trying to modify an existing config.
      */
