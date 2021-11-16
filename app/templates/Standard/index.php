@@ -95,7 +95,7 @@ function _column_key($modelsName, $c, $tz=null) {
         <?= $this->Html->link('<em class="material-icons" aria-hidden="true">add_circle</em> ' . 
           __('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
           array_merge($linkFilter, ['action' => 'add']),
-          ['escape' => false, 'class' => 'addbutton']); ?>
+          ['escape' => false]); ?>
       </li>
       <?php
         if(!empty($topLinks)) {
