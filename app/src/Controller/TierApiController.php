@@ -187,6 +187,13 @@ class TierApiController extends AppController {
         throw new \InvalidArgumentException('No JSON record found or body not successfully parsed');
       }
       
+      // getParsedBody can apparently return either an array or an object
+      // according to its mood. We originally assumed an object, so if we get
+      // an array we'll convert it to an object.
+      if(is_array($json)) {
+        $json = (object)$json;
+      }
+      
       $AttributeManager = new \App\Lib\Match\AttributeManager();
       $MatchService = new \App\Lib\Match\MatchService();
       

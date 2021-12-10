@@ -58,6 +58,7 @@ class BadgeHelper extends Helper {
     string $fa_class = null,
     bool $dis_text_dark = false
   ) {
+    $fa_element = '';
 
     $badge_classes = [];
 

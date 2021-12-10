@@ -330,7 +330,7 @@ class StandardController extends AppController {
         $query = $table->find();
       }
       catch(\Cake\Database\Exception $e) {
-        if($modelsName == 'MatchgridRecords' && $e->getCode() == 500) {
+        if($modelsName == 'MatchgridRecords') {
           $this->Flash->error(__('match.er.mg.notfound', [$e->getMessage()]));
           
           return $this->redirect([
@@ -338,6 +338,9 @@ class StandardController extends AppController {
             'action' => 'manage',
             $this->cur_mg->id
           ]);
+        } else {
+          // Rethrow the exception
+          throw new \RuntimeException($e->getMessage());
         }
       }
     }
