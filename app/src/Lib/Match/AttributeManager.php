@@ -203,7 +203,7 @@ class AttributeManager {
           // We have a set of objects of type $k. We group on type.
           foreach($v as $vobject) {
             // Group is default unless type is set
-            $g = !empty($vobject->type) ? $vobject->type : '_default';
+            $g = !empty($vobject['type']) ? $vobject['type'] : '_default';
             
             foreach($vobject as $vk => $vv) {
               if($vk == 'type') {
