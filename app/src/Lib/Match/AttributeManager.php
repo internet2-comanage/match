@@ -203,7 +203,16 @@ class AttributeManager {
           // We have a set of objects of type $k. We group on type.
           foreach($v as $vobject) {
             // Group is default unless type is set
-            $g = !empty($vobject['type']) ? $vobject['type'] : '_default';
+            $g = "_default";
+            
+            // For some reason, $vobject is an array if it comes over the API,
+            // or an object if we get here via /matchgrids/reconcile. So for now
+            // at least we check both.
+            if(is_array($vobject) && !empty($vobject['type'])) {
+              $g = $vobject['type'];
+            } elseif(!empty($vobject->type)) {
+              $g = !empty($vobject->type);
+            }
             
             foreach($vobject as $vk => $vv) {
               if($vk == 'type') {
