@@ -30,7 +30,7 @@ declare(strict_types = 1);
 namespace App\Lib\Match;
 
 use Cake\Log\Log;
-use Cake\Datasource\FactoryLocator;
+use Cake\ORM\TableRegistry;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ReferenceIdEnum;
@@ -104,7 +104,7 @@ class MatchService extends PostgresService {
    */
   
   protected function generateReferenceId() {
-    $MatchgridSettings = FactoryLocator::get('Table')->get('MatchgridSettings');
+    $MatchgridSettings = TableRegistry::getTableLocator()->get('MatchgridSettings');
     
     if($MatchgridSettings->getReferenceIdMethod($this->mgConfig->id) == ReferenceIdEnum::Sequence) {
       $IdService = new \App\Lib\Identifier\Sequence;
@@ -773,7 +773,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    */
   
   public function setConfig(int $matchgridId) {
-    $Matchgrids = FactoryLocator::get('Table')->get('Matchgrids');
+    $Matchgrids = TableRegistry::getTableLocator()->get('Matchgrids');
     
     $this->mgConfig = $Matchgrids->findById($matchgridId)
                                  ->where(['status' => StatusEnum::Active])

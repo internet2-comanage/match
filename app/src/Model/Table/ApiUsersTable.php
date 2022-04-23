@@ -31,7 +31,7 @@ namespace App\Model\Table;
 
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
-use Cake\Datasource\FactoryLocator;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 
 use \App\Lib\Enum\ResolutionModeEnum;
@@ -122,7 +122,7 @@ class ApiUsersTable extends Table {
       if($entity->matchgrid_id) {
         // This is a Matchgrid API user, so make sure it is prefixed with the matchgrid name
         
-        $matchgrids = FactoryLocator::get('Table')->get('Matchgrids');
+        $matchgrids = TableRegistry::getTableLocator()->get('Matchgrids');
         // This throws Cake\Datasource\Exception\RecordNotFoundException if not found
         $matchgrid = $matchgrids->get($entity->matchgrid_id);
         

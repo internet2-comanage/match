@@ -211,7 +211,7 @@ class AttributeManager {
             if(is_array($vobject) && !empty($vobject['type'])) {
               $g = $vobject['type'];
             } elseif(!empty($vobject->type)) {
-              $g = !empty($vobject->type);
+              $g = $vobject->type;
             }
             
             foreach($vobject as $vk => $vv) {

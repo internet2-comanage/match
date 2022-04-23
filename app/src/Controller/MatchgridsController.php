@@ -227,16 +227,16 @@ class MatchgridsController extends StandardController {
           throw new \RuntimeException(__('match.er.args', ['reconcile']));
         }
         
-        $results = $MatchService->getRequest($rowId);
+        $request = $MatchService->getRequest($rowId);
         $candidates = [];
         
-        if($results->count() == 0) {
+        if($request->count() == 0) {
           // No such request ID
           throw new \RuntimeException(__('match.er.reconcile.notfound', [$rowId]));
         }
         
         // Parse the original request
-        $origReq = $results->getRawResults();
+        $origReq = $request->getRawResults();
 
         if(!empty($origReq[$rowId]['referenceId'])) {
           // This is a resolved request
@@ -252,7 +252,7 @@ class MatchgridsController extends StandardController {
         // another interface to AttributeManager for the moment.
         $AttributeManager = new \App\Lib\Match\AttributeManager();
         // We have an array but parseFromJSON wants an object
-        $AttributeManager->parseFromJSON(json_decode(json_encode($results->getResultsForJson('current'))));
+        $AttributeManager->parseFromJSON(json_decode(json_encode($request->getResultsForJson('current'))));
         
         $results = $MatchService->searchReferenceId($sor, $sorid, $AttributeManager);
         

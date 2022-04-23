@@ -29,6 +29,8 @@ declare(strict_types = 1);
 
 namespace App\Lib\Identifier;
 
+use Cake\ORM\TableRegistry;
+
 class Sequence extends ReferenceIdService {
   /**
    * Generate a Reference Identifier.
@@ -41,7 +43,7 @@ class Sequence extends ReferenceIdService {
    */
   
   public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
-    $MatchgridSettings = Cake\Datasource\FactoryLocator::get('Table')->get('MatchgridSettings');
+    $MatchgridSettings = TableRegistry::getTableLocator()->get('MatchgridSettings');
     
     // We'll use the matchgrid ID rather than name in the sequence name to avoid
     // issues if the matchgrid is renamed for some reason.
