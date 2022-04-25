@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 /*
  * This file is part of Composer.
@@ -17,6 +17,7 @@ use Composer\Downloader\TransportException;
 use Composer\Config;
 use Composer\IO\IOInterface;
 use Composer\Json\JsonFile;
+use Composer\Pcre\Preg;
 use Composer\Util\ProcessExecutor;
 use Composer\Util\HttpDownloader;
 use Composer\Util\Filesystem;
@@ -43,7 +44,7 @@ abstract class VcsDriver implements VcsDriverInterface
     protected $process;
     /** @var HttpDownloader */
     protected $httpDownloader;
-    /** @var array<string, mixed> */
+    /** @var array<int|string, mixed> */
     protected $infoCache = array();
     /** @var ?Cache */
     protected $cache;
@@ -78,15 +79,15 @@ abstract class VcsDriver implements VcsDriverInterface
      * @param  string $identifier
      * @return bool
      */
-    protected function shouldCache($identifier)
+    protected function shouldCache(string $identifier): bool
     {
-        return $this->cache && preg_match('{^[a-f0-9]{40}$}iD', $identifier);
+        return $this->cache && Preg::isMatch('{^[a-f0-9]{40}$}iD', $identifier);
     }
 
     /**
      * @inheritDoc
      */
-    public function getComposerInformation($identifier)
+    public function getComposerInformation(string $identifier): ?array
     {
         if (!isset($this->infoCache[$identifier])) {
             if ($this->shouldCache($identifier) && $res = $this->cache->read($identifier)) {
@@ -108,9 +109,9 @@ abstract class VcsDriver implements VcsDriverInterface
     /**
      * @param string $identifier
      *
-     * @return array<string, mixed>|null
+     * @return array<mixed>|null
      */
-    protected function getBaseComposerInformation($identifier)
+    protected function getBaseComposerInformation(string $identifier): ?array
     {
         $composerFileContent = $this->getFileContent('composer.json', $identifier);
 
@@ -120,7 +121,11 @@ abstract class VcsDriver implements VcsDriverInterface
 
         $composer = JsonFile::parseJson($composerFileContent, $identifier . ':composer.json');
 
-        if (empty($composer['time']) && $changeDate = $this->getChangeDate($identifier)) {
+        if ([] === $composer || !is_array($composer)) {
+            return null;
+        }
+
+        if (empty($composer['time']) && null !== ($changeDate = $this->getChangeDate($identifier))) {
             $composer['time'] = $changeDate->format(DATE_RFC3339);
         }
 
@@ -130,10 +135,10 @@ abstract class VcsDriver implements VcsDriverInterface
     /**
      * @inheritDoc
      */
-    public function hasComposerFile($identifier)
+    public function hasComposerFile(string $identifier): bool
     {
         try {
-            return (bool) $this->getComposerInformation($identifier);
+            return null !== $this->getComposerInformation($identifier);
         } catch (TransportException $e) {
         }
 
@@ -147,7 +152,7 @@ abstract class VcsDriver implements VcsDriverInterface
      *
      * @return string The correct type of protocol
      */
-    protected function getScheme()
+    protected function getScheme(): string
     {
         if (extension_loaded('openssl')) {
             return 'https';
@@ -164,9 +169,9 @@ abstract class VcsDriver implements VcsDriverInterface
      * @return Response
      * @throws TransportException
      */
-    protected function getContents($url)
+    protected function getContents(string $url): Response
     {
-        $options = isset($this->repoConfig['options']) ? $this->repoConfig['options'] : array();
+        $options = $this->repoConfig['options'] ?? array();
 
         return $this->httpDownloader->get($url, $options);
     }
@@ -174,7 +179,7 @@ abstract class VcsDriver implements VcsDriverInterface
     /**
      * @inheritDoc
      */
-    public function cleanup()
+    public function cleanup(): void
     {
         return;
     }

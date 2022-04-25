@@ -86,7 +86,12 @@ class ConnectionHelper
         $connection = ConnectionManager::get($connectionName);
         $collection = $connection->getSchemaCollection();
 
-        $allTables = $collection->listTables();
+        if (method_exists($collection, 'listTablesWithoutViews')) {
+            $allTables = $collection->listTablesWithoutViews();
+        } else {
+            $allTables = $collection->listTables();
+        }
+
         $tables = $tables !== null ? array_intersect($tables, $allTables) : $allTables;
         $schemas = array_map(function ($table) use ($collection) {
             return $collection->describe($table);
@@ -120,13 +125,13 @@ class ConnectionHelper
         $connection = ConnectionManager::get($connectionName);
         $collection = $connection->getSchemaCollection();
 
-        $allTables = $collection->listTables();
+        $allTables = $collection->listTablesWithoutViews();
         $tables = $tables !== null ? array_intersect($tables, $allTables) : $allTables;
         $schemas = array_map(function ($table) use ($collection) {
             return $collection->describe($table);
         }, $tables);
 
-        $this->runWithoutConstraints($connection, function (Connection $connection) use ($schemas) {
+        $this->runWithoutConstraints($connection, function (Connection $connection) use ($schemas): void {
             $dialect = $connection->getDriver()->schemaDialect();
             /** @var \Cake\Database\Schema\TableSchema $schema */
             foreach ($schemas as $schema) {
@@ -147,12 +152,12 @@ class ConnectionHelper
     public function runWithoutConstraints(Connection $connection, Closure $callback): void
     {
         if ($connection->getDriver()->supports(DriverInterface::FEATURE_DISABLE_CONSTRAINT_WITHOUT_TRANSACTION)) {
-            $connection->disableConstraints(function (Connection $connection) use ($callback) {
+            $connection->disableConstraints(function (Connection $connection) use ($callback): void {
                 $callback($connection);
             });
         } else {
-            $connection->transactional(function (Connection $connection) use ($callback) {
-                $connection->disableConstraints(function (Connection $connection) use ($callback) {
+            $connection->transactional(function (Connection $connection) use ($callback): void {
+                $connection->disableConstraints(function (Connection $connection) use ($callback): void {
                     $callback($connection);
                 });
             });

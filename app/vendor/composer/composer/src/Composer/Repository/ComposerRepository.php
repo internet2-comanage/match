@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 /*
  * This file is part of Composer.
@@ -24,6 +24,7 @@ use Composer\Json\JsonFile;
 use Composer\Cache;
 use Composer\Config;
 use Composer\IO\IOInterface;
+use Composer\Pcre\Preg;
 use Composer\Plugin\PostFileDownloadEvent;
 use Composer\Semver\CompilingMatcher;
 use Composer\Util\HttpDownloader;
@@ -38,6 +39,7 @@ use Composer\Semver\Constraint\MatchAllConstraint;
 use Composer\Util\Http\Response;
 use Composer\MetadataMinifier\MetadataMinifier;
 use Composer\Util\Url;
+use React\Promise\PromiseInterface;
 
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
@@ -79,7 +81,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     protected $hasAvailablePackageList = false;
     /** @var ?array<string> */
     protected $availablePackages = null;
-    /** @var ?array<string> */
+    /** @var ?array<non-empty-string> */
     protected $availablePackagePatterns = null;
     /** @var ?string */
     protected $lazyProvidersUrl = null;
@@ -101,32 +103,27 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     private $rootData;
     /** @var bool */
     private $hasPartialPackages = false;
-    /** @var ?array<string, PackageInterface> */
+    /** @var ?array<string, mixed[]> */
     private $partialPackagesByName = null;
 
     /**
-     * TODO v3 should make this private once we can drop PHP 5.3 support
-     * @private
      * @var array list of package names which are fresh and can be loaded from the cache directly in case loadPackage is called several times
      *            useful for v2 metadata repositories with lazy providers
      * @phpstan-var array<string, true>
      */
-    public $freshMetadataUrls = array();
+    private $freshMetadataUrls = array();
 
     /**
-     * TODO v3 should make this private once we can drop PHP 5.3 support
-     * @private
      * @var array list of package names which returned a 404 and should not be re-fetched in case loadPackage is called several times
      *            useful for v2 metadata repositories with lazy providers
      * @phpstan-var array<string, true>
      */
-    public $packagesNotFoundCache = array();
+    private $packagesNotFoundCache = array();
+
     /**
-     * TODO v3 should make this private once we can drop PHP 5.3 support
-     * @private
      * @var VersionParser
      */
-    public $versionParser;
+    private $versionParser;
 
     /**
      * @param array<string, mixed> $repoConfig
@@ -135,7 +132,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     public function __construct(array $repoConfig, IOInterface $io, Config $config, HttpDownloader $httpDownloader, EventDispatcher $eventDispatcher = null)
     {
         parent::__construct();
-        if (!preg_match('{^[\w.]+\??://}', $repoConfig['url'])) {
+        if (!Preg::isMatch('{^[\w.]+\??://}', $repoConfig['url'])) {
             // assume http as the default protocol
             $repoConfig['url'] = 'http://'.$repoConfig['url'];
         }
@@ -145,7 +142,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             $repoConfig['url'] = (extension_loaded('openssl') ? 'https' : 'http') . substr($repoConfig['url'], 6);
         }
 
-        $urlBits = parse_url($repoConfig['url']);
+        $urlBits = parse_url(strtr($repoConfig['url'], '\\', '/'));
         if ($urlBits === false || empty($urlBits['scheme'])) {
             throw new \UnexpectedValueException('Invalid url given for Composer repository: '.$repoConfig['url']);
         }
@@ -161,13 +158,13 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         $this->url = $repoConfig['url'];
 
         // force url for packagist.org to repo.packagist.org
-        if (preg_match('{^(?P<proto>https?)://packagist\.org/?$}i', $this->url, $match)) {
+        if (Preg::isMatch('{^(?P<proto>https?)://packagist\.org/?$}i', $this->url, $match)) {
             $this->url = $match['proto'].'://repo.packagist.org';
         }
 
-        $this->baseUrl = rtrim(preg_replace('{(?:/[^/\\\\]+\.json)?(?:[?#].*)?$}', '', $this->url), '/');
+        $this->baseUrl = rtrim(Preg::replace('{(?:/[^/\\\\]+\.json)?(?:[?#].*)?$}', '', $this->url), '/');
         $this->io = $io;
-        $this->cache = new Cache($io, $config->get('cache-repo-dir').'/'.preg_replace('{[^a-z0-9.]}i', '-', Url::sanitize($this->url)), 'a-z0-9.$~');
+        $this->cache = new Cache($io, $config->get('cache-repo-dir').'/'.Preg::replace('{[^a-z0-9.]}i', '-', Url::sanitize($this->url)), 'a-z0-9.$~');
         $this->cache->setReadOnly($config->get('cache-read-only'));
         $this->versionParser = new VersionParser();
         $this->loader = new ArrayLoader($this->versionParser);
@@ -190,7 +187,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @inheritDoc
      */
-    public function findPackage($name, $constraint)
+    public function findPackage(string $name, $constraint)
     {
         // this call initializes loadRootServerFile which is needed for the rest below to work
         $hasProviders = $this->hasProviders();
@@ -211,7 +208,11 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
 
             $packages = $this->loadAsyncPackages(array($name => $constraint));
 
-            return reset($packages['packages']);
+            if (count($packages['packages']) > 0) {
+                return reset($packages['packages']);
+            }
+
+            return null;
         }
 
         if ($hasProviders) {
@@ -230,7 +231,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @inheritDoc
      */
-    public function findPackages($name, $constraint = null)
+    public function findPackages(string $name, $constraint = null)
     {
         // this call initializes loadRootServerFile which is needed for the rest below to work
         $hasProviders = $this->hasProviders();
@@ -274,7 +275,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return BasePackage|array<BasePackage>|null
      */
-    private function filterPackages(array $packages, $constraint = null, $returnFirstMatch = false)
+    private function filterPackages(array $packages, ?ConstraintInterface $constraint = null, bool $returnFirstMatch = false)
     {
         if (null === $constraint) {
             if ($returnFirstMatch) {
@@ -322,7 +323,11 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             }
 
             if ($this->hasPartialPackages()) {
-                return array_values($this->partialPackagesByName);
+                if (!is_array($this->partialPackagesByName)) {
+                    throw new \LogicException('hasPartialPackages failed to initialize $this->partialPackagesByName');
+                }
+
+                return $this->createPackages($this->partialPackagesByName, 'packages.json inline packages');
             }
 
             throw new \LogicException('Composer repositories that have lazy providers and no available-packages list can not load the complete list of packages, use getPackageNames instead.');
@@ -336,59 +341,128 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * @param string|null $packageFilter
+     * @param string|null $packageFilter Package pattern filter which can include "*" as a wildcard
      *
      * @return string[]
      */
-    public function getPackageNames($packageFilter = null)
+    public function getPackageNames(?string $packageFilter = null)
     {
         $hasProviders = $this->hasProviders();
 
-        $packageFilterCb = function ($name) {
-            return true;
-        };
-        if (null !== $packageFilter) {
-            $packageFilterRegex = '{^'.str_replace('\\*', '.*?', preg_quote($packageFilter)).'$}i';
-            $packageFilterCb = function ($name) use ($packageFilterRegex) {
-                return (bool) preg_match($packageFilterRegex, $name);
-            };
+        $filterResults =
+            /**
+             * @param list<string> $results
+             * @return list<string>
+             */
+            function (array $results): array {
+                return $results;
+            }
+        ;
+        if (null !== $packageFilter && '' !== $packageFilter) {
+            $packageFilterRegex = BasePackage::packageNameToRegexp($packageFilter);
+            $filterResults =
+                /**
+                 * @param list<string> $results
+                 * @return list<string>
+                 */
+                function (array $results) use ($packageFilterRegex): array {
+                    /** @var list<string> $results */
+                    return Preg::grep($packageFilterRegex, $results);
+                }
+            ;
         }
 
         if ($this->lazyProvidersUrl) {
             if (is_array($this->availablePackages)) {
-                return array_filter(array_keys($this->availablePackages), $packageFilterCb);
+                return $filterResults(array_keys($this->availablePackages));
             }
 
             if ($this->listUrl) {
-                $url = $this->listUrl;
-                if ($packageFilter) {
-                    $url .= '?filter='.urlencode($packageFilter);
-                }
-
-                $result = $this->httpDownloader->get($url, $this->options)->decodeJson();
-
-                return $result['packageNames'];
+                // no need to call $filterResults here as the $packageFilter is applied in the function itself
+                return $this->loadPackageList($packageFilter);
             }
 
-            if ($this->hasPartialPackages()) {
-                return array_filter(array_keys($this->partialPackagesByName), $packageFilterCb);
+            if ($this->hasPartialPackages() && $this->partialPackagesByName !== null) {
+                return $filterResults(array_keys($this->partialPackagesByName));
             }
 
             return array();
         }
 
         if ($hasProviders) {
-            return array_filter($this->getProviderNames(), $packageFilterCb);
+            return $filterResults($this->getProviderNames());
         }
 
         $names = array();
         foreach ($this->getPackages() as $package) {
-            if ($packageFilterCb($package->getName())) {
-                $names[] = $package->getPrettyName();
-            }
+            $names[] = $package->getPrettyName();
         }
 
-        return $names;
+        return $filterResults($names);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getVendorNames(): array
+    {
+        $cacheKey = 'vendor-list.txt';
+        $cacheAge = $this->cache->getAge($cacheKey);
+        if (false !== $cacheAge && $cacheAge < 600 && ($cachedData = $this->cache->read($cacheKey)) !== false) {
+            $cachedData = explode("\n", $cachedData);
+
+            return $cachedData;
+        }
+
+        $names = $this->getPackageNames();
+
+        $uniques = array();
+        foreach ($names as $name) {
+            // @phpstan-ignore-next-line
+            $uniques[substr($name, 0, strpos($name, '/'))] = true;
+        }
+
+        $vendors = array_keys($uniques);
+
+        if (!$this->cache->isReadOnly()) {
+            $this->cache->write($cacheKey, implode("\n", $vendors));
+        }
+
+        return $vendors;
+    }
+
+    /**
+     * @param string|null $packageFilter
+     * @return list<string>
+     */
+    private function loadPackageList(?string $packageFilter = null): array
+    {
+        if (null === $this->listUrl) {
+            throw new \LogicException('Make sure to call loadRootServerFile before loadPackageList');
+        }
+
+        $url = $this->listUrl;
+        if (is_string($packageFilter) && $packageFilter !== '') {
+            $url .= '?filter='.urlencode($packageFilter);
+            $result = $this->httpDownloader->get($url, $this->options)->decodeJson();
+
+            return $result['packageNames'];
+        }
+
+        $cacheKey = 'package-list.txt';
+        $cacheAge = $this->cache->getAge($cacheKey);
+        if (false !== $cacheAge && $cacheAge < 600 && ($cachedData = $this->cache->read($cacheKey)) !== false) {
+            $cachedData = explode("\n", $cachedData);
+
+            return $cachedData;
+        }
+
+        $result = $this->httpDownloader->get($url, $this->options)->decodeJson();
+        if (!$this->cache->isReadOnly()) {
+            $this->cache->write($cacheKey, implode("\n", $result['packageNames']));
+        }
+
+        return $result['packageNames'];
     }
 
     public function loadPackages(array $packageNameMap, array $acceptableStabilities, array $stabilityFlags, array $alreadyLoaded = array())
@@ -462,12 +536,12 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @inheritDoc
      */
-    public function search($query, $mode = 0, $type = null)
+    public function search(string $query, int $mode = 0, ?string $type = null)
     {
-        $this->loadRootServerFile();
+        $this->loadRootServerFile(600);
 
         if ($this->searchUrl && $mode === self::SEARCH_FULLTEXT) {
-            $url = str_replace(array('%query%', '%type%'), array($query, $type), $this->searchUrl);
+            $url = str_replace(array('%query%', '%type%'), array(urlencode($query), $type), $this->searchUrl);
 
             $search = $this->httpDownloader->get($url, $this->options)->decodeJson();
 
@@ -488,14 +562,38 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             return $results;
         }
 
-        if ($this->hasProviders() || $this->lazyProvidersUrl) {
+        if ($mode === self::SEARCH_VENDOR) {
             $results = array();
-            $regex = '{(?:'.implode('|', preg_split('{\s+}', $query)).')}i';
+            $regex = '{(?:'.implode('|', Preg::split('{\s+}', $query)).')}i';
 
-            foreach ($this->getPackageNames() as $name) {
-                if (preg_match($regex, $name)) {
+            $vendorNames = $this->getVendorNames();
+            foreach (Preg::grep($regex, $vendorNames) as $name) {
+                $results[] = array('name' => $name, 'description' => '');
+            }
+
+            return $results;
+        }
+
+        if ($this->hasProviders() || $this->lazyProvidersUrl) {
+            // optimize search for "^foo/bar" where at least "^foo/" is present by loading this directly from the listUrl if present
+            if (Preg::isMatch('{^\^(?P<query>(?P<vendor>[a-z0-9_.-]+)/[a-z0-9_.-]*)\*?$}i', $query, $match) && $this->listUrl !== null) {
+                $url = $this->listUrl . '?vendor='.urlencode($match['vendor']).'&filter='.urlencode($match['query'].'*');
+                $result = $this->httpDownloader->get($url, $this->options)->decodeJson();
+
+                $results = array();
+                foreach ($result['packageNames'] as $name) {
                     $results[] = array('name' => $name, 'description' => '');
                 }
+
+                return $results;
+            }
+
+            $results = array();
+            $regex = '{(?:'.implode('|', Preg::split('{\s+}', $query)).')}i';
+
+            $packageNames = $this->getPackageNames();
+            foreach (Preg::grep($regex, $packageNames) as $name) {
+                $results[] = array('name' => $name, 'description' => '');
             }
 
             return $results;
@@ -504,7 +602,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         return parent::search($query, $mode);
     }
 
-    public function getProviders($packageName)
+    public function getProviders(string $packageName)
     {
         $this->loadRootServerFile();
         $result = array();
@@ -520,6 +618,9 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         }
 
         if ($this->hasPartialPackages()) {
+            if (!is_array($this->partialPackagesByName)) {
+                throw new \LogicException('hasPartialPackages failed to initialize $this->partialPackagesByName');
+            }
             foreach ($this->partialPackagesByName as $versions) {
                 foreach ($versions as $candidate) {
                     if (isset($result[$candidate['name']]) || !isset($candidate['provide'][$packageName])) {
@@ -527,8 +628,8 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
                     }
                     $result[$candidate['name']] = array(
                         'name' => $candidate['name'],
-                        'description' => isset($candidate['description']) ? $candidate['description'] : '',
-                        'type' => isset($candidate['type']) ? $candidate['type'] : '',
+                        'description' => $candidate['description'] ?? '',
+                        'type' => $candidate['type'] ?? '',
                     );
                 }
             }
@@ -544,12 +645,15 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @return string[]
      */
-    private function getProviderNames()
+    private function getProviderNames(): array
     {
         $this->loadRootServerFile();
 
         if (null === $this->providerListing) {
-            $this->loadProviderListings($this->loadRootServerFile());
+            $data = $this->loadRootServerFile();
+            if (is_array($data)) {
+                $this->loadProviderListings($data);
+            }
         }
 
         if ($this->lazyProvidersUrl) {
@@ -557,17 +661,14 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             return array();
         }
 
-        if ($this->providersUrl) {
+        if (null !== $this->providersUrl && null !== $this->providerListing) {
             return array_keys($this->providerListing);
         }
 
         return array();
     }
 
-    /**
-     * @return void
-     */
-    protected function configurePackageTransportOptions(PackageInterface $package)
+    protected function configurePackageTransportOptions(PackageInterface $package): void
     {
         foreach ($package->getDistUrls() as $url) {
             if (strpos($url, $this->baseUrl) === 0) {
@@ -581,7 +682,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @return bool
      */
-    private function hasProviders()
+    private function hasProviders(): bool
     {
         $this->loadRootServerFile();
 
@@ -598,7 +699,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return array<string, BasePackage>
      */
-    private function whatProvides($name, array $acceptableStabilities = null, array $stabilityFlags = null, array $alreadyLoaded = array())
+    private function whatProvides(string $name, array $acceptableStabilities = null, array $stabilityFlags = null, array $alreadyLoaded = array()): array
     {
         $packagesSource = null;
         if (!$this->hasPartialPackages() || !isset($this->partialPackagesByName[$name])) {
@@ -608,7 +709,10 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             }
 
             if (null === $this->providerListing) {
-                $this->loadProviderListings($this->loadRootServerFile());
+                $data = $this->loadRootServerFile();
+                if (is_array($data)) {
+                    $this->loadProviderListings($data);
+                }
             }
 
             $useLastModifiedCheck = false;
@@ -766,14 +870,13 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return array{namesFound: array<string, true>, packages: array<string, BasePackage>}
      */
-    private function loadAsyncPackages(array $packageNames, array $acceptableStabilities = null, array $stabilityFlags = null, array $alreadyLoaded = array())
+    private function loadAsyncPackages(array $packageNames, array $acceptableStabilities = null, array $stabilityFlags = null, array $alreadyLoaded = array()): array
     {
         $this->loadRootServerFile();
 
         $packages = array();
         $namesFound = array();
         $promises = array();
-        $repo = $this;
 
         if (!$this->lazyProvidersUrl) {
             throw new \LogicException('loadAsyncPackages only supports v2 protocol composer repos with a metadata-url');
@@ -793,7 +896,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         foreach ($packageNames as $name => $constraint) {
             $name = strtolower($name);
 
-            $realName = preg_replace('{~dev$}', '', $name);
+            $realName = Preg::replace('{~dev$}', '', $name);
             // skip platform packages, root package and composer-plugin-api
             if (PlatformRepository::isPlatformPackage($realName) || '__root__' === $realName) {
                 continue;
@@ -805,11 +908,11 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             $lastModified = null;
             if ($contents = $this->cache->read($cacheKey)) {
                 $contents = json_decode($contents, true);
-                $lastModified = isset($contents['last-modified']) ? $contents['last-modified'] : null;
+                $lastModified = $contents['last-modified'] ?? null;
             }
 
             $promises[] = $this->asyncFetchFile($url, $cacheKey, $lastModified)
-                ->then(function ($response) use (&$packages, &$namesFound, $url, $cacheKey, $contents, $realName, $constraint, $repo, $acceptableStabilities, $stabilityFlags, $alreadyLoaded) {
+                ->then(function ($response) use (&$packages, &$namesFound, $url, $cacheKey, $contents, $realName, $constraint, $acceptableStabilities, $stabilityFlags, $alreadyLoaded): void {
                     $packagesSource = 'downloaded file ('.Url::sanitize($url).')';
 
                     if (true === $response) {
@@ -831,10 +934,10 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
                     $versionsToLoad = array();
                     foreach ($versions as $version) {
                         if (!isset($version['version_normalized'])) {
-                            $version['version_normalized'] = $repo->versionParser->normalize($version['version']);
+                            $version['version_normalized'] = $this->versionParser->normalize($version['version']);
                         } elseif ($version['version_normalized'] === VersionParser::DEFAULT_BRANCH_ALIAS) {
                             // handling of existing repos which need to remain composer v1 compatible, in case the version_normalized contained VersionParser::DEFAULT_BRANCH_ALIAS, we renormalize it
-                            $version['version_normalized'] = $repo->versionParser->normalize($version['version']);
+                            $version['version_normalized'] = $this->versionParser->normalize($version['version']);
                         }
 
                         // avoid loading packages which have already been loaded
@@ -842,18 +945,18 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
                             continue;
                         }
 
-                        if ($repo->isVersionAcceptable($constraint, $realName, $version, $acceptableStabilities, $stabilityFlags)) {
+                        if ($this->isVersionAcceptable($constraint, $realName, $version, $acceptableStabilities, $stabilityFlags)) {
                             $versionsToLoad[] = $version;
                         }
                     }
 
-                    $loadedPackages = $repo->createPackages($versionsToLoad, $packagesSource);
+                    $loadedPackages = $this->createPackages($versionsToLoad, $packagesSource);
                     foreach ($loadedPackages as $package) {
-                        $package->setRepository($repo);
+                        $package->setRepository($this);
                         $packages[spl_object_hash($package)] = $package;
 
                         if ($package instanceof AliasPackage && !isset($packages[spl_object_hash($package->getAliasOf())])) {
-                            $package->getAliasOf()->setRepository($repo);
+                            $package->getAliasOf()->setRepository($this);
                             $packages[spl_object_hash($package->getAliasOf())] = $package->getAliasOf();
                         }
                     }
@@ -867,10 +970,6 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * TODO v3 should make this private once we can drop PHP 5.3 support
-     *
-     * @private
-     *
      * @param ConstraintInterface|null $constraint
      * @param string $name package name (must be lowercased already)
      * @param array<string, mixed> $versionData
@@ -881,7 +980,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return bool
      */
-    public function isVersionAcceptable($constraint, $name, $versionData, array $acceptableStabilities = null, array $stabilityFlags = null)
+    private function isVersionAcceptable(?ConstraintInterface $constraint, string $name, array $versionData, array $acceptableStabilities = null, array $stabilityFlags = null): bool
     {
         $versions = array($versionData['version_normalized']);
 
@@ -907,9 +1006,9 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @return string
      */
-    private function getPackagesJsonUrl()
+    private function getPackagesJsonUrl(): string
     {
-        $jsonUrlParts = parse_url($this->url);
+        $jsonUrlParts = parse_url(strtr($this->url, '\\', '/'));
 
         if (isset($jsonUrlParts['path']) && false !== strpos($jsonUrlParts['path'], '.json')) {
             return $this->url;
@@ -919,9 +1018,10 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * @return array<string, mixed>
+     * @param int|null $rootMaxAge
+     * @return array<'providers'|'provider-includes'|'packages'|'providers-url'|'notify-batch'|'search'|'mirrors'|'providers-lazy-url'|'metadata-url'|'available-packages'|'available-package-patterns', mixed>|true
      */
-    protected function loadRootServerFile()
+    protected function loadRootServerFile(?int $rootMaxAge = null)
     {
         if (null !== $this->rootData) {
             return $this->rootData;
@@ -931,7 +1031,19 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             throw new \RuntimeException('You must enable the openssl extension in your php.ini to load information from '.$this->url);
         }
 
-        $data = $this->fetchFile($this->getPackagesJsonUrl(), 'packages.json');
+        if ($cachedData = $this->cache->read('packages.json')) {
+            $cachedData = json_decode($cachedData, true);
+            if ($rootMaxAge !== null && ($age = $this->cache->getAge('packages.json')) !== false && $age <= $rootMaxAge) {
+                $data = $cachedData;
+            } elseif (isset($cachedData['last-modified'])) {
+                $response = $this->fetchFileIfLastModified($this->getPackagesJsonUrl(), 'packages.json', $cachedData['last-modified']);
+                $data = true === $response ? $cachedData : $response;
+            }
+        }
+
+        if (!isset($data)) {
+            $data = $this->fetchFile($this->getPackagesJsonUrl(), 'packages.json', null, true);
+        }
 
         if (!empty($data['notify-batch'])) {
             $this->notifyUrl = $this->canonicalizeUrl($data['notify-batch']);
@@ -967,12 +1079,6 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             $this->hasPartialPackages = !empty($data['packages']) && is_array($data['packages']);
         }
 
-        // Horrible hack to workaround https://github.com/composer/composer/issues/9297 and bad mirrors, should be disabled if possible once they fix things
-        if (!empty($data['metadata-url']) && !empty($data['list']) && $data['metadata-url'] === '/p/%package%.json' && $data['list'] === 'https://packagist.org/packages/list.json') {
-            $this->io->writeError('<warning>Composer 2 repository support for '.$this->url.' has been disabled due to what seems like a misconfiguration. If this is a packagist.org mirror we recommend removing it as Composer 2 handles network operations much faster and should work fine without.</warning>');
-            unset($data['metadata-url']);
-        }
-
         // metadata-url indicates V2 repo protocol so it takes over from all the V1 types
         // V2 only has lazyProviders and possibly partial packages, but no ability to process anything else,
         // V2 also supports async loading
@@ -996,7 +1102,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             // Disables lazy-provider behavior as with available-packages, but may allow much more compact expression of packages covered by this repository.
             // Over-specifying covered packages is safe, but may result in increased traffic to your repository.
             if (!empty($data['available-package-patterns'])) {
-                $this->availablePackagePatterns = array_map(function ($pattern) {
+                $this->availablePackagePatterns = array_map(function ($pattern): string {
                     return BasePackage::packageNameToRegexp($pattern);
                 }, $data['available-package-patterns']);
                 $this->hasAvailablePackageList = true;
@@ -1037,10 +1143,10 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return string
      */
-    private function canonicalizeUrl($url)
+    private function canonicalizeUrl(string $url): string
     {
         if ('/' === $url[0]) {
-            if (preg_match('{^[^:]++://[^/]*+}', $this->url, $matches)) {
+            if (Preg::isMatch('{^[^:]++://[^/]*+}', $this->url, $matches)) {
                 return $matches[0] . $url;
             }
 
@@ -1051,11 +1157,14 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * @return array[]
+     * @return mixed[]
      */
-    private function loadDataFromServer()
+    private function loadDataFromServer(): array
     {
         $data = $this->loadRootServerFile();
+        if (true === $data) {
+            throw new \LogicException('loadRootServerFile should not return true during initialization');
+        }
 
         return $this->loadIncludes($data);
     }
@@ -1063,7 +1172,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     /**
      * @return bool
      */
-    private function hasPartialPackages()
+    private function hasPartialPackages(): bool
     {
         if ($this->hasPartialPackages && null === $this->partialPackagesByName) {
             $this->initializePartialPackages();
@@ -1073,11 +1182,11 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * @param array{providers?: array, provider-includes?: array} $data
+     * @param array{providers?: mixed[], provider-includes?: mixed[]} $data
      *
      * @return void
      */
-    private function loadProviderListings($data)
+    private function loadProviderListings($data): void
     {
         if (isset($data['providers'])) {
             if (!is_array($this->providerListing)) {
@@ -1103,11 +1212,11 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * @param array[] $data
+     * @param mixed[] $data
      *
-     * @return array[]
+     * @return mixed[]
      */
-    private function loadIncludes($data)
+    private function loadIncludes(array $data): array
     {
         $packages = array();
 
@@ -1147,15 +1256,12 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
     }
 
     /**
-     * TODO v3 should make this private once we can drop PHP 5.3 support
-     * @private
-     *
-     * @param array[] $packages
+     * @param mixed[] $packages
      * @param string|null $source
      *
      * @return list<CompletePackage|CompleteAliasPackage>
      */
-    public function createPackages(array $packages, $source = null)
+    private function createPackages(array $packages, ?string $source = null): array
     {
         if (!$packages) {
             return array();
@@ -1180,7 +1286,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
 
             return $packageInstances;
         } catch (\Exception $e) {
-            throw new \RuntimeException('Could not load packages '.(isset($packages[0]['name']) ? $packages[0]['name'] : json_encode($packages)).' in '.$this->getRepoName().($source ? ' from '.$source : '').': ['.get_class($e).'] '.$e->getMessage(), 0, $e);
+            throw new \RuntimeException('Could not load packages '.($packages[0]['name'] ?? json_encode($packages)).' in '.$this->getRepoName().($source ? ' from '.$source : '').': ['.get_class($e).'] '.$e->getMessage(), 0, $e);
         }
     }
 
@@ -1192,7 +1298,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return array<mixed>
      */
-    protected function fetchFile($filename, $cacheKey = null, $sha256 = null, $storeLastModifiedTime = false)
+    protected function fetchFile(string $filename, ?string $cacheKey = null, ?string $sha256 = null, bool $storeLastModifiedTime = false)
     {
         if (null === $cacheKey) {
             $cacheKey = $filename;
@@ -1200,7 +1306,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         }
 
         // url-encode $ signs in URLs as bad proxies choke on them
-        if (($pos = strpos($filename, '$')) && preg_match('{^https?://}i', $filename)) {
+        if (($pos = strpos($filename, '$')) && Preg::isMatch('{^https?://}i', $filename)) {
             $filename = substr($filename, 0, $pos) . '%24' . substr($filename, $pos + 1);
         }
 
@@ -1226,7 +1332,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
                         $filename = str_replace('http://', 'https://', $filename);
                     }
 
-                    if ($retries) {
+                    if ($retries > 0) {
                         usleep(100000);
 
                         continue;
@@ -1267,19 +1373,6 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
                     throw $e;
                 }
 
-                // try to detect offline state (if dns resolution fails it is pretty likely to keep failing) and avoid retrying in that case
-                if ($e instanceof TransportException && $e->getStatusCode() === null) {
-                    $responseInfo = $e->getResponseInfo();
-                    if (isset($responseInfo['namelookup_time']) && $responseInfo['namelookup_time'] == 0) {
-                        $retries = 0;
-                    }
-                }
-
-                if ($retries) {
-                    usleep(100000);
-                    continue;
-                }
-
                 if ($e instanceof RepositorySecurityException) {
                     throw $e;
                 }
@@ -1312,86 +1405,72 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return array<mixed>|true
      */
-    private function fetchFileIfLastModified($filename, $cacheKey, $lastModifiedTime)
+    private function fetchFileIfLastModified(string $filename, string $cacheKey, string $lastModifiedTime)
     {
-        $retries = 3;
-        while ($retries--) {
-            try {
-                $options = $this->options;
-                if ($this->eventDispatcher) {
-                    $preFileDownloadEvent = new PreFileDownloadEvent(PluginEvents::PRE_FILE_DOWNLOAD, $this->httpDownloader, $filename, 'metadata', array('repository' => $this));
-                    $preFileDownloadEvent->setTransportOptions($this->options);
-                    $this->eventDispatcher->dispatch($preFileDownloadEvent->getName(), $preFileDownloadEvent);
-                    $filename = $preFileDownloadEvent->getProcessedUrl();
-                    $options = $preFileDownloadEvent->getTransportOptions();
-                }
+        try {
+            $options = $this->options;
+            if ($this->eventDispatcher) {
+                $preFileDownloadEvent = new PreFileDownloadEvent(PluginEvents::PRE_FILE_DOWNLOAD, $this->httpDownloader, $filename, 'metadata', array('repository' => $this));
+                $preFileDownloadEvent->setTransportOptions($this->options);
+                $this->eventDispatcher->dispatch($preFileDownloadEvent->getName(), $preFileDownloadEvent);
+                $filename = $preFileDownloadEvent->getProcessedUrl();
+                $options = $preFileDownloadEvent->getTransportOptions();
+            }
 
-                if (isset($options['http']['header'])) {
-                    $options['http']['header'] = (array) $options['http']['header'];
-                }
-                $options['http']['header'][] = 'If-Modified-Since: '.$lastModifiedTime;
-                $response = $this->httpDownloader->get($filename, $options);
-                $json = (string) $response->getBody();
-                if ($json === '' && $response->getStatusCode() === 304) {
-                    return true;
-                }
-
-                if ($this->eventDispatcher) {
-                    $postFileDownloadEvent = new PostFileDownloadEvent(PluginEvents::POST_FILE_DOWNLOAD, null, null, $filename, 'metadata', array('response' => $response, 'repository' => $this));
-                    $this->eventDispatcher->dispatch($postFileDownloadEvent->getName(), $postFileDownloadEvent);
-                }
-
-                $data = $response->decodeJson();
-                HttpDownloader::outputWarnings($this->io, $this->url, $data);
-
-                $lastModifiedDate = $response->getHeader('last-modified');
-                $response->collect();
-                if ($lastModifiedDate) {
-                    $data['last-modified'] = $lastModifiedDate;
-                    $json = JsonFile::encode($data, 0);
-                }
-                if (!$this->cache->isReadOnly()) {
-                    $this->cache->write($cacheKey, $json);
-                }
-
-                return $data;
-            } catch (\Exception $e) {
-                if ($e instanceof \LogicException) {
-                    throw $e;
-                }
-
-                if ($e instanceof TransportException && $e->getStatusCode() === 404) {
-                    throw $e;
-                }
-
-                if ($retries) {
-                    usleep(100000);
-                    continue;
-                }
-
-                if (!$this->degradedMode) {
-                    $this->io->writeError('<warning>'.$this->url.' could not be fully loaded ('.$e->getMessage().'), package information was loaded from the local cache and may be out of date</warning>');
-                }
-                $this->degradedMode = true;
-
+            if (isset($options['http']['header'])) {
+                $options['http']['header'] = (array) $options['http']['header'];
+            }
+            $options['http']['header'][] = 'If-Modified-Since: '.$lastModifiedTime;
+            $response = $this->httpDownloader->get($filename, $options);
+            $json = (string) $response->getBody();
+            if ($json === '' && $response->getStatusCode() === 304) {
                 return true;
             }
-        }
 
-        throw new \LogicException('Should not happen');
+            if ($this->eventDispatcher) {
+                $postFileDownloadEvent = new PostFileDownloadEvent(PluginEvents::POST_FILE_DOWNLOAD, null, null, $filename, 'metadata', array('response' => $response, 'repository' => $this));
+                $this->eventDispatcher->dispatch($postFileDownloadEvent->getName(), $postFileDownloadEvent);
+            }
+
+            $data = $response->decodeJson();
+            HttpDownloader::outputWarnings($this->io, $this->url, $data);
+
+            $lastModifiedDate = $response->getHeader('last-modified');
+            $response->collect();
+            if ($lastModifiedDate) {
+                $data['last-modified'] = $lastModifiedDate;
+                $json = JsonFile::encode($data, 0);
+            }
+            if (!$this->cache->isReadOnly()) {
+                $this->cache->write($cacheKey, $json);
+            }
+
+            return $data;
+        } catch (\Exception $e) {
+            if ($e instanceof \LogicException) {
+                throw $e;
+            }
+
+            if ($e instanceof TransportException && $e->getStatusCode() === 404) {
+                throw $e;
+            }
+
+            if (!$this->degradedMode) {
+                $this->io->writeError('<warning>'.$this->url.' could not be fully loaded ('.$e->getMessage().'), package information was loaded from the local cache and may be out of date</warning>');
+            }
+            $this->degradedMode = true;
+
+            return true;
+        }
     }
 
     /**
      * @param string $filename
      * @param string $cacheKey
      * @param string|null $lastModifiedTime
-     *
-     * @return \React\Promise\PromiseInterface
      */
-    private function asyncFetchFile($filename, $cacheKey, $lastModifiedTime = null)
+    private function asyncFetchFile(string $filename, string $cacheKey, ?string $lastModifiedTime = null): PromiseInterface
     {
-        $retries = 3;
-
         if (isset($this->packagesNotFoundCache[$filename])) {
             return \React\Promise\resolve(array('packages' => array()));
         }
@@ -1423,25 +1502,27 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
         $cache = $this->cache;
         $degradedMode = &$this->degradedMode;
         $eventDispatcher = $this->eventDispatcher;
-        $repo = $this;
 
-        $accept = function ($response) use ($io, $url, $filename, $cache, $cacheKey, $eventDispatcher, $repo) {
+        /**
+         * @return array<mixed>|true true if the response was a 304 and the cache is fresh
+         */
+        $accept = function ($response) use ($io, $url, $filename, $cache, $cacheKey, $eventDispatcher) {
             // package not found is acceptable for a v2 protocol repository
             if ($response->getStatusCode() === 404) {
-                $repo->packagesNotFoundCache[$filename] = true;
+                $this->packagesNotFoundCache[$filename] = true;
 
                 return array('packages' => array());
             }
 
             $json = (string) $response->getBody();
             if ($json === '' && $response->getStatusCode() === 304) {
-                $repo->freshMetadataUrls[$filename] = true;
+                $this->freshMetadataUrls[$filename] = true;
 
                 return true;
             }
 
             if ($eventDispatcher) {
-                $postFileDownloadEvent = new PostFileDownloadEvent(PluginEvents::POST_FILE_DOWNLOAD, null, null, $filename, 'metadata', array('response' => $response, 'repository' => $repo));
+                $postFileDownloadEvent = new PostFileDownloadEvent(PluginEvents::POST_FILE_DOWNLOAD, null, null, $filename, 'metadata', array('response' => $response, 'repository' => $this));
                 $eventDispatcher->dispatch($postFileDownloadEvent->getName(), $postFileDownloadEvent);
             }
 
@@ -1452,40 +1533,21 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
             $response->collect();
             if ($lastModifiedDate) {
                 $data['last-modified'] = $lastModifiedDate;
-                $json = JsonFile::encode($data, JsonFile::JSON_UNESCAPED_SLASHES | JsonFile::JSON_UNESCAPED_UNICODE);
+                $json = JsonFile::encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }
             if (!$cache->isReadOnly()) {
                 $cache->write($cacheKey, $json);
             }
-            $repo->freshMetadataUrls[$filename] = true;
+            $this->freshMetadataUrls[$filename] = true;
 
             return $data;
         };
 
-        $reject = function ($e) use (&$retries, $httpDownloader, $filename, $options, &$reject, $accept, $io, $url, &$degradedMode, $repo, $lastModifiedTime) {
+        $reject = function ($e) use ($filename, $accept, $io, $url, &$degradedMode, $lastModifiedTime) {
             if ($e instanceof TransportException && $e->getStatusCode() === 404) {
-                $repo->packagesNotFoundCache[$filename] = true;
+                $this->packagesNotFoundCache[$filename] = true;
 
                 return false;
-            }
-
-            // special error code returned when network is being artificially disabled
-            if ($e instanceof TransportException && $e->getStatusCode() === 499) {
-                $retries = 0;
-            }
-
-            // try to detect offline state (if dns resolution fails it is pretty likely to keep failing) and avoid retrying in that case
-            if ($e instanceof TransportException && $e->getStatusCode() === null) {
-                $responseInfo = $e->getResponseInfo();
-                if (isset($responseInfo['namelookup_time']) && $responseInfo['namelookup_time'] == 0) {
-                    $retries = 0;
-                }
-            }
-
-            if (--$retries > 0) {
-                usleep(100000);
-
-                return $httpDownloader->add($filename, $options)->then($accept, $reject);
             }
 
             if (!$degradedMode) {
@@ -1516,9 +1578,12 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      *
      * @return void
      */
-    private function initializePartialPackages()
+    private function initializePartialPackages(): void
     {
         $rootData = $this->loadRootServerFile();
+        if ($rootData === true) {
+            return;
+        }
 
         $this->partialPackagesByName = array();
         foreach ($rootData['packages'] as $package => $versions) {
@@ -1537,7 +1602,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
      * @param  string $name
      * @return bool   true if the package name is present in availablePackages or matched by availablePackagePatterns
      */
-    protected function lazyProvidersRepoContains($name)
+    protected function lazyProvidersRepoContains(string $name)
     {
         if (!$this->hasAvailablePackageList) {
             throw new \LogicException('lazyProvidersRepoContains should not be called unless hasAvailablePackageList is true');
@@ -1549,7 +1614,7 @@ class ComposerRepository extends ArrayRepository implements ConfigurableReposito
 
         if (is_array($this->availablePackagePatterns)) {
             foreach ($this->availablePackagePatterns as $providerRegex) {
-                if (preg_match($providerRegex, $name)) {
+                if (Preg::isMatch($providerRegex, $name)) {
                     return true;
                 }
             }

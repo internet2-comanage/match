@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 /*
  * This file is part of Composer.
@@ -12,16 +12,18 @@
 
 namespace Composer\Autoload;
 
+use Composer\Pcre\Preg;
+
 /**
  * @author Jordi Boggiano <j.boggiano@seld.be>
  * @internal
  */
 class PhpFileCleaner
 {
-    /** @var array<array{name: string, length: int, pattern: string}> */
+    /** @var array<array{name: string, length: int, pattern: non-empty-string}> */
     private static $typeConfig;
 
-    /** @var string */
+    /** @var non-empty-string */
     private static $restPattern;
 
     /**
@@ -49,7 +51,7 @@ class PhpFileCleaner
      * @param string[] $types
      * @return void
      */
-    public static function setTypeConfig($types)
+    public static function setTypeConfig(array $types): void
     {
         foreach ($types as $type) {
             self::$typeConfig[$type[0]] = array(
@@ -66,7 +68,7 @@ class PhpFileCleaner
      * @param string $contents
      * @param int $maxMatches
      */
-    public function __construct($contents, $maxMatches)
+    public function __construct(string $contents, int $maxMatches)
     {
         $this->contents = $contents;
         $this->len = \strlen($this->contents);
@@ -76,7 +78,7 @@ class PhpFileCleaner
     /**
      * @return string
      */
-    public function clean()
+    public function clean(): string
     {
         $clean = '';
 
@@ -118,6 +120,7 @@ class PhpFileCleaner
                     }
                     if ($this->peek('*')) {
                         $this->skipComment();
+                        continue;
                     }
                 }
 
@@ -125,7 +128,7 @@ class PhpFileCleaner
                     $type = self::$typeConfig[$char];
                     if (
                         \substr($this->contents, $this->index, $type['length']) === $type['name']
-                        && \preg_match($type['pattern'], $this->contents, $match, 0, $this->index - 1)
+                        && Preg::isMatch($type['pattern'], $this->contents, $match, 0, $this->index - 1)
                     ) {
                         $clean .= $match[0];
 
@@ -149,7 +152,7 @@ class PhpFileCleaner
     /**
      * @return void
      */
-    private function skipToPhp()
+    private function skipToPhp(): void
     {
         while ($this->index < $this->len) {
             if ($this->contents[$this->index] === '<' && $this->peek('?')) {
@@ -165,7 +168,7 @@ class PhpFileCleaner
      * @param string $delimiter
      * @return void
      */
-    private function skipString($delimiter)
+    private function skipString(string $delimiter): void
     {
         $this->index += 1;
         while ($this->index < $this->len) {
@@ -184,7 +187,7 @@ class PhpFileCleaner
     /**
      * @return void
      */
-    private function skipComment()
+    private function skipComment(): void
     {
         $this->index += 2;
         while ($this->index < $this->len) {
@@ -200,7 +203,7 @@ class PhpFileCleaner
     /**
      * @return void
      */
-    private function skipToNewline()
+    private function skipToNewline(): void
     {
         while ($this->index < $this->len) {
             if ($this->contents[$this->index] === "\r" || $this->contents[$this->index] === "\n") {
@@ -214,7 +217,7 @@ class PhpFileCleaner
      * @param string $delimiter
      * @return void
      */
-    private function skipHeredoc($delimiter)
+    private function skipHeredoc(string $delimiter): void
     {
         $firstDelimiterChar = $delimiter[0];
         $delimiterLength = \strlen($delimiter);
@@ -257,22 +260,18 @@ class PhpFileCleaner
      * @param string $char
      * @return bool
      */
-    private function peek($char)
+    private function peek(string $char): bool
     {
         return $this->index + 1 < $this->len && $this->contents[$this->index + 1] === $char;
     }
 
     /**
-     * @param string $regex
-     * @param ?array<int, string> $match
+     * @param non-empty-string $regex
+     * @param null|array<int, string> $match
      * @return bool
      */
-    private function match($regex, array &$match = null)
+    private function match($regex, array &$match = null): bool
     {
-        if (\preg_match($regex, $this->contents, $match, 0, $this->index)) {
-            return true;
-        }
-
-        return false;
+        return Preg::isMatch($regex, $this->contents, $match, 0, $this->index);
     }
 }

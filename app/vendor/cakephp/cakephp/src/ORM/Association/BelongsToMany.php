@@ -426,6 +426,7 @@ class BelongsToMany extends Association
 
         if (!$junction->hasAssociation($sAlias)) {
             $junction->belongsTo($sAlias, [
+                'bindingKey' => $this->getBindingKey(),
                 'foreignKey' => $this->getForeignKey(),
                 'targetTable' => $source,
             ]);
@@ -1183,27 +1184,33 @@ class BelongsToMany extends Association
                 $target = $this->getTarget();
 
                 $foreignKey = (array)$this->getForeignKey();
-                $prefixedForeignKey = array_map([$junction, 'aliasField'], $foreignKey);
-
-                $junctionPrimaryKey = (array)$junction->getPrimaryKey();
                 $assocForeignKey = (array)$junction->getAssociation($target->getAlias())->getForeignKey();
 
-                $keys = array_combine($foreignKey, $prefixedForeignKey);
+                $prefixedForeignKey = array_map([$junction, 'aliasField'], $foreignKey);
+                $junctionPrimaryKey = (array)$junction->getPrimaryKey();
+                $junctionQueryAlias = $junction->getAlias() . '__matches';
+
+                $keys = $matchesConditions = [];
                 foreach (array_merge($assocForeignKey, $junctionPrimaryKey) as $key) {
-                    $keys[$key] = $junction->aliasField($key);
+                    $aliased = $junction->aliasField($key);
+                    $keys[$key] = $aliased;
+                    $matchesConditions[$aliased] = new IdentifierExpression($junctionQueryAlias . '.' . $key);
                 }
 
-                // Find junction records. We join with the association target so that junction
-                // conditions from `targetConditions()` or the finder work.
-                $existing = $junction->find()
-                    ->innerJoinWith($target->getAlias())
-                    ->where($this->targetConditions())
-                    ->where($this->junctionConditions())
+                // Use association to create row selection
+                // with finders & association conditions.
+                $matches = $this->_appendJunctionJoin($this->find())
+                    ->select($keys)
                     ->where(array_combine($prefixedForeignKey, $primaryValue));
-                [$finder, $finderOptions] = $this->_extractFinder($this->getFinder());
-                if ($finder) {
-                    $existing = $target->callFinder($finder, $existing, $finderOptions);
-                }
+
+                // Create a subquery join to ensure we get
+                // the correct entity passed to callbacks.
+                $existing = $junction->query()
+                    ->from([$junctionQueryAlias => $matches])
+                    ->innerJoin(
+                        [$junction->getAlias() => $junction->getTable()],
+                        $matchesConditions
+                    );
 
                 $jointEntities = $this->_collectJointEntities($sourceEntity, $targetEntities);
                 $inserts = $this->_diffLinks($existing, $jointEntities, $targetEntities, $options);

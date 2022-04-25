@@ -39,7 +39,11 @@ class Migrator
      * This is useful if all your migrations are located in config/Migrations,
      * or in a single directory, or in a single plugin.
      *
-     * For options, {@see \Migrations\Migrations::migrate()}.
+     * ## Options
+     *
+     * - `skip` A list of `fnmatch` compatible table names that should be ignored.
+     *
+     * For additional options {@see \Migrations\Migrations::migrate()}.
      *
      * @param array<string, mixed> $options Migrate options. Connection defaults to `test`.
      * @param bool $truncateTables Truncate all tables after running migrations. Defaults to true.
@@ -56,7 +60,7 @@ class Migrator
      * Runs multiple sets of migrations.
      * This is useful if your migrations are located in multiple sources, plugins or connections.
      *
-     * For options, {@see \Migrations\Migrations::migrate()}.
+     * For options, {@see \Migrations\Migrator::run()}.
      *
      * Example:
      *
@@ -83,20 +87,23 @@ class Migrator
         $connectionsList = [];
         foreach ($options as $i => $migrationSet) {
             $migrationSet += ['connection' => 'test'];
+            $skip = $migrationSet['skip'] ?? [];
+            unset($migrationSet['skip']);
+
             $options[$i] = $migrationSet;
             $connectionName = $migrationSet['connection'];
             if (!in_array($connectionName, $connectionsList)) {
-                $connectionsList[] = $connectionName;
+                $connectionsList[] = ['name' => $connectionName, 'skip' => $skip];
             }
 
             $migrations = new Migrations();
             if (!in_array($connectionName, $connectionsToDrop) && $this->shouldDropTables($migrations, $migrationSet)) {
-                $connectionsToDrop[] = $connectionName;
+                $connectionsToDrop[] = ['name' => $connectionName, 'skip' => $skip];
             }
         }
 
-        foreach ($connectionsToDrop as $connectionName) {
-            $this->dropTables($connectionName);
+        foreach ($connectionsToDrop as $item) {
+            $this->dropTables($item['name'], $item['skip']);
         }
 
         // Run all sets of migrations
@@ -105,15 +112,15 @@ class Migrator
 
             if (!$migrations->migrate($migrationSet)) {
                 throw new RuntimeException(
-                    sprintf('Unable to migrate fixtures for `%s`.', $migrationSet['connection'])
+                    "Unable to migrate fixtures for `{$migrationSet['connection']}`."
                 );
             }
         }
 
         // Truncate all connections if required in parameters
         if ($truncateTables) {
-            foreach ($connectionsList as $connectionName) {
-                $this->truncate($connectionName);
+            foreach ($connectionsList as $item) {
+                $this->truncate($item['name'], $item['skip']);
             }
         }
     }
@@ -124,16 +131,17 @@ class Migrator
      * For options, {@see \Migrations\Migrations::migrate()}.
      *
      * @param string $connection Connection name to truncate all non-phinx tables
+     * @param string[] $skip A fnmatch compatible list of table names to skip.
      * @return void
      */
-    public function truncate(string $connection): void
+    public function truncate(string $connection, array $skip = []): void
     {
         // Don't recreate schema if we are in a phpunit separate process test.
         if (isset($GLOBALS['__PHPUNIT_BOOTSTRAP'])) {
             return;
         }
 
-        $tables = $this->getNonPhinxTables($connection);
+        $tables = $this->getNonPhinxTables($connection, $skip);
         if ($tables) {
             $this->helper->truncateTables($connection, $tables);
         }
@@ -150,26 +158,56 @@ class Migrator
     {
         Log::write('debug', "Reading migrations status for {$options['connection']}...");
 
+        $messages = [
+            'up' => [],
+            'down' => [],
+            'missing' => [],
+        ];
         foreach ($migrations->status($options) as $migration) {
             if ($migration['status'] === 'up') {
-                Log::write('debug', 'One or more additional migrations detected.');
-
-                return true;
+                $messages['up'][] = "Unapplied migration source={$migration['name']} id={$migration['id']}";
             }
             if ($migration['missing'] ?? false) {
-                Log::write('debug', 'One or more missing migrations detected.');
-
-                return true;
+                $messages['missing'][] = 'Applied but, missing Migration ' .
+                    "source={$migration['name']} id={$migration['id']}";
             }
             if ($migration['status'] === 'down') {
-                Log::write('debug', 'New migration(s) found.');
-
-                return true;
+                $messages['down'][] = "Migration to reverse. source={$migration['name']} id={$migration['id']}";
             }
         }
-        Log::write('debug', 'No migration changes detected');
+        $output = [];
+        $hasProblems = false;
+        $itemize = function ($item) {
+            return '- ' . $item;
+        };
+        if (!empty($messages['up'])) {
+            $hasProblems = true;
+            $output[] = 'Unapplied migrations:';
+            $output = array_merge($output, array_map($itemize, $messages['up']));
+            $output[] = '';
+        }
+        if (!empty($messages['down'])) {
+            $hasProblems = true;
+            $output[] = 'Migrations needing to be reversed:';
+            $output = array_merge($output, array_map($itemize, $messages['down']));
+            $output[] = '';
+        }
+        if (!empty($messages['missing'])) {
+            $hasProblems = true;
+            $output[] = 'Applied but missing migrations:';
+            $output = array_merge($output, array_map($itemize, $messages['down']));
+            $output[] = '';
+        }
+        if ($output) {
+            $output = array_merge(
+                ['Your migration status some differences with the expected state.', ''],
+                $output,
+                ['Going to drop all tables in this source, and re-apply migrations.']
+            );
+            Log::write('debug', implode("\n", $output));
+        }
 
-        return false;
+        return $hasProblems;
     }
 
     /**
@@ -177,11 +215,12 @@ class Migrator
      * and truncates the phinx tables.
      *
      * @param string $connection Connection on which tables are dropped.
+     * @param string[] $skip A fnmatch compatible list of tables to skip.
      * @return void
      */
-    protected function dropTables(string $connection): void
+    protected function dropTables(string $connection, array $skip = []): void
     {
-        $dropTables = $this->getNonPhinxTables($connection);
+        $dropTables = $this->getNonPhinxTables($connection, $skip);
         if (count($dropTables)) {
             $this->helper->dropTables($connection, $dropTables);
         }
@@ -210,14 +249,22 @@ class Migrator
      * Get the list of tables that are not phinxlog related.
      *
      * @param string $connection The connection name to operate on.
+     * @param string[] $skip A fnmatch compatible list of tables to skip.
      * @return string[] The list of tables that are not related to phinx in the provided connection.
      */
-    protected function getNonPhinxTables(string $connection): array
+    protected function getNonPhinxTables(string $connection, array $skip): array
     {
         $tables = ConnectionManager::get($connection)->getSchemaCollection()->listTables();
+        $skip[] = '*phinxlog*';
 
-        return array_filter($tables, function ($table) {
-            return strpos($table, 'phinxlog') === false;
+        return array_filter($tables, function ($table) use ($skip) {
+            foreach ($skip as $pattern) {
+                if (fnmatch($pattern, $table) === true) {
+                    return false;
+                }
+            }
+
+            return true;
         });
     }
 }
