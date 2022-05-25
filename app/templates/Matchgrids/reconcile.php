@@ -27,6 +27,8 @@
 
   declare(strict_types = 1);
 
+  use \App\Lib\Util\ArrayUtil;
+
   // extract the attribute field names into a simple array
   $fieldNames = array();
   foreach ($vv_candidates as $candidate) {
@@ -57,14 +59,8 @@
 
     // Test for content and equality between the row's attribute values and
     // set the third "match?" column to true (1) if non-empty equality found
-    $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(array_iunique($canAttr[$i][1])) === 1 ? 1 : 0;
+    $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(ArrayUtil::array_iunique($canAttr[$i][1])) === 1 ? 1 : 0;
 
-  }
-
-  /* Case-insensitive array_unique function. If generally useful, move it to a common location. */
-  function array_iunique($array) {
-    $lowercaseArray = array_map('strtolower', $array);
-    return array_intersect_key($array, array_unique($lowercaseArray));
   }
 ?>
 
