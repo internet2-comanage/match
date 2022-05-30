@@ -35,42 +35,6 @@ namespace App\Lib\Traits;
 
 trait ValidationTrait {
   /**
-   * Perform a conditional validation check, where if a select value matches an
-   * array of values, then another field must not be empty. In theory we should be
-   * able to do this with Cake native conditional validation, but if a field is
-   * not required and null, then Cake doesn't run validation on the value.
-   *
-   * To configure this validation rule, use setProvider():
-   * 
-   *  $validator->setProvider('conditionalRequire', [
-   *                          'inArray' => [valuesThatRequireOtherField],
-   *                          'require' => 'field_to_require',
-   *                          'label'   => 'field label, for use in error message']);
-   *
-   * Note this validation rule is applied on the value that must always be set,
-   * which will result in the validation error being unintuitively placed on the
-   * "wrong" attribute.
-   *
-   * @since  COmanage Common v1.0.0
-   * @param  string $value   Value to validate
-   * @param  array  $context Validation context
-   * @return mixed  True if $value validates, or an error string otherwise
-   */
-  
-  public function validateConditionalRequire($value, array $context) {
-    // What component are we?
-    $COmponent = __('product.code');
-    
-    if(!empty($value)
-       && in_array($value, $context['providers']['conditionalRequire']['inArray'])
-       && empty($context['data'][ $context['providers']['conditionalRequire']['require'] ])) {
-      return __($COmponent.'.er.input.condreq', [$context['providers']['conditionalRequire']['label']]);
-    }
-    
-    return true;
-  }
-  
-  /**
    * Determine if a string submitted from a form is valid input.
    *
    * @since  COmanage Common v1.0.0

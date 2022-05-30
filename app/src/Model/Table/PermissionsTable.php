@@ -29,6 +29,8 @@ declare(strict_types = 1);
 
 namespace App\Model\Table;
 
+use Cake\ORM\Rule\IsUnique;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -64,6 +66,25 @@ class PermissionsTable extends Table {
         'class' => 'PermissionEnum'
       ]
     ]);
+  }
+  
+  /**
+   * Callback to construct RulesChecker.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  RulesChecker $rules Cake RulesChecker
+   * @return RulesChecker        Cake RulesChecker
+   */
+
+  public function buildRules(RulesChecker $rules): RulesChecker {
+    // We do not allow the same user to have more than one permission on the
+    // same Matchgrid. (Permissions are currently inclusive of lower permissions.)
+    $rules->add($rules->isUnique(
+      ['username', 'matchgrid_id'],
+      __('match.er.permission.exists')
+    ));
+    
+    return $rules;
   }
   
   /**
@@ -105,7 +126,17 @@ class PermissionsTable extends Table {
       'content',
       [ 'rule' => 'isInteger' ]
     );
-    $validator->allowEmptyString('matchgrid_id');
+    $validator->notEmptyString('matchgrid_id', null, function($context) {
+      // matchgrid_id may be empty only if the permission is PlatformAdmin
+
+      if(isset($context['data']['permission'])
+         && $context['data']['permission'] != PermissionEnum::PlatformAdmin) {
+        // This rule applies since the permission is not PlatformAdmin
+        return true;
+      }
+      
+      return false;
+    });
     
     $validator->add(
       'permission',
@@ -118,20 +149,6 @@ class PermissionsTable extends Table {
         PermissionEnum::None
       ] ] ]
     );
-    $validator->add(
-      'permission',
-      'conditionalRequire',
-      [ 'rule' => 'validateConditionalRequire',
-        'provider' => 'table' ]
-    );
-    $validator->setProvider('conditionalRequire', [
-      'inArray' => [ PermissionEnum::MatchgridAdmin,
-                     PermissionEnum::ReconciliationManager,
-                     PermissionEnum::ReconciliationSupport
-      ],
-      'require' => 'matchgrid_id',
-      'label' => __('match.ct.matchgrids', [1])
-    ]);
     $validator->notEmptyString('permission');
     
     return $validator; 

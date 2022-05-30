@@ -267,6 +267,9 @@ msgstr "Page number must be an integer"
 msgid "match.er.parse.json"
 msgstr "Unknown type {0} for key {1} (parseFromJSON)"
 
+msgid "match.er.permission.exists"
+msgstr "A permission already exists for this username and Matchgrid"
+
 msgid "match.er.primary_link"
 msgstr "Could not find value for Primary Link {0}"
 
