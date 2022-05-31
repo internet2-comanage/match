@@ -1,6 +1,6 @@
 COmanage Match
 
-Copyright (C) 2018-2022
+Copyright (C) 2010-2022
 University Corporation for Advanced Internet Development, Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -31,9 +31,6 @@ the Contributor License Agreement by,
 
  Spherical Cow Group
  https://sphericalcowgroup.com
- 
- The University of California, San Diego
- https://ucsd.edu
 
 This project uses the following third party utilities, see the appropriate
 files and utilities for further information:
@@ -42,39 +39,40 @@ files and utilities for further information:
  MIT License
  http://cakephp.org
  
- ADOdb (app/vendor/adodb)
+ ADOdb (app/Vendor/adodb5)
  BSD 3-Clause License
  http://adodb.org
  
- Doctrine DBAL (app/vendor/doctrine/dbal)
- https://www.doctrine-project.org/projects/dbal.html
+ Bootstrap (app/webroot/js/bootstrap)
+ MIT License
+ https://getbootstrap.com/
  
  jQuery (app/webroot/js/jquery)
  MIT License
  http://jquery.com
-  
- jQuery UI (app/webroot/js/jquery/jquery-ui-*)
- MIT License
- http://jquery.com
  
- jsTimezoneDetect (app/webroot/js/jstimezonedetect)
+ JavaScript Cookie (app/webroot/js/js-cookie)
  MIT License
- https://bitbucket.org/pellepim/jstimezonedetect
+ https://github.com/js-cookie/js-cookie
  
- Magnific Popup (app/webroot/js/jquery/magnificpopup)
- MIT License
- http://dimsemenov.com/plugins/magnific-popup
+ Material Icons (app/webroot/css/fonts/material-icons)
+ Apache 2.0
+ https://fonts.google.com/icons?selected=Material+Icons 
+ 
+ Noto Sans (app/webroot/css/fonts/notosans_*)
+ SIL Open Font License
+ https://fonts.google.com/noto/specimen/Noto+Sans
  
  noty (app/webroot/js/jquery/noty)
  MIT License
  http://ned.im/noty
  
- spin.js (app/webroot/js/jquery/spin*)
+ PHP GitHub API 2.0 (app/AvailablePlugin/GithubProvisioner/Vendor/guzzle/guzzle)
  MIT License
- http://spin.js.org
+ https://github.com/KnpLabs/php-github-api
  
- Superfish (app/webroot/js/superfish)
- MIT License
- https://superfish.joelbirch.co
+ Shibboleth Embedded Discovery Service (app/webroot/js/eds)
+ Apache 2.0
+ https://shibboleth.net/products/embedded-discovery-service.html
 
 ---------------------------------------------------------------------------
