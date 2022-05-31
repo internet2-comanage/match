@@ -1,6 +1,6 @@
 COmanage Match
 
-Copyright (C) 2010-2022
+Copyright (C) 2018-2022
 University Corporation for Advanced Internet Development, Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -31,6 +31,9 @@ the Contributor License Agreement by,
 
  Spherical Cow Group
  https://sphericalcowgroup.com
+ 
+ The University of California, San Diego
+ https://ucsd.edu
 
 This project uses the following third party utilities, see the appropriate
 files and utilities for further information:
@@ -39,10 +42,13 @@ files and utilities for further information:
  MIT License
  http://cakephp.org
  
- ADOdb (app/Vendor/adodb5)
+ ADOdb (app/vendor/adodb)
  BSD 3-Clause License
  http://adodb.org
  
+ Doctrine DBAL (app/vendor/doctrine/dbal)
+ https://www.doctrine-project.org/projects/dbal.html
+  
  Bootstrap (app/webroot/js/bootstrap)
  MIT License
  https://getbootstrap.com/
@@ -66,13 +72,5 @@ files and utilities for further information:
  noty (app/webroot/js/jquery/noty)
  MIT License
  http://ned.im/noty
- 
- PHP GitHub API 2.0 (app/AvailablePlugin/GithubProvisioner/Vendor/guzzle/guzzle)
- MIT License
- https://github.com/KnpLabs/php-github-api
- 
- Shibboleth Embedded Discovery Service (app/webroot/js/eds)
- Apache 2.0
- https://shibboleth.net/products/embedded-discovery-service.html
 
 ---------------------------------------------------------------------------
