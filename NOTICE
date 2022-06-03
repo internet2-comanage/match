@@ -65,9 +65,9 @@ files and utilities for further information:
  Apache 2.0
  https://fonts.google.com/icons?selected=Material+Icons 
  
- Noto Sans (app/webroot/css/fonts/notosans_*)
- SIL Open Font License
- https://fonts.google.com/noto/specimen/Noto+Sans
+ Open Sans (app/webroot/css/fonts/opensans)
+ Apache 2.0
+ https://fonts.google.com/specimen/Open+Sans
  
  noty (app/webroot/js/jquery/noty)
  MIT License
