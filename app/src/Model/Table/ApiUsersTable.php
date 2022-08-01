@@ -70,7 +70,8 @@ class ApiUsersTable extends Table {
       'systemsOfRecord' => [
         'type'  => 'select',
         'model' => 'SystemsOfRecord',
-        'find'  => 'filterPrimaryLink'
+        'find'  => 'filterPrimaryLink',
+        'order' => ['label' => 'ASC']
       ]
     ]);
   }
