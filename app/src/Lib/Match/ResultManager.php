@@ -137,8 +137,8 @@ class ResultManager {
         case 'request_time':
         case 'resolution_time':
           // Timestamps, format and inflect name
-          $ret['meta'][\Cake\Utility\Inflector::variable($attr)] = strftime("%FT%TZ",
-                                                                            strtotime($parsed[$attr]));
+          $ret['meta'][\Cake\Utility\Inflector::variable($attr)] = date("Y-m-d\TH:i:s\Z",
+                                                                        strtotime($parsed[$attr]));
           break;
         case 'sor':
           $ret['meta']['sorLabel'] = $parsed[$attr];
