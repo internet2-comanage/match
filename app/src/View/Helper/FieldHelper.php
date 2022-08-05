@@ -34,7 +34,7 @@ use \Cake\Utility\Inflector;
 use \Cake\View\Helper;
 
 class FieldHelper extends Helper {
-  public $helpers = ['Form'];
+  public $helpers = ['Form', 'Time'];
   
   // Is this read-only or read-write?
   protected $editable = true;
@@ -65,6 +65,7 @@ class FieldHelper extends Helper {
                           array  $childControls=[]) {
     $coptions = $options;
     $coptions['label'] = false;
+    $isRequired = $required; // We might override this below
     
     $label = null;
     $desc = null;
@@ -106,6 +107,17 @@ class FieldHelper extends Helper {
       }
     }
     
+    $control = '';
+    
+    if(is_object($this->viewObj->$fieldName)
+       && get_class($this->viewObj->$fieldName) == 'Cake\I18n\FrozenTime') {
+      // This is a read-only timestamp, use the field to render itself
+      $control = $this->viewObj->$fieldName->nice();
+      $isRequired = false;
+    } else {
+      $control = $this->Form->control($fieldName, $coptions);
+    }
+    
     $children = '';
     
     if(!empty($childControls)) {
@@ -120,18 +132,23 @@ class FieldHelper extends Helper {
       $children .= "</ul>";
     }
     
+    if(isset($options['readonly']) && $options['readonly']) {
+      // Read only attributes can't be required
+      $isRequired = false;
+    }
+    
     return '<li>
       <div class="field-name">
         <div class="field-title">
           ' . ($this->editable 
                ? $this->Form->label($fieldName, $label)
                : $label) 
-          . ($required ? ' <span class="required">*</span>' : '') . '
+          . ($isRequired ? ' <span class="required">*</span>' : '') . '
         </div>
         ' . ($desc ? '<span class="field-desc">' . $desc . '</span>' : "") .'
       </div>
       <div class="field-info">
-        ' . $this->Form->control($fieldName, $coptions) . '
+        ' . $control . '
         ' . $children . '
       </div>
     </li>

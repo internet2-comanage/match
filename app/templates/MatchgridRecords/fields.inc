@@ -52,3 +52,8 @@ if($action == 'add' || $action == 'edit') {
   
   print $this->Field->control('referenceid', [], false, __('match.fd.referenceid', [1]));
 }
+
+if($action == 'edit') {
+  print $this->Field->control('request_time');
+  print $this->Field->control('resolution_time');
+}
