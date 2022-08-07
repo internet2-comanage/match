@@ -55,5 +55,6 @@ if($action == 'add' || $action == 'edit') {
 
 if($action == 'edit') {
   print $this->Field->control('request_time');
-  print $this->Field->control('resolution_time');
+  // Force resolution to read only since it might not be populated
+  print $this->Field->control('resolution_time', ['readonly' => true]);
 }
