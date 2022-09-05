@@ -19,7 +19,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
@@ -43,8 +43,10 @@ $topLinks = [
     'label' => '<em class="material-icons" aria-hidden="true">file_download</em> ' . 
       __('match.op.AttributeMappings.install.nicknames.en'),
     'link'  => [
-      'action' => 'install',
+      'action'  => 'install',
+      '?'       => [
       'mapping' => 'nicknames.en'
+      ]
     ],
     'class' => 'buildbutton'
   ]
