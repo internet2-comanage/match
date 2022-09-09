@@ -39,12 +39,9 @@ use \App\Lib\Enum\SearchTypeEnum;
     if(req) {
       // If the RuleAttribute is Required, we can't Match Empty Values since the
       // attribute isn't permitted to be empty
-      
-      document.getElementById('match-empty').closest('li').hidden = true;
-      // XXX we want .show('fade') but jquery apparently not set up?
-      // or maybe not... instant update actually looks better
+      $("#match-empty").closest('li').hide();
     } else {
-      document.getElementById('match-empty').closest('li').hidden = false;
+      $("#match-empty").closest('li').show();
     }
   }
   

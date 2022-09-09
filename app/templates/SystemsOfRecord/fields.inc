@@ -36,9 +36,9 @@ use \App\Lib\Enum\ResolutionModeEnum;
     var method = document.getElementById('resolution-mode').value;
 
     if(method == '<?= ResolutionModeEnum::External ?>') {
-      $("#notification-email").closest('li').show('fade');
+      $("#notification-email").closest('li').show();
     } else {
-      $("#notification-email").closest('li').hide('fade');
+      $("#notification-email").closest('li').hide();
     }
   }
 

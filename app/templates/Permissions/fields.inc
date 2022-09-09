@@ -40,7 +40,7 @@ use \App\Lib\Enum\PermissionEnum;
       // Blank out Matchgrid ID
       document.getElementById('matchgrid-id').selectedIndex = 0;
     } else {
-      $("#matchgrid-id").closest('li').show('fade');
+      $("#matchgrid-id").closest('li').show();
     }
   }
   
