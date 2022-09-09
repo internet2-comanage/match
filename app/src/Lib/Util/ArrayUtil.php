@@ -38,7 +38,22 @@ class ArrayUtil {
    * @return array     array with values converted to lower-case
    */
   public static function array_iunique($array) {
-    $lowercaseArray = array_map('strtolower', $array);
+    $lowercaseArray = array_map(array(__CLASS__, 'mixedtolower'), $array);
     return array_intersect_key($array, array_unique($lowercaseArray));
+  }
+  
+  /**
+   * General purpose 'tolower' function that accepts all inputs 
+   * and converts strings to lower case.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  mixed     $val a value
+   * @return mixed     value converted to lower-case if string or value untouched if not string
+   */
+  public static function mixedtolower($val) {
+    if(is_string($val)) {
+      return strtolower($val);
+    }
+    return $val;
   }
 }  
