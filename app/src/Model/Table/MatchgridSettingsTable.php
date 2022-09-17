@@ -19,7 +19,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * @link          http://www.internet2.edu/comanage COmanage Project
+ * @link          https://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
@@ -31,6 +31,7 @@ namespace App\Model\Table;
 
 use Cake\ORM\Query;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 
 use \App\Lib\Enum\ReferenceIdEnum;
@@ -62,6 +63,10 @@ class MatchgridSettingsTable extends Table {
     
     // Define associations
     $this->belongsTo('Matchgrids');
+
+    $this->belongsTo('ResolutionNotificationEndpoints', ['className' => 'Endpoints'])
+         ->setForeignKey('resolution_notification_endpoint_id')
+         ->setProperty('resolution_notification_endpoint');
     
     $this->setDisplayField('matchgrid_id');
     
@@ -72,6 +77,12 @@ class MatchgridSettingsTable extends Table {
       'referenceidMethods' => [
         'type' => 'enum',
         'class' => 'ReferenceIdEnum'
+      ],
+      'resolutionNotificationEndpoints' => [
+        'type'  => 'select',
+        'model' => 'Endpoints',
+        'find'  => 'filterPrimaryLink',
+        'order' => ['description' => 'ASC']
       ]
     ]);
   }
@@ -109,6 +120,27 @@ class MatchgridSettingsTable extends Table {
   
   public function getNotificationEmail(int $matchgridId) {
     return $this->lookupValue($matchgridId, 'notification_email');
+  }
+
+  /**
+   * Get the Notification Endpoint for the specified Matchgrid.
+   * 
+   * @since  COmanage Match v1.1.0
+   * @param  int      $matchgridId  Matchgrid ID
+   * @return Endpoint               Endpoint Entity
+   */
+
+  public function getNotificationEndpoint(int $matchgridId) {
+    $endpointId = $this->lookupValue($matchgridId, 'resolution_notification_endpoint_id');
+
+    if($endpointId) {
+      $Endpoints = TableRegistry::getTableLocator()->get('Endpoints');
+
+      // throws Cake\Datasource\Exception\RecordNotFoundException
+      return $Endpoints->get($endpointId);
+    }
+
+    return null;
   }
   
   /**

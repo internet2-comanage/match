@@ -48,6 +48,23 @@
       "changelog": false
     },
     
+    "endpoints": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "description": {},
+        "url": { "type": "string", "size": 256 },
+        "username": { "type": "string", "size": 128 },
+        "password": { "type": "string", "size": 256 }
+      },
+      "indexes": {
+        "endpoints_i1": {
+          "columns": [ "matchgrid_id" ]
+        }
+      },
+      "changelog": false
+    },
+    
     "matchgrid_settings": {
       "columns": {
         "id": {},
@@ -55,11 +72,15 @@
         "referenceid_method": { "type": "string", "size": 2 },
         "referenceid_start": { "type": "integer" },
         "referenceid_prefix": { "type": "string", "size": 32 },
-        "notification_email": { "type": "string", "size": 80 }
+        "notification_email": { "type": "string", "size": 80 },
+        "resolution_notification_endpoint_id": { "type": "integer", "foreignkey": { "table": "endpoints", "column": "id" } }
       },
       "indexes": {
         "matchgrid_settings_i1": {
           "columns": [ "matchgrid_id" ]
+        },
+        "matchgrid_settings_i2": {
+          "columns": [ "resolution_notification_endpoint_id" ]
         }
       },
       "changelog": false
@@ -208,7 +229,7 @@
       "columns": {
         "id": {},
         "matchgrid_id": {},
-        "label": { "type": "string", "size": 80 },
+        "label": { "type": "string", "size": 64 },
         "resolution_mode": { "type": "string", "size": 2 },
         "notification_email": { "type": "string", "size": 80 }
       },
@@ -238,6 +259,25 @@
         "api_users_i3": {
           "comment": "We don't really need this index but DBAL will create it anyway, with a random name",
           "columns": [ "system_of_record_id" ]
+        }
+      },
+      "changelog": false
+    },
+
+    "matchgrid_history_records": {
+      "columns": {
+        "id": {},
+        "matchgrid_id": {},
+        "sor": { "type": "string", "size": 64 },
+        "sorid": { "type": "string", "size": 64 },
+        "action": { "type": "string", "size": 4 },
+        "comment": { "type": "string", "size": 256 },
+        "remote_ip": { "type": "string", "size": 80 },
+        "actor_identifier": { "type": "string", "size": 256 }
+      },
+      "indexes": {
+        "matchgrid_history_records_i1": {
+          "columns": [ "matchgrid_id", "sor_label", "sorid" ]
         }
       },
       "changelog": false

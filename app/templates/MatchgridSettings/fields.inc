@@ -61,4 +61,9 @@ if($action == 'edit') {
   print $this->Field->control('referenceid_prefix', [], false);
   
   print $this->Field->control('notification_email', [], false);
+
+  print $this->Field->control('resolution_notification_endpoint_id',
+                              ['empty' => true],
+                              false,
+                              __('match.fd.resolution_notification_endpoint'));
 }

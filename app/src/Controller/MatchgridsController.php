@@ -29,9 +29,10 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
-use Cake\Log\Log;
+use \Cake\Log\Log;
+use \Cake\Event\EventInterface;
 use \App\Lib\Enum\PermissionEnum;
-use Cake\Event\EventInterface;
+use \App\Lib\Enum\MatchgridActionEnum;
 
 class MatchgridsController extends StandardController {
   public $pagination = [
@@ -209,8 +210,80 @@ class MatchgridsController extends StandardController {
         // Cake Form tampering protection should ensure that $req['referenceid']
         // is valid and one we originally proposed.
         $refId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $req['referenceid']);
-        
+
         $this->Flash->success(__('match.rs.refid.assigned', [$refId]));
+
+        // Record resolution in MatchgridHistory
+        $MatchgridHistory = $this->getTableLocator()->get('MatchgridHistoryRecords');
+
+        $MatchgridHistory->record((int)$id,
+                                  $sor,
+                                  $sorid,
+                                  MatchgridActionEnum::ResolvedPendingMatchUI,
+                                  __('match.en.MatchgridActionEnum.RPMU'),
+                                  $this->request->getEnv('REMOTE_ADDR'),
+                                  $this->request->getSession()->read('Auth.User.username'));
+
+        // If configured, send a resolution notification
+        $MatchgridSettings = $this->getTableLocator()->get('MatchgridSettings');
+
+        $endPoint = $MatchgridSettings->getNotificationEndpoint((int)$id);
+
+        if(!empty($endPoint)) {
+          $Http = new \Cake\Http\Client([
+            'auth' => [
+              'username' => $endPoint->username,
+              'password' => $endPoint->password
+            ]
+          ]);
+
+          $message = [
+            'meta' => [
+              'source' => "COmanage Match",
+              'event'  => "match-resolution",
+              'format' => "1"
+            ],
+            'sor'             => (string)$sor,
+            'sorid'           => (string)$sorid,
+            'matchRequest'    => (string)$rowid,
+            'referenceId'     => (string)$refId,
+            'resolutionTime'  => gmdate('Y-m-d\TH:i:s\Z')
+          ];
+
+          $response = $Http->post(
+            $endPoint->url,
+            json_encode($message),
+            ['type' => 'json']
+          );
+
+          $statusCode = $response->getStatusCode();
+
+          // Create a suitable history record
+
+          if($statusCode >= 200 && $statusCode <= 299) {
+            // Success
+
+            $MatchgridHistory->record((int)$id,
+                                      $sor,
+                                      $sorid,
+                                      MatchgridActionEnum::ResolutionEndpointNotified,
+                                      __('match.en.MatchgridActionEnum.REPN', [$statusCode, $response->getReasonPhrase()]),
+                                      $this->request->getEnv('REMOTE_ADDR'),
+                                      $this->request->getSession()->read('Auth.User.username'));
+          } else {
+            // Anything else is treated as an error
+
+            $errorMessage = $response->getJson();
+
+            $MatchgridHistory->record((int)$id,
+                                      $sor,
+                                      $sorid,
+                                      MatchgridActionEnum::ResolutionEndpointNotified,
+                                      __('match.en.MatchgridActionEnum.REPN', [$statusCode, $errorMessage['error'] ?? $response->getReasonPhrase()]),
+                                      $this->request->getEnv('REMOTE_ADDR'),
+                                      $this->request->getSession()->read('Auth.User.username'));
+          }
+        }
         
         // Redirect back to list of pending requests
         return $this->redirect([

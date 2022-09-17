@@ -51,6 +51,7 @@
         'attributes'         => 'edit',
         'attribute_groups'   => 'storage',
         'attribute_maps'     => 'swap_horiz',
+        'endpoints'          => 'lan',
         'rules'              => 'assignment',
         'systems_of_record'  => 'gavel',
       ];

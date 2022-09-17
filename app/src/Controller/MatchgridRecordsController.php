@@ -34,6 +34,7 @@ use Cake\Utility\Hash;
 use Cake\Event\EventInterface;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
+use \App\Lib\Enum\MatchgridActionEnum;
 use \App\Lib\Match\AttributeManager;
 use \App\Lib\Match\MatchService;
 
@@ -121,6 +122,16 @@ class MatchgridRecordsController extends StandardController {
         
         $AttributeManager->parseFromArray($reqData);
         
+        $MatchgridHistory = $this->getTableLocator()->get('MatchgridHistoryRecords');
+
+        $MatchgridHistory->record($this->cur_mg->id,
+                                  $sor,
+                                  $sorid,
+                                  MatchgridActionEnum::NewMatchRequestUI,
+                                  __('match.en.MatchgridActionEnum.NEWU'),
+                                  $this->request->getEnv('REMOTE_ADDR'),
+                                  $this->request->getSession()->read('Auth.User.username'));
+
         // performMatch will issue a redirect on success
         $this->performMatch($MatchService, $sor, $sorid, $AttributeManager);
       }
@@ -231,6 +242,8 @@ class MatchgridRecordsController extends StandardController {
         $AttributeManager = new AttributeManager();
         
         $AttributeManager->parseFromArray($reqData);
+
+        $MatchgridHistory = $this->getTableLocator()->get('MatchgridHistoryRecords');
         
         // We behave differently depending on Reference ID state
         // Note $reqData is an array while $obj is an object
@@ -240,6 +253,14 @@ class MatchgridRecordsController extends StandardController {
             
             Log::write('debug', $sor . "/". $sorid . " Updating existing SOR attributes for Row ID " . $id);
             
+            $MatchgridHistory->record($this->cur_mg->id,
+                                      $sor,
+                                      $sorid,
+                                      MatchgridActionEnum::UpdateMatchRequestAPI,
+                                      __('match.en.MatchgridActionEnum.UPDU'),
+                                      $this->request->getEnv('REMOTE_ADDR'),
+                                      $this->request->getSession()->read('Auth.User.username'));
+
             $MatchService->updateSorAttributes((int)$id, $AttributeManager);
           } else {
             // Join/Split, possibly with updated attributes
@@ -258,7 +279,15 @@ class MatchgridRecordsController extends StandardController {
             }
             
             Log::write('debug', $sor . "/". $sorid . " Updating Reference ID and attributes for Row ID " . $id);
-            
+
+            $MatchgridHistory->record($this->cur_mg->id,
+                                      $sor,
+                                      $sorid,
+                                      MatchgridActionEnum::ReferenceIDReassignedUI,
+                                      __('match.en.MatchgridActionEnum.RIRU', $obj->referenceid),
+                                      $this->request->getEnv('REMOTE_ADDR'),
+                                      $this->request->getSession()->read('Auth.User.username'));
+
             $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $reqData['referenceid']);
           }
         } elseif(!empty($reqData['referenceid']) && empty($obj->referenceid)) {
@@ -276,6 +305,14 @@ class MatchgridRecordsController extends StandardController {
           
           Log::write('debug', $sor . "/". $sorid . " Processing forced reconciliation request for Reference ID " . $reqData['referenceid']);
           
+          $MatchgridHistory->record($this->cur_mg->id,
+                                    $sor,
+                                    $sorid,
+                                    MatchgridActionEnum::ForcedReconciliationRequestUI,
+                                    __('match.en.MatchgridActionEnum.FRRU'),
+                                    $this->request->getEnv('REMOTE_ADDR'),
+                                    $this->request->getSession()->read('Auth.User.username'));
+
           $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $reqData['referenceid']);
         } elseif(empty($reqData['referenceid']) && !empty($obj->referenceid)) {
           // By removing an existing Reference ID, the admin is effectively asking
@@ -287,11 +324,27 @@ class MatchgridRecordsController extends StandardController {
           // rematch to the same record
           $MatchService->removeReferenceId($sor, $sorid);
           
+          $MatchgridHistory->record($this->cur_mg->id,
+                                    $sor,
+                                    $sorid,
+                                    MatchgridActionEnum::RereconcileRequestUI,
+                                    __('match.en.MatchgridActionEnum.REDU', $obj->referenceid),
+                                    $this->request->getEnv('REMOTE_ADDR'),
+                                    $this->request->getSession()->read('Auth.User.username'));
+
           $this->performMatch($MatchService, $sor, $sorid, $AttributeManager);
         } elseif(empty($reqData['referenceid']) && empty($obj->referenceid)) {
           // Treat like add(), but possibly updating an existing Match request
           
           Log::write('debug', $sor . "/". $sorid . " Re-executing match rules for Row ID " . $id);
+          
+          $MatchgridHistory->record($this->cur_mg->id,
+                                    $sor,
+                                    $sorid,
+                                    MatchgridActionEnum::RereconcileRequestUI,
+                                    __('match.en.MatchgridActionEnum.REDU', "none"),
+                                    $this->request->getEnv('REMOTE_ADDR'),
+                                    $this->request->getSession()->read('Auth.User.username'));
           
           $this->performMatch($MatchService, $sor, $sorid, $AttributeManager);
         }

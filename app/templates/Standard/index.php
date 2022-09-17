@@ -92,10 +92,22 @@ function _column_key($modelsName, $c, $tz=null) {
   <?php if($vv_permissions['add']): ?>
     <ul id="topLinks">
       <li>
-        <?= $this->Html->link('<em class="material-icons" aria-hidden="true">add_circle</em> ' . 
-          __('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
-          array_merge($linkFilter, ['action' => 'add']),
-          ['escape' => false]); ?>
+        <?php
+          $addLink = array_merge($linkFilter, ['action' => 'add']);
+
+          // Allow model-specific overrides of the add link. If false,
+          // the override doesn't want the add link to render.
+          if(isset($addLinkFilter) && is_callable($addLinkFilter)) {
+            $addLink = $addLinkFilter($addLink, $this->request);
+          }
+        ?>
+        <?= $addLink 
+            ? $this->Html->link('<em class="material-icons" aria-hidden="true">add_circle</em> ' . 
+                                __('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
+                                $addLink,
+                                ['escape' => false])
+            : ""
+        ?>
       </li>
       <?php
         if(!empty($topLinks)) {
@@ -289,7 +301,6 @@ function _column_key($modelsName, $c, $tz=null) {
       <?php endforeach; // $indexColumns ?>
       <td class="actions">
         <?php
-
           // Action list for command menu dropdown / button listing
           $action_args = array();
           $action_args['vv_attr_mdl'] = "Index";
@@ -302,6 +313,13 @@ function _column_key($modelsName, $c, $tz=null) {
               'icon' => $this->Menu->getMenuIcon('Edit'),
               'url' => $this->Url->build(array_merge_recursive(['action' => 'edit'], $linkArgs)),
               'label' => __('match.op.edit')
+            );
+          } elseif($vv_permissions['view']) {
+            $action_args['vv_actions'][] = array(
+              'order' => $this->Menu->getMenuOrder('View'),
+              'icon' => $this->Menu->getMenuIcon('View'),
+              'url' => $this->Url->build(array_merge_recursive(['action' => 'view'], $linkArgs)),
+              'label' => __('match.op.view')
             );
           }
 
@@ -317,7 +335,6 @@ function _column_key($modelsName, $c, $tz=null) {
 
           // Insert additional actions as per the .inc file
           if(!empty($indexActions)) {
-
             if(!isset($entity->status) || $entity->status == StatusEnum::Active) {
                 $actionOrderDefault = $this->Menu->getMenuOrder('Default');
               foreach($indexActions as $a) {
@@ -356,15 +373,20 @@ function _column_key($modelsName, $c, $tz=null) {
                         'dg_bd_txt_repl_str' => ''                     // dialog body text replacement strings 
                       ),
                     );
-                    
                   } elseif(!empty($a['controller'])) {
                     // We're linking into a related controller
+                    $queryParams = [ $tableFK => $entity->id ];
+                    
+                    if(!empty($a['query']) && is_callable($a['query'])) {
+                      $queryParams = $a['query']($vv_cur_mg->id, $entity);
+                    }
+
                     $actionLabel = __('match.ct.' . Inflector::camelize(Inflector::pluralize($a['controller'])), [99]);
-                    $actionUrl = $this->Url->build(
-                      ['controller' => $a['controller'],
-                        'action'     => $a['action'],
-                        '?' => [ $tableFK => $entity->id] ]
-                    );
+                    $actionUrl = $this->Url->build([
+                      'controller'  => $a['controller'],
+                      'action'      => $a['action'],
+                      '?'           => $queryParams
+                    ]);
                   } else {
                     $actionLabel = __('match.op.' . $a['action']); 
                     $actionUrl = $this->Url->build(

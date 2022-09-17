@@ -89,6 +89,7 @@ if($this->request->getRequestTarget(false) != '/') {
        $controller == 'ApiUsers'          ||
        $controller == 'AttributeGroups'   ||
        $controller == 'AttributeMaps'     ||
+       $controller == 'Endpoints'         ||
        $controller == 'Rules'             ||
        $controller == 'RuleAttributes'    ||
        $controller == 'SystemsOfRecord')) {

@@ -34,6 +34,7 @@ use Cake\Log\Log;
 use Cake\Routing\Router;
 
 use \App\Lib\Enum\ConfidenceModeEnum;
+use \App\Lib\Enum\MatchgridActionEnum;
 use \App\Lib\Enum\ResolutionModeEnum;
 use \App\Lib\Enum\StatusEnum;
 
@@ -196,6 +197,7 @@ class TierApiController extends AppController {
       
       $AttributeManager = new \App\Lib\Match\AttributeManager();
       $MatchService = new \App\Lib\Match\MatchService();
+      $MatchgridHistory = $this->getTableLocator()->get('MatchgridHistoryRecords');
       
       $MatchService->connect();
       
@@ -236,6 +238,14 @@ class TierApiController extends AppController {
         // to reprocess the record as a standard search request
         
         Log::write('debug', $sor . "/". $sorid . " Updating existing SOR attributes for Row ID " . $curid);
+        
+        $MatchgridHistory->record($this->cur_mg->id,
+                                  $sor,
+                                  $sorid,
+                                  MatchgridActionEnum::UpdateMatchRequestAPI,
+                                  __('match.en.MatchgridActionEnum.UPDA'),
+                                  $this->request->getEnv('REMOTE_ADDR'),
+                                  $this->Auth->user()['username']);
         
         $MatchService->updateSorAttributes($curid, $AttributeManager);
         
@@ -287,6 +297,14 @@ class TierApiController extends AppController {
         
         Log::write('debug', $sor . "/". $sorid . " Processing forced reconciliation request for Reference ID " . $requestedReferenceId);
         
+        $MatchgridHistory->record($this->cur_mg->id,
+                                  $sor,
+                                  $sorid,
+                                  MatchgridActionEnum::ForcedReconciliationRequestAPI,
+                                  __('match.en.MatchgridActionEnum.FRRA'),
+                                  $this->request->getEnv('REMOTE_ADDR'),
+                                  $this->Auth->user()['username']);
+        
         $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $requestedReferenceId);
         
         $result = ['referenceId' => $referenceId];
@@ -296,7 +314,7 @@ class TierApiController extends AppController {
         // Perform a search, and insert or update if not Search Only
         $results = $MatchService->searchReferenceId($sor, $sorid, $AttributeManager);
         
-        // Did any rules run succesffully? If not (eg: no attributes provided in the
+        // Did any rules run successfully? If not (eg: no attributes provided in the
         // request, no rules defined) then throw an error.
         if(empty($results->getSuccessfulRules())) {
           throw new \RuntimeException(__('match.er.rules.unsuccessful'));
@@ -320,6 +338,14 @@ class TierApiController extends AppController {
             $result = ['referenceId' => $referenceId];
             
             $statusCode = 201;
+
+            $MatchgridHistory->record($this->cur_mg->id,
+                                      $sor,
+                                      $sorid,
+                                      MatchgridActionEnum::NewMatchRequestAPI,
+                                      __('match.en.MatchgridActionEnum.NEWA', $statusCode),
+                                      $this->request->getEnv('REMOTE_ADDR'),
+                                      $this->Auth->user()['username']);
           }
         } elseif($results->getConfidenceMode() == ConfidenceModeEnum::Canonical) {
           // Exact match
@@ -328,6 +354,14 @@ class TierApiController extends AppController {
           
           if(!empty($refIds[0])) {
             if(!$searchOnly) {
+              $MatchgridHistory->record($this->cur_mg->id,
+                                        $sor,
+                                        $sorid,
+                                        MatchgridActionEnum::NewMatchRequestAPI,
+                                        __('match.en.MatchgridActionEnum.NEWA', 200),
+                                        $this->request->getEnv('REMOTE_ADDR'),
+                                        $this->Auth->user()['username']);
+              
               // This should also correctly handle an update match attribute request
               // that did not originally have a referenceid
               $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, (string)$refIds[0]);
@@ -489,7 +523,7 @@ class TierApiController extends AppController {
       return;
     }
     
-    // It's plausible (but unlikely) that a pending match could becoume canonically resolvable
+    // It's plausible (but unlikely) that a pending match could become canonically resolvable
     // after it has been submitted (eg: if some bad conflicting data was cleaned up), but for
     // the moment we don't try to catch that.
     $this->statusCode = 300;

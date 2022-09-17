@@ -117,11 +117,17 @@ msgstr "{0,plural,=1{Attribute Map} other{Attribute Maps}}"
 msgid "match.ct.Attributes"
 msgstr "{0,plural,=1{Attribute} other{Attributes}}"
 
+msgid "match.ct.Endpoints"
+msgstr "{0,plural,=1{Endpoint} other{Endpoints}}"
+
 msgid "match.ct.MatchgridSettings"
 msgstr "{0,plural,=1{Matchgrid Settings} other{Matchgrid Settings}}"
 
 msgid "match.ct.Matchgrids"
 msgstr "{0,plural,=1{Matchgrid} other{Matchgrids}}"
+
+msgid "match.ct.MatchgridHistoryRecords"
+msgstr "{0,plural,=1{Matchgrid History Record} other{Matchgrid History Records}}"
 
 msgid "match.ct.MatchgridRecords"
 msgstr "{0,plural,=1{Matchgrid Record} other{Matchgrid Records}}"
@@ -154,6 +160,39 @@ msgstr "Suspended"
 
 msgid "match.en.ConfidenceModeEnum.S.badge"
 msgstr "Danger"
+
+msgid "match.en.MatchgridActionEnum.FRRA"
+msgstr "Forced Reconciliation Request (API)"
+
+msgid "match.en.MatchgridActionEnum.FRRU"
+msgstr "Forced Reconciliation Request (UI)"
+
+msgid "match.en.MatchgridActionEnum.NEWA"
+msgstr "New Match Request (API, response: {0})"
+
+msgid "match.en.MatchgridActionEnum.NEWU"
+msgstr "New Match Request (UI)"
+
+msgid "match.en.MatchgridActionEnum.REDU"
+msgstr "Reprocess Reconciliation Request (UI, previous Reference ID: {0})"
+
+msgid "match.en.MatchgridActionEnum.REPN"
+msgstr "Endpoint Notified of Resolution (response: {0} {1})"
+
+msgid "match.en.MatchgridActionEnum.RIRA"
+msgstr "Reference ID Reassignment Request (API, from Reference ID {0})"
+
+msgid "match.en.MatchgridActionEnum.RIRU"
+msgstr "Reference ID Reassignment Request (UI, from Reference ID {0})"
+
+msgid "match.en.MatchgridActionEnum.RPMU"
+msgstr "Administrator Resolved Pending Match Request"
+
+msgid "match.en.MatchgridActionEnum.UPDA"
+msgstr "Update Match Request (API)"
+
+msgid "match.en.MatchgridActionEnum.UPDU"
+msgstr "Update Match Request (UI)"
 
 msgid "match.en.PermissionEnum.A"
 msgstr "Platform Administrator"
@@ -336,6 +375,9 @@ msgstr "Requested Reference ID must already be in use, or be the keyword 'new'"
 msgid "match.fd.action"
 msgstr "Action"
 
+msgid "match.fd.actor_identifier"
+msgstr "Actor Identifier"
+
 msgid "match.fd.all"
 msgstr "All"
 
@@ -369,11 +411,17 @@ msgstr "Crosscheck Attribute"
 msgid "match.fd.case_sensitive"
 msgstr "Case Sensitive"
 
+msgid "match.fd.comment"
+msgstr "Comment"
+
 msgid "match.fd.confidence_mode"
 msgstr "Confidence Mode"
 
 msgid "match.fd.copy_of"
 msgstr "Copy of {0}"
+
+msgid "match.fd.created"
+msgstr "Created"
 
 msgid "match.fd.description"
 msgstr "Description"
@@ -441,6 +489,9 @@ msgstr "Reference ID Initial Value"
 msgid "match.fd.referenceid_start.desc"
 msgstr "For sequence based Reference IDs, the first value to assign"
 
+msgid "match.fd.remote_ip"
+msgstr "Remote IP"
+
 msgid "match.fd.req"
 msgstr "* Denotes Required Field"
 
@@ -452,6 +503,12 @@ msgstr "Required"
 
 msgid "match.fd.resolution_mode"
 msgstr "Resolution Mode"
+
+msgid "match.fd.resolution_notification_endpoint"
+msgstr "Resolution Notification Endpoint"
+
+msgid "match.fd.resolution_time"
+msgstr "Resolution Time"
 
 msgid "match.fd.RuleAttributes.match_empty"
 msgstr "Match Empty Values"
@@ -498,6 +555,9 @@ msgstr "Table Name"
 msgid "match.fd.table_name.desc"
 msgstr "Unique name for matchgrid, must be a valid SQL identifier (will be prefixed mg_ for actual table name)"
 
+msgid "match.fd.url"
+msgstr "URL"
+
 msgid "match.fd.username"
 msgstr "Username"
 
@@ -510,6 +570,9 @@ msgstr "Welcome to {0}."
 ### Informational Messages
 msgid "match.in.matchgrid.display"
 msgstr "Display all records associated with this Matchgrid."
+
+msgid "match.in.matchgrid.history"
+msgstr "Display transactions (history records) associated with this Matchgrid."
 
 msgid "match.in.matchgrid.reconcile"
 msgstr "Resolve matching records when COmanage determines the same person may be coming from multiple systems of record."
@@ -568,6 +631,9 @@ msgstr "Are you sure you wish to delete this record ({0})?"
 
 msgid "match.op.display"
 msgstr "Display"
+
+msgid "match.op.display.history"
+msgstr "Display History"
 
 msgid "match.op.display.records"
 msgstr "Display Records"
@@ -652,6 +718,12 @@ msgstr "Matchgrid Selection"
 
 msgid "match.op.skip_to_content"
 msgstr "Skip to main content"
+
+msgid "match.op.view"
+msgstr "View"
+
+msgid "match.op.view.a"
+msgstr "View {0}"
 
 ### Results
 msgid "match.rs.AttributeMappings.install"

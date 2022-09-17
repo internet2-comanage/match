@@ -55,10 +55,8 @@ $modelsName = $this->name;
 
 
 <?php    
-if($action == 'add' || $action == 'edit') {
-  // By default, the form will POST to the current controller
-  print $this->Form->create($vv_obj);
-}
+// By default, the form will POST to the current controller
+print $this->Form->create($vv_obj);
 
 $linkId = null;
 
@@ -74,7 +72,14 @@ if(!empty($vv_primary_link)) {
 
 print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'));
 
-include(TEMPLATES . $modelsName . "/fields.inc");
+include(TEMPLATES . $modelsName . DS . "fields.inc");
+
+if(!empty($hidden)) {
+  // Inject any hidden variables set by the include file
+  foreach($hidden as $attr => $v) {
+    print $this->Form->hidden($attr, ['value' => $v]);
+  }
+}
 
 if($action == 'add' || $action == 'edit') {
   if(!empty($linkId)) {
@@ -83,7 +88,7 @@ if($action == 'add' || $action == 'edit') {
   }
   
   print $this->Field->submit(__('match.op.save'));
-  print $this->Form->end();
 }
 
+print $this->Form->end();
 print $this->Field->endControlSet();

@@ -477,10 +477,55 @@ class StandardController extends AppController {
     }    
   }
 
-// XXX still need to generalize this
-/*
-  public function view($id = null) {
-    $matchgrid = $this->Matchgrids->findById($id)->firstOrFail();
-    $this->set(compact('matchgrid'));
-  }*/
+  /**
+   * Handle a view action for a Standard object.
+   *
+   * @since  COmanage Match v1.1.0
+   * @param  Integer $id Object ID
+   */
+  
+  public function view($id) {
+    // $this->name = Models (ie: from ModelsTable)
+    $modelsName = $this->name;
+    // $tableName = models
+    $tableName = $this->$modelsName->getTable();
+    
+    $query = $this->$modelsName->findById($id);
+    
+    // AssociationTrait
+    if(method_exists($this->$modelsName, "getViewContains")) {
+      $query = $query->contain($this->$modelsName->getViewContains());
+    }
+    
+    try {
+      // Pull the current record
+      $obj = $query->firstOrFail();
+    }
+    catch(\Exception $e) {
+      // findById throws Cake\Datasource\Exception\RecordNotFoundException
+      
+      $this->Flash->error($e->getMessage());
+      return $this->generateRedirect();
+    }
+    
+    $this->set('vv_obj', $obj);
+    
+    // PrimaryLinkTrait
+    $this->getPrimaryLink();
+    
+    // AutoViewVarsTrait
+    $this->populateAutoViewVars($obj);
+    
+    // Default view title is edit object display field
+    $field = $this->$modelsName->getDisplayField();
+    
+    if(!empty($obj->$field)) {
+      $this->set('vv_title', __('match.op.view.a', $obj->$field));
+    } else {
+      $this->set('vv_title', __('match.op.view.a', __('match.ct.'.$modelsName, [1])));
+    }
+    
+    // Let the view render
+    $this->render('/Standard/add-edit-view');
+  }
 }

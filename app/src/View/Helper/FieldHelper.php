@@ -106,6 +106,17 @@ class FieldHelper extends Helper {
       }
     }
     
+    $control = '';
+    
+    if(is_object($this->viewObj->$fieldName)
+       && get_class($this->viewObj->$fieldName) == 'Cake\I18n\FrozenTime') {
+      // This is a read-only timestamp, use the field to render itself
+      $control = $this->viewObj->$fieldName->nice();
+      $isRequired = false;
+    } else {
+      $control = $this->Form->control($fieldName, $coptions);
+    }
+    
     $children = '';
     
     if(!empty($childControls)) {
@@ -118,6 +129,11 @@ class FieldHelper extends Helper {
       }
       
       $children .= "</ul>";
+    }
+    
+    if(!$this->editable || (isset($options['readonly']) && $options['readonly'])) {
+      // Read only attributes can't be required
+      $isRequired = false;
     }
     
     return '<li>

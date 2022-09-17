@@ -1,0 +1,93 @@
+<?php
+/**
+ * COmanage Match Matchgrid History Records Controller
+ *
+ * Portions licensed to the University Corporation for Advanced Internet
+ * Development, Inc. ("UCAID") under one or more contributor license agreements.
+ * See the NOTICE file distributed with this work for additional information
+ * regarding copyright ownership.
+ *
+ * UCAID licenses this file to you under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with the
+ * License. You may obtain a copy of the License at:
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @link          https://www.internet2.edu/comanage COmanage Project
+ * @package       match
+ * @since         COmanage Match v1.1.0
+ * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+ */
+
+declare(strict_types = 1);
+
+namespace App\Controller;
+
+class MatchgridHistoryRecordsController extends StandardController {
+  public $pagination = [
+    'order' => [
+      'MatchgridHistoryRecords.id' => 'desc'
+    ]
+  ];
+
+  /**
+   * Authorization for this Controller, called by Auth component
+   * - postcondition: $vv_permissions set with calculated permissions for this Controller
+   *
+   * @since  COmanage Match v1.1.0
+   * @param  Array   $user Array of user data
+   * @return Boolean True if authorized for the current action, false otherwise
+   */
+  
+  public function isAuthorized(Array $user) {
+    $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
+    
+    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    
+    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $mgid);
+    
+    $p = [
+      'add'       => $platformAdmin || $mgAdmin,
+      'delete'    => false,
+      'edit'      => false,
+      'index'     => $platformAdmin || $mgAdmin,
+      'view'      => $platformAdmin || $mgAdmin
+    ];
+    
+    $this->set('vv_permissions', $p);
+    return $p[$this->request->getParam('action')];
+  }
+  
+  /**
+   * Generate a redirect for a Standard Object operation.
+   *
+   * @since  COmanage Match v1.0.0
+   * @return \Cake\Http\Response
+   */
+  
+  public function generateRedirect() {
+    $reqData = $this->request->getData();
+
+    if($this->request->getParam('action') == 'add'
+       && !empty($reqData['matchgrid_id'])
+       && !empty($reqData['sor'])
+       && !empty($reqData['sorid'])) {
+      return $this->redirect([
+        'action'        => 'index',
+        '?'             => [
+          'matchgrid_id'  => $reqData['matchgrid_id'],
+          'sor'           => $reqData['sor'],
+          'sorid'         => $reqData['sorid']
+        ]
+      ]);
+    }
+    
+    return $this->redirect($redirect);
+  }
+}

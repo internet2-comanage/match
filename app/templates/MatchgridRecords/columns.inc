@@ -70,3 +70,18 @@ foreach($attributes as $attr) {
     ];
   }
 }
+
+$indexActions = [
+  [
+    'controller'  => 'matchgrid_history_records',
+    'action'      => 'index',
+    'query'       => function ($mgid, $e) {
+                        return [
+                          'matchgrid_id'  => $mgid,
+                          'sor'           => $e->sor,
+                          'sorid'         => $e->sorid
+                        ];
+                      },
+    'icon' => 'history'
+  ]
+];

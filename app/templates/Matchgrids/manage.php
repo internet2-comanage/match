@@ -61,5 +61,15 @@ declare(strict_types = 1);
       ?>
       <div class="call-to-action-text"><?= __('match.in.matchgrid.reconcile'); ?></div>
     </div>
+    <div class="call-to-action">
+      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">list</em>' . __('match.op.display.history'),
+                            ['controller' => 'MatchgridHistoryRecords',
+                              'action' => 'index',
+                              '?' => ['matchgrid_id' => $vv_cur_mg->id]
+                            ],
+                            ['escape' => false, 'class' => 'btn btn-default']);
+      ?>
+      <div class="call-to-action-text"><?= __('match.in.matchgrid.history'); ?></div>
+    </div>
   </div>
 </section>

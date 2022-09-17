@@ -188,6 +188,7 @@ class AuthorizationComponent extends Component {
       'attribute_maps'     => $platformAdmin || $mgAdmin,
       'attributes'         => $platformAdmin || $mgAdmin,
       'display'            => $platformAdmin || $mgAdmin, // || $recMgr, this isn't yet implemented in the controller
+      'endpoints'          => $platformAdmin || $mgAdmin,
       'matchgrid_settings' => $platformAdmin || $mgAdmin,
       'rules'              => $platformAdmin || $mgAdmin,
       'systems_of_record'  => $platformAdmin || $mgAdmin,

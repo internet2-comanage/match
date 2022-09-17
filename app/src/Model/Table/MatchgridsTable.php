@@ -68,6 +68,8 @@ class MatchgridsTable extends Table {
          ->setCascadeCallbacks(true);
     $this->hasMany('AttributeGroups')
          ->setDependent(true);
+    $this->hasMany('Endpoints')
+         ->setDependent(true);
     $this->hasMany('Permissions')
          ->setDependent(true);
     $this->hasMany('Rules')
