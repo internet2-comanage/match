@@ -43,7 +43,7 @@ msgid "match.meta.powered"
 msgstr "Powered By"
 
 msgid "match.meta.version"
-msgstr "Version {0}"
+msgstr "COmanage Match v{0}"
 
 ### Banners
 msgid "match.banner.api_users.matchgrid"

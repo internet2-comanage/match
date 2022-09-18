@@ -52,3 +52,9 @@ if($action == 'add' || $action == 'edit') {
   
   print $this->Field->control('referenceid', [], false, __('match.fd.referenceid', [1]));
 }
+
+if($action == 'edit') {
+  print $this->Field->control('request_time');
+  // Force resolution to read only since it might not be populated
+  print $this->Field->control('resolution_time', ['readonly' => true]);
+}

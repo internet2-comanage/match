@@ -116,7 +116,7 @@ function _column_key($modelsName, $c, $tz=null) {
               print '<li>' .
                 $this->Html->link(
                   $t['label'],
-                  array_merge($linkFilter, $t['link']),
+                  array_merge_recursive($linkFilter, $t['link']),
                   ['escape' => false, 'class' => $t['class']]
                 ) . '
               </li>';

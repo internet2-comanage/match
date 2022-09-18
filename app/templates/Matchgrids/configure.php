@@ -33,6 +33,8 @@
   </div>
 </div>
 
+<?= __('match.meta.version', [chop(file_get_contents(CONFIG . DS . "VERSION"))]); ?>
+
 <section class="inner-content">
   <!-- Matchgrid Configuration -->
   <?php

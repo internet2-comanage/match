@@ -34,7 +34,7 @@ use \Cake\Utility\Inflector;
 use \Cake\View\Helper;
 
 class FieldHelper extends Helper {
-  public $helpers = ['Form'];
+  public $helpers = ['Form', 'Time'];
   
   // Is this read-only or read-write?
   protected $editable = true;
@@ -65,6 +65,7 @@ class FieldHelper extends Helper {
                           array  $childControls=[]) {
     $coptions = $options;
     $coptions['label'] = false;
+    $isRequired = $required; // We might override this below
     
     $label = null;
     $desc = null;
@@ -142,12 +143,12 @@ class FieldHelper extends Helper {
           ' . ($this->editable 
                ? $this->Form->label($fieldName, $label)
                : $label) 
-          . ($required ? ' <span class="required">*</span>' : '') . '
+          . ($isRequired ? ' <span class="required">*</span>' : '') . '
         </div>
         ' . ($desc ? '<span class="field-desc">' . $desc . '</span>' : "") .'
       </div>
       <div class="field-info">
-        ' . $this->Form->control($fieldName, $coptions) . '
+        ' . $control . '
         ' . $children . '
       </div>
     </li>
