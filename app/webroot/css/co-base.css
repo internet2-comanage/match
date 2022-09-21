@@ -264,6 +264,25 @@ body.logged-in #top-menu {
 #user-panel #panel-orgid {
   margin-top: 0;
 }
+#user-panel.with-mg-switcher {
+  padding-bottom: 0;
+}
+#user-panel #user-panel-switch-mg {
+  clear: both;
+  text-align: center;
+  border-top: 1px solid var(--cmg-color-lightgray-006);
+  margin-top: 1em;
+  padding: 0;
+}
+#user-panel #mg-switch-link {
+  text-transform: unset;
+  font-size: 1.1em;
+  display: block;
+  padding: 1em;
+}
+#user-panel #mg-switch-link .material-icons {
+  margin-right: 1px;
+}
 /* LOGIN & LOGOUT */
 #login {
   margin-top: -2px;
@@ -296,6 +315,15 @@ body.logged-in #top-menu {
 #logout-in-panel {
   margin: 4px 0 -8px;
   text-align: right;
+}
+#login .material-icons, 
+#logout-in-panel .material-icons {
+  font-size: 1rem;
+  vertical-align: top;
+  margin-top: 0.25rem;
+}
+#login .material-icons {
+  margin: 0.5rem 0;
 }
 /* Shib IDP */
 #idp-select-container {

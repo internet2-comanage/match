@@ -580,6 +580,9 @@ msgstr "Resolve matching records when COmanage determines the same person may be
 msgid "match.in.matchgrid.select"
 msgstr "Select the Matchgrid you would like to work with."
 
+msgid "match.in.matchgrid.switch"
+msgstr "Switch Matchgrid"
+
 msgid "match.in.matchgrids.none"
 msgstr "There are no matchgrids currently defined."
 
