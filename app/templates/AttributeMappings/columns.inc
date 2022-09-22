@@ -40,14 +40,10 @@ $indexColumns = [
 
 $topLinks = [
   [
-    'label' => '<em class="material-icons" aria-hidden="true">file_download</em> ' . 
-      __('match.op.AttributeMappings.install.nicknames.en'),
-    'link'  => [
-      'action'  => 'install',
-      '?'       => [
-      'mapping' => 'nicknames.en'
-      ]
-    ],
-    'class' => 'buildbutton'
+    'action' => 'install',
+    'query'  => ['?' => ['mapping' => 'nicknames.en']],
+    'class'  => 'buildbutton',
+    'icon'   => 'file_download',
+    'label'  => __('match.op.AttributeMappings.install.nicknames.en')
   ]
 ];

@@ -53,6 +53,7 @@ class MenuHelper extends Helper {
       'Edit'          => 10,   // edit
       'Duplicate'     => 15,   // content_copy
       'Default'       => 20,   // link - default starting order for arbitrary action menu items 
+      'Add'           => 80,   // add
       'Delete'        => 100   // delete
     );
 
@@ -73,6 +74,7 @@ class MenuHelper extends Helper {
     }
 
     $icon = array(
+      'Add'           =>  'add_circle',
       'View'          =>  'visibility',
       'Edit'          =>  'edit',
       'Duplicate'     =>  'content_copy',

@@ -90,41 +90,117 @@ function _column_key($modelsName, $c, $tz=null) {
   </div>
   
   <?php if($vv_permissions['add']): ?>
-    <ul id="topLinks">
-      <li>
-        <?php
-          $addLink = array_merge($linkFilter, ['action' => 'add']);
-
-          // Allow model-specific overrides of the add link. If false,
-          // the override doesn't want the add link to render.
-          if(isset($addLinkFilter) && is_callable($addLinkFilter)) {
-            $addLink = $addLinkFilter($addLink, $this->request);
-          }
-        ?>
-        <?= $addLink 
-            ? $this->Html->link('<em class="material-icons" aria-hidden="true">add_circle</em> ' . 
-                                __('match.op.add.a', __('match.ct.'.$vv_modelname, [1])),
-                                $addLink,
-                                ['escape' => false])
-            : ""
-        ?>
-      </li>
-      <?php
-        if(!empty($topLinks)) {
-          foreach($topLinks as $t) {
-            if($vv_permissions[ $t['link']['action'] ]) {
-              print '<li>' .
-                $this->Html->link(
-                  $t['label'],
-                  array_merge_recursive($linkFilter, $t['link']),
-                  ['escape' => false, 'class' => $t['class']]
-                ) . '
-              </li>';
+    <?php 
+    // topLinks menu dropdown / button listing
+    $action_args = array();
+    $action_args['vv_attr_mdl'] = "IndexTopLinks";
+  
+    // Insert additional actions as per the .inc file
+    if(!empty($topLinks)) {
+      if(!isset($entity->status) || $entity->status == StatusEnum::Active) {
+        $actionOrderDefault = $this->Menu->getMenuOrder('Default');
+        foreach($topLinks as $a) {
+          if($vv_permissions[ $a['action'] ]) {
+            $actionOrder = !empty($a['order']) ? $a['order'] : $actionOrderDefault++;
+            $actionIcon = !empty($a['icon']) ? $a['icon'] : $this->Menu->getMenuIcon('Default');
+            $actionClass = !empty($a['class']) ? $a['class'] : '';
+            $actionUrl = '';
+            $actionLabel = '';
+            $actionOnClick = []; // used for confirmation dialog 
+          
+            // Generate the link text and urls:
+          
+            // If we have a .confirm text, we need to generate a confirm dialog box
+            $confirmKey = 'match.op.'.$a['action'].'.confirm';
+            $confirmTxt = __($confirmKey);
+          
+            if($confirmTxt != $confirmKey) {
+              // We found the localized string
+              $actionPostBtnArray = ['action' => $a['action']];
+              $actionUrl = $this->Url->build(['action' => $a['action']]);
+              // XXX should be configurable which field we put in, maybe displayField?
+              $action_args['vv_actions'][] = array(
+                'order' => $actionOrder,
+                'icon' =>  $actionIcon,
+                'url' => 'javascript:void(0);',
+                'label' => __('match.op.' . $a['action']),
+                'class' => !empty($actionClass) ? $actionClass . ' nospin' : 'nospin',
+                'onclick' => array(
+                  'dg_bd_txt' => __($confirmKey, [$entity->id]), // dialog body text
+                  'dg_post_btn_array' => $actionPostBtnArray,    // postButton array for building the postButton
+                  'dg_url' => $actionUrl,                        // action url for building a unique ID
+                  'dg_conf_btn' => __('match.op.confirm'),       // dialog confirm button text
+                  'dg_cancel_btn' => __('match.op.cancel'),      // dialog cancel button text
+                  'dg_title' => __('match.op.confirm'),          // dialog box title
+                  'dg_bd_txt_repl_str' => ''                     // dialog body text replacement strings 
+                ),
+              );
+            } elseif(!empty($a['controller'])) {
+              // We're linking into a related controller
+              $queryParams = [ $tableFK => $entity->id ];
+            
+              if(!empty($a['query']) && is_callable($a['query'])) {
+                $queryParams = $a['query']($vv_cur_mg->id, $entity);
+              }
+            
+              $actionLabel = __('match.ct.' . Inflector::camelize(Inflector::pluralize($a['controller'])), [99]);
+              $actionUrl = $this->Url->build([
+                'controller'  => $a['controller'],
+                'action'      => $a['action'],
+                '?'           => $queryParams
+              ]);
+            } else {
+              $actionLabel = __('match.op.' . $a['action']);
+              $urlAttrs = ['action' => $a['action']];
+              $urlAttrs = array_merge_recursive($linkFilter, $urlAttrs);
+              if(!empty($a['query'])) {
+                $urlAttrs = array_merge_recursive($urlAttrs,$a['query']); 
+              }
+              $actionUrl = $this->Url->build($urlAttrs);
             }
+          
+            // If a specific label is sent in the config, use it instead
+            if(!empty($a['label'])) {
+              $actionLabel = $a['label'];
+            }
+          
+            // Set the action link configuration
+            $action_args['vv_actions'][] = array(
+              'order' => $actionOrder,
+              'icon' => $actionIcon,
+              'url' => $actionUrl,
+              'label' => $actionLabel,
+              'class' => $actionClass,
+              'onclick' => $actionOnClick
+            );
           }
         }
-      ?>
-    </ul>
+      }
+    }
+  
+    // Add
+    $addLink = array_merge($linkFilter, ['action' => 'add']);
+    
+    // Allow model-specific overrides of the add link. If false,
+    // the override doesn't want the add link to render.
+    if(isset($addLinkFilter) && is_callable($addLinkFilter)) {
+      $addLink = $addLinkFilter($addLink, $this->request);
+    }
+    
+    $action_args['vv_actions'][] = array(
+      'order' => $this->Menu->getMenuOrder('Add'),
+      'icon' => $this->Menu->getMenuIcon('Add'),
+      'url' => $this->Url->build($addLink),
+      'label' => __('match.op.add.a', __('match.ct.'.$vv_modelname, [1]))
+    );
+    
+    // Output the topLinks
+    if(!empty($action_args['vv_actions'])) {
+      print '<div id="topLinks" class="field-actions">';
+      print $this->element('menuAction', $action_args);
+      print '</div>';
+    }
+    ?>
   <?php endif; ?>
 </div>
 <?php if(!empty($indexBanners)): ?>
