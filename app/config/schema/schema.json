@@ -277,7 +277,7 @@
       },
       "indexes": {
         "matchgrid_history_records_i1": {
-          "columns": [ "matchgrid_id", "sor_label", "sorid" ]
+          "columns": [ "matchgrid_id", "sor", "sorid" ]
         }
       },
       "changelog": false
