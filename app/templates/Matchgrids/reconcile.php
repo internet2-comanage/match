@@ -75,8 +75,23 @@
     // Test for content and equality between the row's attribute values and
     // set the third "match?" column to true (1) if non-empty equality found
     $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(ArrayUtil::array_iunique($canAttr[$i][1])) === 1 ? 1 : 0;
-
   }
+  
+  // Move the standard attributes to the bottom
+  $tempArr = [];
+  foreach ($canAttr as $key => $val) {
+    if(
+      $val[0] == 'id'
+      || $val[0] == 'sor'
+      || $val[0] == 'sorid'
+      || $val[0] == 'request_time' 
+      || $val[0] == 'resolution_time'
+    ) {
+      $tempArr[] = $val;
+      unset($canAttr[$key]);
+    }
+  }
+  $canAttr = array_merge($canAttr,$tempArr);
 ?>
 
 <div class="titleNavContainer">
@@ -84,9 +99,23 @@
     <h1><?= __('match.op.reconcile.requests'); ?></h1>
   </div>
 </div>
-
+<div class="view-controls">
+  <span class="view-controls-title"><?= __('match.op.highlight'); ?></span>
+  <div class="form-check form-check-inline">
+    <input id="view-mode-diff" class="form-check-input" name="view-mode" type="radio" checked> 
+    <label for="view-mode-diff" class="form-check-label"><?= __('match.op.highlight.differences'); ?></label>
+  </div>
+  <div class="form-check form-check-inline">
+    <input id="view-mode-match" class="form-check-input" name="view-mode" type="radio"> 
+    <label for="view-mode-match" class="form-check-label"><?= __('match.op.highlight.matches'); ?></label>
+  </div>
+  <div class="form-check form-check-inline">
+    <input id="view-mode-both" class="form-check-input" name="view-mode" type="radio"> 
+    <label for="view-mode-both" class="form-check-label"><?= __('match.op.highlight.both'); ?></label>
+  </div>  
+</div>
 <div id="reconcile-table-container" class="table-container">
-  <table id="reconcile-table" class="side-by-side">
+  <table id="reconcile-table" class="side-by-side view-mode-diff">
     <thead>
       <tr>
         <td class="empty"></td>
@@ -135,12 +164,28 @@
       </tr>
       <!-- All other attributes -->
       <?php for($i = 0; $i < count($canAttr); $i++): ?>
-        <?php $matchClass = $canAttr[$i][2] ? ' class="match"' : ''; ?>
-        <tr<?= $matchClass ?>>
+        <?php
+          $atr = $canAttr[$i][0];
+          // set the row css class
+          // (attribute name + standard, diff, or match)
+          $matchClass = 'matr-' . $atr;
+          if(
+            $atr == 'id' 
+            || $atr == 'sor'
+            || $atr == 'sorid'
+            || $atr == 'request_time'
+            || $atr == 'resolution_time'
+          ) {
+            $matchClass .= ' standard';
+          } else {
+            $matchClass .= ($canAttr[$i][2] ? ' match' : ' diff');
+          }
+        ?>
+        <tr class="<?= $matchClass ?>">
           <th class="attr-title" scope="row"><?= $canAttr[$i][0] ?></th>
           <?php foreach($canAttr[$i][1] as $key => $val): ?>
             <td>
-              <?php if($canAttr[$i][0] == 'id'): ?>
+              <?php if($atr == 'id'): ?>
                 <?= $this->Html->link(
                   $val, 
                   ['controller' => 'matchgrid-records', 
@@ -157,3 +202,13 @@
     </tbody>
   </table>
 </div>
+
+<script>
+  function js_local_onload() {
+    // Handle display-mode switching
+    $('.view-controls input').click(function () {
+      // Remove existing view-mode classes and add the new class equal to the view-controls switch ID
+      $('#reconcile-table').removeClass('view-mode-diff view-mode-match view-mode-both').addClass($(this).attr('id'));
+    });
+  }
+</script>  

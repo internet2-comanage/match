@@ -590,6 +590,18 @@ msgstr "Filter"
 msgid "match.op.go"
 msgstr "Go"
 
+msgid "match.op.highlight"
+msgstr "Highlight:"
+
+msgid "match.op.highlight.both"
+msgstr "both"
+
+msgid "match.op.highlight.differences"
+msgstr "differences"
+
+msgid "match.op.highlight.matches"
+msgstr "matches"
+
 msgid "match.op.last"
 msgstr "Last"
 
