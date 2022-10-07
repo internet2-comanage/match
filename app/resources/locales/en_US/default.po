@@ -671,6 +671,9 @@ msgstr "differences"
 msgid "match.op.highlight.matches"
 msgstr "matches"
 
+msgid "match.op.history"
+msgstr "History"
+
 msgid "match.op.last"
 msgstr "Last"
 

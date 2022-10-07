@@ -82,6 +82,7 @@ $indexActions = [
                           'sorid'         => $e->sorid
                         ];
                       },
-    'icon' => 'history'
+    'icon'        => 'history',
+    'label'       =>  __('match.op.history')
   ]
 ];

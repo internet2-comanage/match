@@ -79,7 +79,8 @@ class MenuHelper extends Helper {
       'Edit'          =>  'edit',
       'Duplicate'     =>  'content_copy',
       'Default'       =>  'link',  // default icon for arbitrary menu items
-      'Delete'        =>  'delete'
+      'Delete'        =>  'delete',
+      'History'        =>  'history'
     );
 
     return $icon[$action];
