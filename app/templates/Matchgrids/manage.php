@@ -44,7 +44,7 @@ declare(strict_types = 1);
         'action' => 'index',
         '?' => ['matchgrid_id' => $vv_cur_mg->id]
       ]),
-      'label' =>  __('match.op.history')
+      'label' =>  __('match.ct.MatchgridHistoryRecords',2)
     );
   
     // Output the topLinks
