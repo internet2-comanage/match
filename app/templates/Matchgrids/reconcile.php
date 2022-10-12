@@ -77,21 +77,15 @@
     $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(ArrayUtil::array_iunique($canAttr[$i][1])) === 1 ? 1 : 0;
   }
   
-  // Move the standard attributes to the bottom
+  // Move request_time and resolution_time to the bottom
   $tempArr = [];
   foreach ($canAttr as $key => $val) {
-    if(
-      $val[0] == 'id'
-      || $val[0] == 'sor'
-      || $val[0] == 'sorid'
-      || $val[0] == 'request_time' 
-      || $val[0] == 'resolution_time'
-    ) {
+    if($val[0] == 'request_time' || $val[0] == 'resolution_time') {
       $tempArr[] = $val;
       unset($canAttr[$key]);
     }
   }
-  $canAttr = array_merge($canAttr,$tempArr);
+  $canAttr = array_merge($canAttr, $tempArr);
 ?>
 
 <div class="titleNavContainer">
@@ -178,6 +172,7 @@
           ) {
             $matchClass .= ' standard';
           } else {
+            $matchClass .= ' defined-attr';
             $matchClass .= ($canAttr[$i][2] ? ' match' : ' diff');
           }
         ?>

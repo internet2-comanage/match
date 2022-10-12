@@ -702,8 +702,20 @@ body.logged-in #top-menu {
 #reconcile-table.view-mode-both tr.diff td {
   background-color: var(--cmg-color-yellow-003);
 }
-#reconcile-table tr.matr-id td {
-  border-top: 4px solid var(--cmg-color-lightgray-007);
+#reconcile-table tr.defined-attr th {
+  background-color: var(--cmg-color-lightgray-001);
+  border-left: 4px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.defined-attr td:last-child {
+  border-right: 2px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.matr-sorid th,
+#reconcile-table tr.matr-sorid td {
+  border-bottom: 2px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.matr-request_time th,
+#reconcile-table tr.matr-request_time td {
+  border-top: 2px solid var(--cmg-color-lightgray-007);
 }
 /* view-controls */
 .view-controls-title {
