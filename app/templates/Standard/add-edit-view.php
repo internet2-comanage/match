@@ -37,6 +37,147 @@ $modelsName = $this->name;
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
+  
+  <?php if(
+    $action == 'edit' &&
+    (!empty($topLinks) ||
+    (isset($vv_permissions['duplicate']) && $vv_permissions['duplicate']) ||
+    $vv_permissions['delete'])): ?>
+    <?php
+      // topLinks menu dropdown / button listing
+      $action_args = array();
+      $action_args['vv_attr_mdl'] = "Edit";
+      $action_args['vv_attr_id'] =  $vv_obj->id;
+      $linkArgs = [$vv_obj->id];
+  
+      // $linkFilter is used for models that belong to a specific parent model (eg: co_id)
+      $linkFilter = [];
+    
+      
+      if(!empty($vv_primary_link) && !empty($this->request->getQuery($vv_primary_link))) {
+        $linkFilter = ['?' => [$vv_primary_link => $this->request->getQuery($vv_primary_link)]];
+        $linkArgs = array_merge_recursive($linkArgs, $linkFilter);
+      }
+    
+      // Insert additional actions as per the .inc file
+      if(!empty($topLinks)) {
+        if(!isset($entity->status) || $entity->status == StatusEnum::Active) {
+          $actionOrderDefault = $this->Menu->getMenuOrder('Default');
+          foreach($topLinks as $a) {
+            if($vv_permissions[ $a['action'] ]) {
+              $actionOrder = !empty($a['order']) ? $a['order'] : $actionOrderDefault++;
+              $actionIcon = !empty($a['icon']) ? $a['icon'] : $this->Menu->getMenuIcon('Default');
+              $actionClass = !empty($a['class']) ? $a['class'] : '';
+              $actionUrl = '';
+              $actionLabel = '';
+              $actionOnClick = []; // used for confirmation dialog 
+        
+              // Generate the link text and urls:
+        
+              // If we have a .confirm text, we need to generate a confirm dialog box
+              $confirmKey = 'match.op.'.$a['action'].'.confirm';
+              $confirmTxt = __($confirmKey);
+        
+              if($confirmTxt != $confirmKey) {
+                // We found the localized string
+                $actionPostBtnArray = array_merge_recursive(['action' => $a['action']], $linkArgs);
+                $actionUrl = $this->Url->build(array_merge_recursive(['action' => $a['action']], $linkArgs));
+                // XXX should be configurable which field we put in, maybe displayField?
+                $action_args['vv_actions'][] = array(
+                  'order' => $actionOrder,
+                  'icon' =>  $actionIcon,
+                  'url' => 'javascript:void(0);',
+                  'label' => __('match.op.' . $a['action']),
+                  'class' => !empty($actionClass) ? $actionClass . ' nospin' : 'nospin',
+                  'onclick' => array(
+                    'dg_bd_txt' => __($confirmKey, [$entity->id]), // dialog body text
+                    'dg_post_btn_array' => $actionPostBtnArray,    // postButton array for building the postButton
+                    'dg_url' => $actionUrl,                        // action url for building a unique ID
+                    'dg_conf_btn' => __('match.op.confirm'),       // dialog confirm button text
+                    'dg_cancel_btn' => __('match.op.cancel'),      // dialog cancel button text
+                    'dg_title' => __('match.op.confirm'),          // dialog box title
+                    'dg_bd_txt_repl_str' => ''                     // dialog body text replacement strings 
+                  ),
+                );
+              } elseif(!empty($a['controller'])) {
+                // We're linking into a related controller
+                $queryParams = [ $tableFK => $entity->id ];
+          
+                if(!empty($a['query']) && is_callable($a['query'])) {
+                  $queryParams = $a['query']($vv_cur_mg->id, $entity);
+                }
+          
+                $actionLabel = __('match.ct.' . Inflector::camelize(Inflector::pluralize($a['controller'])), [99]);
+                $actionUrl = $this->Url->build([
+                  'controller'  => $a['controller'],
+                  'action'      => $a['action'],
+                  '?'           => $queryParams
+                ]);
+              } else {
+                $actionLabel = __('match.op.' . $a['action']);
+                $actionUrl = $this->Url->build(
+                  array_merge_recursive(['action' => $a['action']], $linkArgs)
+                );
+              }
+        
+              // If a specific label is sent in the config, use it instead
+              if(!empty($a['label'])) {
+                $actionLabel = $a['label'];
+              }
+        
+              // Set the action link configuration
+              $action_args['vv_actions'][] = array(
+                'order' => $actionOrder,
+                'icon' => $actionIcon,
+                'url' => $actionUrl,
+                'label' => $actionLabel,
+                'class' => $actionClass,
+                'onclick' => $actionOnClick
+              );
+            }
+          }
+        }
+      }
+        
+      // Duplicate
+      if(isset($vv_permissions['duplicate']) && $vv_permissions['duplicate']) {
+        $action_args['vv_actions'][] = array(
+          'order' => $this->Menu->getMenuOrder('Duplicate'),
+          'icon' => $this->Menu->getMenuIcon('Duplicate'),
+          'url' => $this->Url->build(array_merge_recursive(['action' => 'duplicate'], $linkArgs)),
+          'label' => __('match.op.duplicate')
+        );
+      }
+
+      // Delete
+      if($vv_permissions['delete']) {
+        $actionPostBtnArray = array_merge_recursive(['action' => 'delete'], $linkArgs);
+        $actionUrl = $this->Url->build(array_merge_recursive(['action' => 'delete'], $linkArgs));
+        $action_args['vv_actions'][] = array(
+          'order' => $this->Menu->getMenuOrder('Delete'),
+          'icon' =>  $this->Menu->getMenuIcon('Delete'),
+          'url' => 'javascript:void(0);',
+          'label' => __('match.op.delete'),
+          'class' => 'deletebutton nospin',
+          'onclick' => array(
+            'dg_bd_txt' => __('match.op.delete.confirm', [$vv_obj->id]),
+            'dg_post_btn_array' => $actionPostBtnArray,
+            'dg_url' => $actionUrl,
+            'dg_conf_btn' => __('match.op.remove'),
+            'dg_cancel_btn' => __('match.op.cancel'),
+            'dg_title' => __('match.op.remove'),
+            'dg_bd_txt_repl_str' => ''
+          ),
+        );
+      }
+
+      if(!empty($action_args['vv_actions'])) {
+        print '<div id="topLinks" class="field-actions">';
+        print $this->element('menuAction', $action_args);
+        print '</div>';
+      }
+      ?>
+  <?php endif; ?>
 </div>
 
 <?php

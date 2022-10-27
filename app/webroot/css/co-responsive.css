@@ -216,6 +216,7 @@
   .field-actions .dropdown-menu {
     position: static;
     display: inline-block;
+    min-width: 0;
     font-size: 0.9em;
     border: none;
     background-color: transparent;
