@@ -72,10 +72,10 @@
         <em class="material-icons icon-adjust">person</em>
       </a>
       <!-- Account Dropdown -->
-      <div id="user-panel"  class="dropdown-menu" aria-labelledby="user-panel-toggle">
+      <div id="user-panel"  class="dropdown-menu<?= (count($vv_matchgrids) > 1) ? ' with-mg-switcher' : ''; ?>" aria-labelledby="user-panel-toggle">
         <div id="logout-in-panel">
           <?php
-          print $this->Html->link(__('match.op.logout'),
+          print $this->Html->link('<em class="material-icons" aria-hidden="true">logout</em> ' . __('match.op.logout'),
                                   '/auth/logout/logout.php',
                                   ['escape'     => false,
                                     'class'      => 'btn']);
@@ -86,6 +86,17 @@
           <div id="user-panel-cn"><?= $vv_user['username']; ?></div>
           <div id="user-panel-id"><?php print $this->getRequest()->getSession()->read('Auth.User.username'); ?></div>
         </div>
+  
+        <?php if(count($vv_matchgrids) > 1): // More than one Matchgrid is available, so present the switch button ?>
+          <div id="user-panel-switch-mg">
+            <?= $this->Html->link('<em class="material-icons" aria-hidden="true">transfer_within_a_station</em> ' . __('match.in.matchgrid.switch'),
+              '/matchgrids/select',
+              ['escape'     => false,
+               'id'         => 'mg-switch-link',
+               'class'      => 'btn']);
+            ?>
+          </div>
+        <?php endif; ?>
       </div>
     </li>
   </ul>
@@ -94,7 +105,7 @@
 <?php if(!isset($noLoginLogout) || !$noLoginLogout) : ?>
   <?php
   if(!$vv_user) {
-    print $this->Html->link(__('match.op.login'),
+    print $this->Html->link('<em class="material-icons" aria-hidden="true">login</em> '. __('match.op.login'),
                             ['controller' => 'matchgrids',
                               'action'     => 'select',
                               'plugin'     => false],
