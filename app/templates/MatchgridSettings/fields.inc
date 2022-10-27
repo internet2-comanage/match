@@ -36,11 +36,11 @@ use \App\Lib\Enum\ReferenceIdEnum;
     var method = document.getElementById('referenceid-method').value;
 
     if(method == '<?= ReferenceIdEnum::Sequence ?>') {
-      $("#referenceid-prefix").closest('li').show('fade');
-      $("#referenceid-start").closest('li').show('fade');
+      $("#referenceid-prefix").closest('li').show();
+      $("#referenceid-start").closest('li').show();
     } else {
-      $("#referenceid-prefix").closest('li').hide('fade');
-      $("#referenceid-start").closest('li').hide('fade');
+      $("#referenceid-prefix").closest('li').hide();
+      $("#referenceid-start").closest('li').hide();
     }
   }
   
