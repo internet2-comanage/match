@@ -724,8 +724,32 @@ body.logged-in #top-menu {
 #reconcile-table tr:nth-child(2n+1) td {
   background-color: var(--cmg-color-white); 
 }
-#reconcile-table tr.match td {
+#reconcile-table.view-mode-match tr.match td,
+#reconcile-table.view-mode-both tr.match td {
   background-color: var(--cmg-color-green-003);
+}
+#reconcile-table.view-mode-diff tr.diff td,
+#reconcile-table.view-mode-both tr.diff td {
+  background-color: var(--cmg-color-yellow-003);
+}
+#reconcile-table tr.defined-attr th {
+  background-color: var(--cmg-color-lightgray-001);
+  border-left: 4px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.defined-attr td:last-child {
+  border-right: 2px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.matr-sorid th,
+#reconcile-table tr.matr-sorid td {
+  border-bottom: 2px solid var(--cmg-color-lightgray-007);
+}
+#reconcile-table tr.matr-request_time th,
+#reconcile-table tr.matr-request_time td {
+  border-top: 2px solid var(--cmg-color-lightgray-007);
+}
+/* view-controls */
+.view-controls-title {
+  margin-right: 1em;
 }
 /* MATCHGRID MANAGEMENT */
 #matchgrid-management {

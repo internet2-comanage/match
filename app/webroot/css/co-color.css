@@ -63,7 +63,7 @@
 
   --cmg-color-yellow-001: #f5f5bb;    /* yellow warning */
   --cmg-color-yellow-002: #fbec88;    /* infobox informational area */
-  --cmg-color-yellow-003: #ffd;       /* forms: focused input */
+  --cmg-color-yellow-003: #ffd;       /* forms: focused input; diffing fields for reconciliation */
   
   --cmg-color-red-001: #fcc;          /* red warning */
   --cmg-color-red-002: #c00;          /* forms: error icons */
