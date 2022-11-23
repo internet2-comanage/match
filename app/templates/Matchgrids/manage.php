@@ -31,6 +31,29 @@ declare(strict_types = 1);
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
+
+  <?php 
+    // topLinks menu dropdown / button listing
+    $action_args = array();
+    $action_args['vv_attr_mdl'] = "IndexTopLinks";    
+    $action_args['vv_actions'][] = array(
+      'order' => $this->Menu->getMenuOrder('Add'),
+      'icon' => $this->Menu->getMenuIcon('History'),
+      'url' => $this->Url->build([
+        'controller' => 'MatchgridHistoryRecords',
+        'action' => 'index',
+        '?' => ['matchgrid_id' => $vv_cur_mg->id]
+      ]),
+      'label' =>  __('match.ct.MatchgridHistoryRecords',2)
+    );
+  
+    // Output the topLinks
+    if(!empty($action_args['vv_actions'])) {
+      print '<div id="topLinks" class="field-actions">';
+      print $this->element('menuAction', $action_args);
+      print '</div>';
+    }
+  ?>  
 </div>
 
 <section class="inner-content">
@@ -60,16 +83,6 @@ declare(strict_types = 1);
                             ['escape' => false, 'class' => 'btn btn-default']);
       ?>
       <div class="call-to-action-text"><?= __('match.in.matchgrid.reconcile'); ?></div>
-    </div>
-    <div class="call-to-action">
-      <?= $this->Html->link('<em class="material-icons" aria-hidden="true">list</em>' . __('match.op.display.history'),
-                            ['controller' => 'MatchgridHistoryRecords',
-                              'action' => 'index',
-                              '?' => ['matchgrid_id' => $vv_cur_mg->id]
-                            ],
-                            ['escape' => false, 'class' => 'btn btn-default']);
-      ?>
-      <div class="call-to-action-text"><?= __('match.in.matchgrid.history'); ?></div>
     </div>
   </div>
 </section>
