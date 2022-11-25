@@ -34,3 +34,12 @@ $indexColumns = [
     'type' => 'fk'
   ]
 ];
+
+$topLinks= [
+  [
+    'action'  => 'install',
+    'class'   => 'buildbutton',
+    'icon'    => 'file_download',
+    'label'   => __('match.op.Attributes.install')
+  ]
+];

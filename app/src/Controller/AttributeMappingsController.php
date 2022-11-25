@@ -38,7 +38,7 @@ class AttributeMappingsController extends StandardController {
   ];
   
   /**
-   * Handle an edit action for a Standard object.
+   * Install default Attribute Mappings.
    *
    * @since  COmanage Match v1.0.0
    */

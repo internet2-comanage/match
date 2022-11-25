@@ -61,6 +61,7 @@ class AttributesTable extends Table {
     $this->setDisplayField('name');
     
     $this->setPrimaryLink('matchgrid_id');
+    $this->setAllowUnkeyedPrimaryLink(['install']);
     $this->setRequiresMatchgrid(true);
     
     $this->setAutoViewVars([
@@ -75,6 +76,128 @@ class AttributesTable extends Table {
         'find'  => 'filterPrimaryLink'
       ]
     ]);
+  }
+
+ /**
+   * Install a pre-configured set of Attributes.
+   * 
+   * @param  int    $matchgridId    Matchgrid ID
+   * @throws \RuntimeException
+   */
+  
+  public function install(int $matchgridId) {
+    // First create an "official" attribute group, if one doesn't already exist
+
+    $groupObj = $this->AttributeGroups->find('all', [
+      'conditions' => [
+        'matchgrid_id'  => $matchgridId,
+        'name'          => 'official'
+      ]])
+      ->first();
+    
+    if(empty($groupObj)) {
+      // No existing Attribute Group, create one
+
+      $group = [
+        'matchgrid_id'  => $matchgridId,
+        'name'          => 'official'
+      ];
+
+      $groupObj = $this->AttributeGroups->newEntity($group);
+
+      if(!$this->AttributeGroups->save($groupObj)) {
+        throw new \RuntimeException(__('match.er.save', ["AttributeGroups"]));
+      }
+    }
+
+    // Now add (any missing) default attributes. Populating "false" instead of "0"
+    // causes Cake/PHP to not provide those values to validation, which subsequently fails.
+
+    $attrs = [
+      [
+        'matchgrid_id'        => $matchgridId,
+        'attribute_group_id'  => $groupObj->id,
+        'name'                => 'firstname',
+        'api_name'            => 'names:given',
+        'alphanumeric'        => 0,
+        'case_sensitive'      => 0,
+        'invalidates'         => 0,
+        'null_equivalents'    => 0,
+        'search_distance'     => 2,
+        'search_exact'        => 1,
+        'search_substr_from'  => null,
+        'search_substr_for'   => null,
+        'attribute_map_id'    => null,
+        'index_display'       => 1
+      ],
+      [
+        'matchgrid_id'        => $matchgridId,
+        'attribute_group_id'  => $groupObj->id,
+        'name'                => 'lastname',
+        'api_name'            => 'names:family',
+        'alphanumeric'        => 0,
+        'case_sensitive'      => 0,
+        'invalidates'         => 0,
+        'null_equivalents'    => 0,
+        'search_distance'     => 2,
+        'search_exact'        => 1,
+        'search_substr_from'  => null,
+        'search_substr_for'   => null,
+        'attribute_map_id'    => null,
+        'index_display'       => 1
+      ],
+      [
+        'matchgrid_id'        => $matchgridId,
+        'attribute_group_id'  => null,
+        'name'                => 'dob',
+        'api_name'            => 'dateOfBirth',
+        'alphanumeric'        => 1,
+        'case_sensitive'      => 0,
+        'invalidates'         => 0,
+        'null_equivalents'    => 1,
+        'search_distance'     => 2,
+        'search_exact'        => 1,
+        'search_substr_from'  => null,
+        'search_substr_for'   => null,
+        'attribute_map_id'    => null,
+        'index_display'       => 0
+      ],
+      [
+        'matchgrid_id'        => $matchgridId,
+        'attribute_group_id'  => null,
+        'name'                => 'nationalid',
+        'api_name'            => 'identifiers:identifier/national',
+        'alphanumeric'        => 1,
+        'case_sensitive'      => 0,
+        'invalidates'         => 0,
+        'null_equivalents'    => 0,
+        'search_distance'     => 2,
+        'search_exact'        => 1,
+        'search_substr_from'  => null,
+        'search_substr_for'   => null,
+        'attribute_map_id'    => null,
+        'index_display'       => 0
+      ]
+    ];
+
+    foreach($attrs as $attr) {
+      $attrObj = $this->find('all', [
+        'conditions' => [
+          'matchgrid_id'  => $matchgridId,
+          'name'          => $attr['name']
+        ]])
+        ->first();
+      
+      if(empty($attrObj)) {
+        // No existing Attribute, create one
+
+        $attrObj = $this->newEntity($attr);
+
+        if(!$this->save($attrObj)) {
+          throw new \RuntimeException(__('match.er.save', ["Attributes"]));
+        }
+      }
+    }
   }
 
   /**

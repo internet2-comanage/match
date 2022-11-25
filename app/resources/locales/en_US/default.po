@@ -602,6 +602,9 @@ msgstr "Are you sure you wish to assign this Reference ID?"
 msgid "match.op.AttributeMappings.install.nicknames.en"
 msgstr "Install English Nicknames"
 
+msgid "match.op.Attributes.install"
+msgstr "Install Default Attributes"
+
 msgid "match.op.build"
 msgstr "Build"
 
@@ -746,6 +749,9 @@ msgstr "View {0}"
 ### Results
 msgid "match.rs.AttributeMappings.install"
 msgstr "Attribute Mapping successfully installed"
+
+msgid "match.rs.Attributes.install"
+msgstr "Default Attributes successfully installed"
 
 msgid "match.rs.build"
 msgstr "Matchgrid schema successfully applied"

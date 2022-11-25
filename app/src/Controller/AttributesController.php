@@ -37,6 +37,25 @@ class AttributesController extends StandardController {
   ];
   
   /**
+   * Install default Attributes.
+   *
+   * @since  COmanage Match v1.1.0
+   */
+  
+  public function install() {
+    try {
+      $this->Attributes->install($this->cur_mg->id);
+      
+      $this->Flash->success(__('match.rs.Attributes.install'));
+    }
+    catch(Exception $e) {
+      $this->Flash->error($e->getMessage());
+    }
+    
+    return $this->generateRedirect();
+  }
+
+  /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller
    *
@@ -58,6 +77,7 @@ class AttributesController extends StandardController {
       'duplicate' => $platformAdmin || $mgAdmin,
       'edit'      => $platformAdmin || $mgAdmin,
       'index'     => $platformAdmin || $mgAdmin,
+      'install'   => $platformAdmin || $mgAdmin,
       'view'      => false
     ];
     
