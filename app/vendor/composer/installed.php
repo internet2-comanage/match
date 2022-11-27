@@ -5,20 +5,11 @@
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'reference' => 'c645d96951d91052f09e68221c4c124fe224df68',
+        'reference' => '1027902b60c4a4271d98394c8a559f11f61a3df3',
         'name' => 'cakephp/app',
         'dev' => true,
     ),
     'versions' => array(
-        'adodb/adodb-php' => array(
-            'pretty_version' => 'v5.22.1',
-            'version' => '5.22.1.0',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../adodb/adodb-php',
-            'aliases' => array(),
-            'reference' => '64cfc1a65648e4d1245c724ca0c347c9c5eaf2f6',
-            'dev_requirement' => false,
-        ),
         'brick/varexporter' => array(
             'pretty_version' => '0.3.5',
             'version' => '0.3.5.0',
@@ -34,7 +25,7 @@
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
-            'reference' => 'c645d96951d91052f09e68221c4c124fe224df68',
+            'reference' => '1027902b60c4a4271d98394c8a559f11f61a3df3',
             'dev_requirement' => false,
         ),
         'cakephp/bake' => array(
@@ -299,12 +290,12 @@
             'dev_requirement' => false,
         ),
         'doctrine/dbal' => array(
-            'pretty_version' => '3.3.5',
-            'version' => '3.3.5.0',
+            'pretty_version' => '3.5.1',
+            'version' => '3.5.1.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../doctrine/dbal',
             'aliases' => array(),
-            'reference' => '719663b15983278227669c8595151586a2ff3327',
+            'reference' => 'f38ee8aaca2d58ee88653cb34a6a3880c23f38a5',
             'dev_requirement' => false,
         ),
         'doctrine/deprecations' => array(
@@ -1004,12 +995,12 @@
             'dev_requirement' => true,
         ),
         'symfony/service-contracts' => array(
-            'pretty_version' => 'v1.1.2',
-            'version' => '1.1.2.0',
+            'pretty_version' => 'v3.1.1',
+            'version' => '3.1.1.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../symfony/service-contracts',
             'aliases' => array(),
-            'reference' => '191afdcb5804db960d26d8566b7e9a2843cab3a0',
+            'reference' => '925e713fe8fcacf6bc05e936edd8dd5441a21239',
             'dev_requirement' => false,
         ),
         'symfony/string' => array(

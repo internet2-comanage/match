@@ -29,18 +29,20 @@ declare(strict_types = 1);
 
 namespace App\Lib\Identifier;
 
+use Doctrine\DBAL\Connection as DBALConnection;
+
 class Uuid extends ReferenceIdService {
   /**
    * Generate a Reference Identifier.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Matchgrid     $mgConfig Matchgrid Configuration
-   * @param  ADOConnection $dbc      ADODB Database Connection Handle
+   * @param  Matchgrid      $mgConfig Matchgrid Configuration
+   * @param  DBALConnection $dbc      DBAL Database Connection Handle
    * @return string Reference Identifier
    * @throws RuntimeException
    */
   
-  public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
+  public function generate(\App\Model\Entity\Matchgrid $mgConfig, DBALConnection $dbc) {
     // GUID generation based on https://stackoverflow.com/questions/2040240/php-function-to-generate-v4-uuid
     
     // could use openssl_random_pseudo_bytes(16)

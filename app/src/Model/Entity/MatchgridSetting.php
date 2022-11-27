@@ -37,4 +37,18 @@ class MatchgridSetting extends Entity {
     'id' => false,
     'slug' => false, 
   ];
+
+  /**
+   * Determine the name of the sequence used to manage the Reference ID.
+   *
+   * @since  COmanage Match v1.1.0
+   * @return string Reference ID Sequence name
+   */
+  
+  protected function _getRefIdSequenceName() {
+    // We'll use the matchgrid ID rather than name in the sequence name to avoid
+    // issues if the matchgrid is renamed for some reason.
+    
+    return "mg_seq_" . (string)$this->matchgrid_id;
+  }
 }

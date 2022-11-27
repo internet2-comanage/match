@@ -41,7 +41,7 @@ class Application extends BaseApplication {
     $csrf = new CsrfProtectionMiddleware(['cookieName' => 'matchCsrfToken']);
     $csrf->skipCheckCallback(function (ServerRequestInterface $request) {
       // skip controllers
-      $skipedControllers = ['TierApi']; // Controllers list
+      $skipedControllers = ['TapApi']; // Controllers list
       if(in_array($request->getParam('controller'), $skipedControllers, true)) {
         return true;
       }

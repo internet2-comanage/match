@@ -348,14 +348,14 @@ msgstr "No type defined for table {0} column {1}"
 msgid "match.er.schema.parse"
 msgstr "Failed to parse file {0}"
 
-msgid "match.er.unauthorized"
-msgstr "{0} does not have any valid permissions"
-
 msgid "match.er.search_type"
 msgstr "Unknown search type '{0}'"
 
 msgid "match.er.table"
 msgstr "Matchgrid table %1$s does not exist"
+
+msgid "match.er.unauthorized"
+msgstr "Unauthorized (see logs for more details)"
 
 msgid "match.er.val.email"
 msgstr "Provided value does not appear to be an email address"

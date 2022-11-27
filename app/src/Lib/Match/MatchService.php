@@ -37,9 +37,9 @@ use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 use \App\Lib\Enum\StatusEnum;
 
-require_once ROOT . DS . "vendor" . DS . "adodb" . DS . "adodb-php" . DS . "adodb-xmlschema03.inc.php";
+class MatchService { //extends PostgresService {
+  use \App\Lib\Traits\DatabaseTrait;
 
-class MatchService extends PostgresService {
   protected $mgConfig = null;
   protected $mgTable = "";
   
@@ -112,7 +112,30 @@ class MatchService extends PostgresService {
       $IdService = new \App\Lib\Identifier\Uuid;
     }
 
-    return $IdService->generate($this->mgConfig, $this->dbc);
+    return $IdService->generate($this->mgConfig, $this->dbcxn);
+  }
+  
+  /**
+   * Obtain the given Reference ID for the specified match request.
+   *
+   * @since  COmanage Match v1.0.0
+   * @param  int    $id Match Request ID
+   * @return string Reference ID, or null if no record found or Reference ID not set
+   */
+  
+  public function getReferenceIdForRequest(int $id) {
+    $sql = "SELECT referenceid
+            FROM   " . $this->mgTable . "
+            WHERE  id=?";
+
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $id);
+
+    $resultSet = $stmt->executeQuery();
+
+    $r = $resultSet->fetchOne();
+
+    return ($r ?: null);
   }
   
   /**
@@ -133,37 +156,18 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  id=?";
     
-    $stmt = $this->dbc->Prepare($sql);
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $id);
+
+    $resultSet = $stmt->executeQuery();
+
+    $row = $resultSet->fetchAssociative();
     
-    $row = $this->dbc->GetRow($stmt, [$id]);
-    
-    if($row === false) {
-      throw new \RuntimeException($this->dbc->errorMsg());
+    if(!empty($row)) {
+      $results->add($row);
     }
     
-    $results->add($row);
-    
     return $results;
-  }
-  
-  /**
-   * Obtain the given Reference ID for the specified match request.
-   *
-   * @since  COmanage Match v1.0.0
-   * @param  int    $id Match Request ID
-   * @return string Reference ID, or null if no record found or Reference ID not set
-   */
-  
-  public function getReferenceIdForRequest(int $id) {
-    $sql = "SELECT referenceid
-            FROM   " . $this->mgTable . "
-            WHERE  id=?";
-    
-    $vals = [$id];
-    
-    $stmt = $this->dbc->Prepare($sql);
-    
-    return $this->dbc->GetOne($stmt, $vals);
   }
   
   /**
@@ -181,11 +185,13 @@ class MatchService extends PostgresService {
             WHERE  sor=?
             AND    sorid=?";
     
-    $vals = [$sor, $sorid];
-    
-    $stmt = $this->dbc->Prepare($sql);
-    
-    $r = $this->dbc->GetOne($stmt, $vals);
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $sor);
+    $stmt->bindValue(2, $sorid);
+
+    $resultSet = $stmt->executeQuery();
+
+    $r = $resultSet->fetchOne();
     
     return ($r ? (int)$r : null);
   }
@@ -208,15 +214,11 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  resolution_time IS " . ($status == 'resolved' ? "NOT " : "") . " NULL";
     
-    $stmt = $this->dbc->Prepare($sql);
+    $stmt = $this->dbcxn->Prepare($sql);
+
+    $resultSet = $stmt->executeQuery();
     
-    $r = $this->dbc->Execute($stmt);
-    
-    if(!$r) {
-      throw new \RuntimeException($this->dbc->errorMsg());
-    }
-    
-    while($row = $r->fetchRow()) {
+    while($row = $resultSet->fetchAssociative()) {
       $results->add($row);
     }      
     
@@ -241,15 +243,12 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  referenceid=?";
     
-    $stmt = $this->dbc->Prepare($sql);
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $referenceId);
+
+    $resultSet = $stmt->executeQuery();
     
-    $r = $this->dbc->Execute($stmt, [$referenceId]);
-    
-    if(!$r) {
-      throw new \RuntimeException($this->dbc->errorMsg());
-    }
-    
-    while($row = $r->fetchRow()) {
+    while($row = $resultSet->fetchAssociative()) {
       $results->add($row);
     }      
     
@@ -265,19 +264,22 @@ class MatchService extends PostgresService {
    */
   
   public function getRowCount(string $sor="") {
-    $params = [];
-    
     $sql = "SELECT COUNT(*)
             FROM " . $this->mgTable;
     
     if($sor != "") {
       $sql .= " WHERE sor=?";      
-      $params[] = $sor;
+    }
+
+    $stmt = $this->dbcxn->Prepare($sql);
+
+    if($sor != "") {
+      $stmt->bindValue(1, $sor);
     }
     
-    $stmt = $this->dbc->Prepare($sql);
-    
-    return $this->dbc->GetOne($stmt, $params);
+    $resultSet = $stmt->executeQuery();
+
+    return $resultSet->fetchOne();
   }
   
   /**
@@ -300,15 +302,17 @@ class MatchService extends PostgresService {
             WHERE  sor=?
             AND    sorid=?";
     
-    $stmt = $this->dbc->Prepare($sql);
-    
-    $attrs = $this->dbc->GetRow($stmt, [$sor, $sorid]);
-    
-    if($attrs === false) {
-      throw new \RuntimeException($this->dbc->errorMsg());
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $sor);
+    $stmt->bindValue(2, $sorid);
+
+    $resultSet = $stmt->executeQuery();
+
+    $row = $resultSet->fetchAssociative();
+
+    if(!empty($row)) {
+      $results->add($row);
     }
-    
-    $results->add($attrs);
     
     return $results;
   }
@@ -327,15 +331,12 @@ class MatchService extends PostgresService {
             FROM   " . $this->mgTable . "
             WHERE  sor=?";
     
-    $stmt = $this->dbc->Prepare($sql);
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $sor);
     
-    $sorids = $this->dbc->GetCol($stmt, [$sor]);
-    
-    if($sorids === false) {
-      throw new \RuntimeException($this->dbc->errorMsg());
-    }
-    
-    return $sorids;
+    $resultSet = $stmt->executeQuery();
+
+    return $resultSet->fetchFirstColumn();
   }
   
   /**
@@ -354,7 +355,7 @@ class MatchService extends PostgresService {
     // For most cases, code will either call upsert() or do other sanity checking
     // such that insert shouldn't typically fail if there is a row for $sor+$sorid
     // already in the matchgrid.
-    
+
     // Request time is now, resolution time is also now if a referenceId was specified.
     $requestTime = gmdate('Y-m-d H:i:s');
     $resolutionTime = ($referenceId ? $requestTime : null);
@@ -378,9 +379,20 @@ class MatchService extends PostgresService {
             VALUES (" . str_repeat("?,", count($vals)-1) . "?)
             RETURNING id";
     
-    $stmt = $this->dbc->Prepare($sql);
-    
-    $rowid = $this->dbc->GetOne($stmt, $vals);
+    $stmt = $this->dbcxn->Prepare($sql);
+
+    for($i = 1;$i <= count($vals);$i++) {
+      // Note that DBAL counts from 1, but PHP counts from 0
+      $stmt->bindValue($i, $vals[$i-1]);
+    }
+
+    // Normally we'd use executeStatement for an INSERT, but we want the
+    // RETURNING value back
+    // See https://stackoverflow.com/questions/32048634/how-to-get-the-value-of-an-update-returning-query-in-postgresql-in-doctrine
+
+    $rstmt = $stmt->executeQuery();
+
+    $rowid = $rstmt->fetchOne();
     
     if(!$rowid) {
       Log::write('error', $this->dbc->errorMsg());
@@ -414,22 +426,27 @@ class MatchService extends PostgresService {
    * @since  COmanage Match v1.0.0
    * @param  string $targetId     Target Reference ID (to keep)
    * @param  array  $referenceIds Array of deprecated referenceIds (to merge)
+   * @return bool                 True on success
    * @throws RuntimeException
    */
   
   public function merge(string $targetId, array $referenceIds) {
-// XXX this should at least generate a history record, if not update resolution_time
     $sql = "UPDATE " . $this->mgTable . "
             SET    referenceid=?
             WHERE  referenceid IN (" . str_repeat("?,", count($referenceIds)-1) . "?)";
     
     $vals = array_merge([$targetId], $referenceIds);
     
-    $stmt = $this->dbc->Prepare($sql);
-    
-    if(!$this->dbc->Execute($stmt, $vals)) {
-      throw new \RuntimeException($this->dbc->errorMsg());
+    $stmt = $this->dbcxn->Prepare($sql);
+
+    for($i = 1;$i <= count($vals);$i++) {
+      // Note that DBAL counts from 1, but PHP counts from 0
+      $stmt->bindValue($i, $vals[$i-1]);
     }
+
+    $stmt->executeStatement();
+
+    return true;
   }
   
   /**
@@ -449,16 +466,16 @@ class MatchService extends PostgresService {
             AND    sorid=?
             RETURNING id"; // Postgres SQL Extension
     
-    $stmt = $this->dbc->Prepare($sql);
-    
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $sor);
+    $stmt->bindValue(2, $sorid);
+
+    $rstmt = $stmt->executeQuery();
+
     // This should only ever match zero or one rows
-    $ret = $this->dbc->GetOne($stmt, [$sor, $sorid]);
+    $rowid = $rstmt->fetchOne();
     
-    if($ret === false) {
-      throw new \RuntimeException($this->dbc->errorMsg());
-    }
-    
-    return !empty($ret);
+    return !empty($rowid);
   }
 
   /**
@@ -478,11 +495,11 @@ class MatchService extends PostgresService {
             WHERE  sor=?
             AND    sorid=?";
     
-    $stmt = $this->dbc->Prepare($sql);
-    
-    if(!$this->dbc->Execute($stmt, [$sor, $sorid])) {
-      throw new \RuntimeException($this->dbc->errorMsg());
-    }
+    $stmt = $this->dbcxn->Prepare($sql);
+    $stmt->bindValue(1, $sor);
+    $stmt->bindValue(2, $sorid);
+
+    $rstmt = $stmt->executeStatement();
     
     return true;
   }
@@ -679,18 +696,18 @@ class MatchService extends PostgresService {
       }
       
 LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
-      $stmt = $this->dbc->Prepare($sql);
+      $stmt = $this->dbcxn->Prepare($sql);
       
-      $r = $this->dbc->Execute($stmt, $vals);
-      
-      if(!$r) {
-        throw new \RuntimeException($this->dbc->errorMsg());
+      for($i = 1;$i <= count($vals);$i++) {
+        // Note that DBAL counts from 1, but PHP counts from 0
+        $stmt->bindValue($i, $vals[$i-1]);
       }
+
+      $resultSet = $stmt->executeQuery();
       
       $count = 0;
       
-      while($row = $r->fetchRow()) {
-      
+      while($row = $resultSet->fetchAssociative()) {
         $results->add($row, $rule->name);
         $count++;
       }
@@ -787,6 +804,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
                                               ],
                                               'sort' => ['CanonicalRules.ordr' => 'ASC']
                                             ],
+                                            'MatchgridSettings',
                                             'PotentialRules' => [
                                               'RuleAttributes' => ['Attributes' => 'AttributeGroups'],
                                               'sort' => ['PotentialRules.ordr' => 'ASC']
@@ -858,11 +876,14 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     $sql .= " WHERE id=?";
     $vals[] = $rowid;
     
-    $stmt = $this->dbc->Prepare($sql);
+    $stmt = $this->dbcxn->Prepare($sql);
     
-    if(!$this->dbc->Execute($stmt, $vals)) {
-      throw new \RuntimeException($this->dbc->errorMsg());
+    for($i = 1;$i <= count($vals);$i++) {
+      // Note that DBAL counts from 1, but PHP counts from 0
+      $stmt->bindValue($i, $vals[$i-1]);
     }
+
+    $stmt->executeStatement();
    
     Log::write('debug', "Updated matchgrid entry at row ID " . $rowid);
     
@@ -901,7 +922,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     
     $rowid = null;
     
-    $this->dbc->startTrans();
+    $this->dbcxn->beginTransaction();
     
     try {
       // SELECT FOR UPDATE only locks rows of matching records. ie: On an insert
@@ -909,25 +930,29 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       // prevent duplicate inserts.
       $sql = "SELECT id
               FROM   " . $this->mgTable . "
-              WHERE  sor=" . $this->dbc->Param('a') . "
-              AND    sorid=" . $this->dbc->Param('b') . "
+              WHERE  sor=?
+              AND    sorid=?
               FOR UPDATE";
       
-      $stmt = $this->dbc->Prepare($sql);
+      $stmt = $this->dbcxn->Prepare($sql);
+      $stmt->bindValue(1, $sor);
+      $stmt->bindValue(2, $sorid);
       
-      $rowid = $this->dbc->GetOne($stmt, [$sor, $sorid]);
+      $resultSet = $stmt->executeQuery();
+
+      $rowid = $resultSet->fetchOne();
       
-      if($rowid !== null) {
+      if($rowid !== false) {
         // $rowid should be the same before and after
         $rowid = $this->update((int)$rowid, $attributes, $referenceId);
       } else {
         $rowid = $this->insert($sor, $sorid, $attributes, $referenceId);
       }
       
-      $this->dbc->completeTrans();
+      $this->dbcxn->commit();
     }
     catch(\Exception $e) {
-      $this->dbc->failTrans();
+      $this->dbcxn->rollBack();
       Log::write('error', $sor . "/" . $sorid . " Upsert error: " . $e->getMessage());
       throw new \RuntimeException($e->getMessage());
     }

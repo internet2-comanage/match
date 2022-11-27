@@ -29,16 +29,18 @@ declare(strict_types = 1);
 
 namespace App\Lib\Identifier;
 
+use Doctrine\DBAL\Connection as DBALConnection;
+
 abstract class ReferenceIdService {
   /**
    * Generate a Reference Identifier.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Matchgrid     $mgConfig Matchgrid Configuration
-   * @param  ADOConnection $dbc      ADODB Database Connection Handle
+   * @param  Matchgrid      $mgConfig Matchgrid Configuration
+   * @param  DBALConnection $dbc      DBAL Database Connection Handle
    * @return string Reference Identifier
    * @throws RuntimeException
    */
   
-  abstract public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc);
+  abstract public function generate(\App\Model\Entity\Matchgrid $mgConfig, DBALConnection $dbc);
 }

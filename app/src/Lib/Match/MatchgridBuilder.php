@@ -29,35 +29,38 @@ declare(strict_types = 1);
 
 namespace App\Lib\Match;
 
-use Cake\Datasource\ConnectionManager;
 use Cake\Datasource\EntityInterface;
 
 use Doctrine\DBAL\Connection as DBALConnection;
 use Doctrine\DBAL\DBALException;
-use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\SchemaException;
+use App\Lib\Enum\ReferenceIdEnum;
 
 class MatchgridBuilder {
+  use \App\Lib\Traits\DatabaseTrait;
+
   /**
    * Build the requested Matchgrid.
    *
    * @since  COmanage Match v1.0.0
-   * @param EntityInterface $Matchgrid  Matchgrid Object
-   * @param array $attributes           Array of Attributes
-   * @param bool $indexes               Whether to build indexes (disable for bulk loading only)
+   * @param EntityInterface $Matchgrid  Matchgrid Object, contain()d to include MatchgridSettings
+   * @param array           $attributes Array of Attributes
+   * @param bool            $indexes    Whether to build indexes (disable for bulk loading only)
    * @throws SchemaException|DBALException|Exception
    */
   
   public function build(EntityInterface $Matchgrid, array $attributes, bool $indexes=true): void
   {
     // Connect to the database
-    $dbc = $this->connect();
+    $dbc = $this->connectDatabase();
 
     // Build and execute the schema
     $this->configToSchema($dbc, $Matchgrid, $attributes, $indexes);
+
+    $this->disconnectDatabase();
   }
 
   /**
@@ -142,6 +145,14 @@ class MatchgridBuilder {
         }
       }
     }
+
+    // If the Matchgrid uses Sequence for the referenceid_method, create the sequence
+    if($Matchgrid->matchgrid_setting->referenceid_method == ReferenceIdEnum::Sequence) {
+      $schema->createSequence($Matchgrid->matchgrid_setting->ref_id_sequence_name,
+                              1,
+                              $Matchgrid->matchgrid_setting->referenceid_start);
+    }
+    // else we could dropSequence, but for now we'll leave abandoned sequences in place
     
     // We're done with the table assembly, so move on to running the schema.
     
@@ -190,45 +201,5 @@ class MatchgridBuilder {
       // $stmt just returns the query string so we don't bother examining it
       $stmt = $dbc->executeQuery($sql);
     }
-  }
-
-  /**
-   * Connect to the Database.
-   *
-   * @since  COmanage Match v1.0.0
-   * @return DBALConnection
-   * @throws DBALException|Exception
-   */
-  
-  protected function connect(): DBALConnection
-  {
-    // There's some overlap between here and DatabaseCommand.
-    
-    // Use the ConnectionManager to get the database config to pass to adodb.
-    $db = ConnectionManager::get('default');
-    
-    // $db is a ConnectionInterface object
-    $cfg = $db->config();
-    
-    // We only support Postgres (at least for now)
-    if($cfg['driver'] !== "Cake\Database\Driver\Postgres") {
-      throw new \RuntimeException(__('match.er.db.driver' , [ $cfg['driver'] ]));
-    }
-
-    // Map CAKE DB drivers to PHP DB drivers
-    $driver = [
-      'Cake\Database\Driver\Postgres' => 'pdo_pgsql',
-      'Cake\Database\Driver\Mysql' => 'pdo_mysql',
-    ];
-    
-    $cfargs = [
-      'dbname'   => $cfg['database'],
-      'user'     => $cfg['username'],
-      'password' => $cfg['password'],
-      'host'     => $cfg['host'],
-      'driver'   => $driver[ $cfg['driver'] ]
-    ];
-    
-    return DriverManager::getConnection($cfargs);
   }
 }

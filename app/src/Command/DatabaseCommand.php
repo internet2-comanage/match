@@ -46,6 +46,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\SchemaDiff;
 
 class DatabaseCommand extends Command {
+  use \App\Lib\Traits\DatabaseTrait;
+
   /**
    * Build an Option Parser.
    *
@@ -108,23 +110,13 @@ class DatabaseCommand extends Command {
       throw new \RuntimeException(__($COmponent.'.er.schema.parse', [$schemaFile]));
     }
     
-    // Use the ConnectionManager to get the database config to pass to adodb.
+    // Use the ConnectionManager to get the database config for use below
     $db = ConnectionManager::get('default');
     
     // $db is a ConnectionInterface object
     $cfg = $db->config();
     
-    $config = new \Doctrine\DBAL\Configuration();
-    
-    $cfargs = [
-      'dbname'   => $cfg['database'],
-      'user'     => $cfg['username'],
-      'password' => $cfg['password'],
-      'host'     => $cfg['host'],
-      'driver'   => ($cfg['driver'] == 'Cake\Database\Driver\Postgres' ? "pdo_pgsql" : "pdo_mysql")
-    ];
-    
-    $conn = DriverManager::getConnection($cfargs, $config);
+    $conn = $this->connectDatabase();
     
     $schema = new Schema();
     
@@ -277,5 +269,7 @@ class DatabaseCommand extends Command {
     // We might run bin/cake schema_cache clear or
     // bin/cake schema_cache build --connection default
     // but so far we don't have an example indicating it's needed.
+
+    $this->disconnectDatabase();
   }
 }

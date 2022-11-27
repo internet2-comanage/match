@@ -30,29 +30,29 @@ declare(strict_types = 1);
 namespace App\Lib\Identifier;
 
 use Cake\ORM\TableRegistry;
+use Doctrine\DBAL\Connection as DBALConnection;
 
 class Sequence extends ReferenceIdService {
   /**
    * Generate a Reference Identifier.
    *
    * @since  COmanage Match v1.0.0
-   * @param  Matchgrid     $mgConfig Matchgrid Configuration
-   * @param  ADOConnection $dbc      ADODB Database Connection Handle
+   * @param  Matchgrid      $mgConfig Matchgrid Configuration, with MatchgridSettings contain()d
+   * @param  DBALConnection $dbc      DBAL Database Connection Handle
    * @return string Reference Identifier
    * @throws RuntimeException
    */
   
-  public function generate(\App\Model\Entity\Matchgrid $mgConfig, \ADOConnection $dbc) {
-    $MatchgridSettings = TableRegistry::getTableLocator()->get('MatchgridSettings');
+  public function generate(\App\Model\Entity\Matchgrid $mgConfig, DBALConnection $dbc) {
+    // The prefix is optional and configured by the admin
+    $prefix = $mgConfig->matchgrid_setting->getReferenceIdPrefix($mgConfig->id);
     
-    // We'll use the matchgrid ID rather than name in the sequence name to avoid
-    // issues if the matchgrid is renamed for some reason.
-    
-    $seq = "mg_seq_" . (string)$mgConfig->id;
-    $prefix = $MatchgridSettings->getReferenceIdPrefix($mgConfig->id);
-    
-    $refId = $prefix . (string)$dbc->genId($seq, $MatchgridSettings->getReferenceIdStart($mgConfig->id));
-    
-    return $refId;
+    $sql = "SELECT nextval(' . $mgConfig->matchgrid_setting->ref_id_sequence_name . ')";
+
+    $stmt = $dbc->Prepare($sql);
+
+    $resultSet = $stmt->executeQuery();
+
+    return $prefix . $resultSet->fetchOne();
   }
 }
