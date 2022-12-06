@@ -364,7 +364,10 @@ will generate::
         {
             $table = $this->table('products');
             $table->addColumn('name', 'string')
+                  ->addColumn('email', 'string')
                   ->addIndex(['name'])
+                  // add a unique index:
+                  ->addIndex('email', ['unique' => true])
                   ->update();
         }
     }
@@ -873,7 +876,7 @@ If your database also contains tables that are not managed by your application
 like those created by PostGIS, then you can exclude those tables from the drop
 & truncate behavior using the ``skip`` option::
 
-    $migrator->run(['connection' => 'test', 'skip' => 'postgis*']);
+    $migrator->run(['connection' => 'test', 'skip' => ['postgis*']]);
 
 The ``skip`` option accepts a ``fnmatch()`` compatible pattern to exclude tables
 from drop & truncate operations.
@@ -1124,8 +1127,16 @@ method. In your migration file, you can do the following::
     {
         $this->table('old_table_name')
             ->rename('new_table_name')
-            ->save();
+            ->update();
     }
+
+    public function down()
+    {
+        $this->table('new_table_name')
+            ->rename('old_table_name')
+            ->update();
+    }
+
 
 Skipping the ``schema.lock`` file generation
 --------------------------------------------

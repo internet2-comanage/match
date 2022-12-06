@@ -14,6 +14,7 @@ use PHPStan\PhpDocParser\Ast\Type\ConditionalTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\IntersectionTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ThisTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
@@ -23,14 +24,17 @@ use PHPStan\PhpDocParser\Parser\PhpDocParser;
 use PHPStan\PhpDocParser\Parser\TokenIterator;
 use PHPStan\PhpDocParser\Parser\TypeParser;
 use SlevomatCodingStandard\Helpers\Annotation\Annotation;
+use SlevomatCodingStandard\Helpers\Annotation\AssertAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ExtendsAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\GenericAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ImplementsAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\MethodAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\MixinAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ParameterAnnotation;
+use SlevomatCodingStandard\Helpers\Annotation\ParameterOutAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\PropertyAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ReturnAnnotation;
+use SlevomatCodingStandard\Helpers\Annotation\SelfOutAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\TemplateAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ThrowsAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\TypeAliasAnnotation;
@@ -62,9 +66,68 @@ class AnnotationHelper
 
 	public const PREFIXES = ['psalm', 'phpstan'];
 
+	private const MAPPING = [
+		'@param' => ParameterAnnotation::class,
+		'@psalm-param' => ParameterAnnotation::class,
+		'@phpstan-param' => ParameterAnnotation::class,
+		'@return' => ReturnAnnotation::class,
+		'@psalm-return' => ReturnAnnotation::class,
+		'@phpstan-return' => ReturnAnnotation::class,
+		'@var' => VariableAnnotation::class,
+		'@psalm-var' => VariableAnnotation::class,
+		'@phpstan-var' => VariableAnnotation::class,
+		'@throws' => ThrowsAnnotation::class,
+		'@phpstan-throws' => ThrowsAnnotation::class,
+		'@property' => PropertyAnnotation::class,
+		'@psalm-property' => PropertyAnnotation::class,
+		'@phpstan-property' => PropertyAnnotation::class,
+		'@property-read' => PropertyAnnotation::class,
+		'@psalm-property-read' => PropertyAnnotation::class,
+		'@phpstan-property-read' => PropertyAnnotation::class,
+		'@property-write' => PropertyAnnotation::class,
+		'@psalm-property-write' => PropertyAnnotation::class,
+		'@phpstan-property-write' => PropertyAnnotation::class,
+		'@method' => MethodAnnotation::class,
+		'@psalm-method' => MethodAnnotation::class,
+		'@phpstan-method' => MethodAnnotation::class,
+		'@template' => TemplateAnnotation::class,
+		'@psalm-template' => TemplateAnnotation::class,
+		'@phpstan-template' => TemplateAnnotation::class,
+		'@template-covariant' => TemplateAnnotation::class,
+		'@psalm-template-covariant' => TemplateAnnotation::class,
+		'@phpstan-template-covariant' => TemplateAnnotation::class,
+		'@extends' => ExtendsAnnotation::class,
+		'@template-extends' => ExtendsAnnotation::class,
+		'@phpstan-extends' => ExtendsAnnotation::class,
+		'@implements' => ImplementsAnnotation::class,
+		'@template-implements' => ImplementsAnnotation::class,
+		'@phpstan-implements' => ImplementsAnnotation::class,
+		'@use' => UseAnnotation::class,
+		'@template-use' => UseAnnotation::class,
+		'@phpstan-use' => UseAnnotation::class,
+		'@psalm-type' => TypeAliasAnnotation::class,
+		'@phpstan-type' => TypeAliasAnnotation::class,
+		'@psalm-import-type' => TypeImportAnnotation::class,
+		'@phpstan-import-type' => TypeImportAnnotation::class,
+		'@mixin' => MixinAnnotation::class,
+		'@phpstan-assert' => AssertAnnotation::class,
+		'@phpstan-assert-if-true' => AssertAnnotation::class,
+		'@phpstan-assert-if-false' => AssertAnnotation::class,
+		'@psalm-assert' => AssertAnnotation::class,
+		'@psalm-assert-if-true' => AssertAnnotation::class,
+		'@psalm-assert-if-false' => AssertAnnotation::class,
+		'@param-out' => ParameterOutAnnotation::class,
+		'@psalm-param-out' => ParameterOutAnnotation::class,
+		'@phpstan-param-out' => ParameterOutAnnotation::class,
+		'@psalm-self-out' => SelfOutAnnotation::class,
+		'@phpstan-self-out' => SelfOutAnnotation::class,
+		'@psalm-this-out' => SelfOutAnnotation::class,
+		'@phpstan-this-out' => SelfOutAnnotation::class,
+	];
+
 	/**
 	 * @internal
-	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|TypeAliasAnnotation|TypeImportAnnotation $annotation
+	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|TypeAliasAnnotation|TypeImportAnnotation|AssertAnnotation|ParameterOutAnnotation|SelfOutAnnotation $annotation
 	 * @return TypeNode[]
 	 */
 	public static function getAnnotationTypes(Annotation $annotation): array
@@ -86,9 +149,12 @@ class AnnotationHelper
 			if ($annotation->getBound() !== null) {
 				$annotationTypes[] = $annotation->getBound();
 			}
+			if ($annotation->getDefault() !== null) {
+				$annotationTypes[] = $annotation->getDefault();
+			}
 		} elseif ($annotation instanceof TypeImportAnnotation) {
 			$annotationTypes[] = $annotation->getImportedFrom();
-		} else {
+		} elseif ($annotation->getType() !== null) {
 			$annotationTypes[] = $annotation->getType();
 		}
 
@@ -97,7 +163,7 @@ class AnnotationHelper
 
 	/**
 	 * @internal
-	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation $annotation
+	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|AssertAnnotation|ParameterOutAnnotation|SelfOutAnnotation $annotation
 	 * @return ConstExprNode[]
 	 */
 	public static function getAnnotationConstantExpressions(Annotation $annotation): array
@@ -125,7 +191,7 @@ class AnnotationHelper
 
 	/**
 	 * @internal
-	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation $annotation
+	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|AssertAnnotation|ParameterOutAnnotation|SelfOutAnnotation $annotation
 	 */
 	public static function fixAnnotationType(File $phpcsFile, Annotation $annotation, TypeNode $typeNode, TypeNode $fixedTypeNode): string
 	{
@@ -136,7 +202,7 @@ class AnnotationHelper
 
 	/**
 	 * @internal
-	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation $annotation
+	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|AssertAnnotation|ParameterOutAnnotation|SelfOutAnnotation $annotation
 	 */
 	public static function fixAnnotationConstantFetchNode(
 		File $phpcsFile,
@@ -192,7 +258,7 @@ class AnnotationHelper
 	}
 
 	/**
-	 * @return (VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|GenericAnnotation)[]
+	 * @return (VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|AssertAnnotation|GenericAnnotation|ParameterOutAnnotation|SelfOutAnnotation)[]
 	 */
 	public static function getAnnotationsByName(File $phpcsFile, int $pointer, string $annotationName): array
 	{
@@ -202,7 +268,7 @@ class AnnotationHelper
 	}
 
 	/**
-	 * @return (VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|GenericAnnotation)[][]
+	 * @return (VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|AssertAnnotation|GenericAnnotation|ParameterOutAnnotation|SelfOutAnnotation)[][]
 	 */
 	public static function getAnnotations(File $phpcsFile, int $pointer): array
 	{
@@ -278,7 +344,7 @@ class AnnotationHelper
 					$annotationName = $tokens[$annotationStartPointer]['content'];
 					$annotationParameters = null;
 					$annotationContent = null;
-					if (preg_match('~^(@[-a-zA-Z\\\\:]+)(?:\((.*)\))?(?:\\s+(.+))?($)~s', trim($annotationCode), $matches) !== 0) {
+					if (preg_match('~^(@[-a-zA-Z\\\\:]+)(?:\((.*)\))?(?:\\s+(.+))?(,|$)~s', trim($annotationCode), $matches) !== 0) {
 						$annotationName = $matches[1];
 						$annotationParameters = trim($matches[2]);
 						if ($annotationParameters === '') {
@@ -290,54 +356,8 @@ class AnnotationHelper
 						}
 					}
 
-					$mapping = [
-						'@param' => ParameterAnnotation::class,
-						'@psalm-param' => ParameterAnnotation::class,
-						'@phpstan-param' => ParameterAnnotation::class,
-						'@return' => ReturnAnnotation::class,
-						'@psalm-return' => ReturnAnnotation::class,
-						'@phpstan-return' => ReturnAnnotation::class,
-						'@var' => VariableAnnotation::class,
-						'@psalm-var' => VariableAnnotation::class,
-						'@phpstan-var' => VariableAnnotation::class,
-						'@throws' => ThrowsAnnotation::class,
-						'@phpstan-throws' => ThrowsAnnotation::class,
-						'@property' => PropertyAnnotation::class,
-						'@psalm-property' => PropertyAnnotation::class,
-						'@phpstan-property' => PropertyAnnotation::class,
-						'@property-read' => PropertyAnnotation::class,
-						'@psalm-property-read' => PropertyAnnotation::class,
-						'@phpstan-property-read' => PropertyAnnotation::class,
-						'@property-write' => PropertyAnnotation::class,
-						'@psalm-property-write' => PropertyAnnotation::class,
-						'@phpstan-property-write' => PropertyAnnotation::class,
-						'@method' => MethodAnnotation::class,
-						'@psalm-method' => MethodAnnotation::class,
-						'@phpstan-method' => MethodAnnotation::class,
-						'@template' => TemplateAnnotation::class,
-						'@psalm-template' => TemplateAnnotation::class,
-						'@phpstan-template' => TemplateAnnotation::class,
-						'@template-covariant' => TemplateAnnotation::class,
-						'@psalm-template-covariant' => TemplateAnnotation::class,
-						'@phpstan-template-covariant' => TemplateAnnotation::class,
-						'@extends' => ExtendsAnnotation::class,
-						'@template-extends' => ExtendsAnnotation::class,
-						'@phpstan-extends' => ExtendsAnnotation::class,
-						'@implements' => ImplementsAnnotation::class,
-						'@template-implements' => ImplementsAnnotation::class,
-						'@phpstan-implements' => ImplementsAnnotation::class,
-						'@use' => UseAnnotation::class,
-						'@template-use' => UseAnnotation::class,
-						'@phpstan-use' => UseAnnotation::class,
-						'@psalm-type' => TypeAliasAnnotation::class,
-						'@phpstan-type' => TypeAliasAnnotation::class,
-						'@psalm-import-type' => TypeImportAnnotation::class,
-						'@phpstan-import-type' => TypeImportAnnotation::class,
-						'@mixin' => MixinAnnotation::class,
-					];
-
-					if (array_key_exists($annotationName, $mapping)) {
-						$className = $mapping[$annotationName];
+					if (array_key_exists($annotationName, self::MAPPING)) {
+						$className = self::MAPPING[$annotationName];
 
 						$parsedContent = null;
 						if ($annotationContent !== null) {
@@ -376,7 +396,9 @@ class AnnotationHelper
 		?TypeHint $typeHint,
 		Annotation $annotation,
 		array $traversableTypeHints,
-		bool $enableUnionTypeHint = false
+		bool $enableUnionTypeHint = false,
+		bool $enableIntersectionTypeHint = false,
+		bool $enableStandaloneNullTrueFalseTypeHints = false
 	): bool
 	{
 		if ($annotation->isInvalid()) {
@@ -389,6 +411,10 @@ class AnnotationHelper
 
 		if ($annotation->hasDescription()) {
 			return false;
+		}
+
+		if ($annotation->getType() === null) {
+			return true;
 		}
 
 		if (TypeHintHelper::isTraversableType(
@@ -413,6 +439,10 @@ class AnnotationHelper
 						&& TypeHintHelper::isUnofficialUnionTypeHint($annotation->getType()->name)
 					)
 				)
+			)
+			|| (
+				$enableIntersectionTypeHint
+				&& $annotation->getType() instanceof IntersectionTypeNode
 			)
 		) {
 			$annotationTypeHint = AnnotationTypeHelper::export($annotation->getType());
@@ -447,15 +477,22 @@ class AnnotationHelper
 		/** @var GenericTypeNode|IdentifierTypeNode|ThisTypeNode $annotationTypeNode */
 		$annotationTypeNode = $annotation->getType();
 
-		if (
-			$annotationTypeNode instanceof IdentifierTypeNode
-			&& in_array(
+		if ($annotationTypeNode instanceof IdentifierTypeNode) {
+			if (in_array(
 				strtolower($annotationTypeNode->name),
-				['true', 'false', 'class-string', 'trait-string', 'callable-string', 'numeric-string'],
+				['true', 'false', 'null'],
 				true
-			)
-		) {
-			return false;
+			)) {
+				return $enableStandaloneNullTrueFalseTypeHints;
+			}
+
+			if (in_array(
+				strtolower($annotationTypeNode->name),
+				['class-string', 'trait-string', 'callable-string', 'numeric-string', 'non-empty-string', 'literal-string', 'positive-int', 'negative-int'],
+				true
+			)) {
+				return false;
+			}
 		}
 
 		$annotationTypeHint = AnnotationTypeHelper::getTypeHintFromOneType($annotationTypeNode);
@@ -468,7 +505,7 @@ class AnnotationHelper
 	}
 
 	/**
-	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|TypeAliasAnnotation|TypeImportAnnotation $annotation
+	 * @param VariableAnnotation|ParameterAnnotation|ReturnAnnotation|ThrowsAnnotation|PropertyAnnotation|MethodAnnotation|TemplateAnnotation|ExtendsAnnotation|ImplementsAnnotation|UseAnnotation|MixinAnnotation|TypeAliasAnnotation|TypeImportAnnotation|AssertAnnotation|ParameterOutAnnotation|SelfOutAnnotation $annotation
 	 */
 	private static function fixAnnotation(Annotation $annotation, TypeNode $typeNode, TypeNode $fixedTypeNode): Annotation
 	{
@@ -492,7 +529,12 @@ class AnnotationHelper
 			}
 		} elseif ($annotation instanceof TemplateAnnotation) {
 			$fixedContentNode = clone $annotation->getContentNode();
-			$fixedContentNode->bound = AnnotationTypeHelper::change($annotation->getBound(), $typeNode, $fixedTypeNode);
+			if ($fixedContentNode->bound !== null) {
+				$fixedContentNode->bound = AnnotationTypeHelper::change($annotation->getBound(), $typeNode, $fixedTypeNode);
+			}
+			if ($fixedContentNode->default !== null) {
+				$fixedContentNode->default = AnnotationTypeHelper::change($annotation->getDefault(), $typeNode, $fixedTypeNode);
+			}
 		} elseif ($annotation instanceof TypeImportAnnotation) {
 			$fixedContentNode = clone $annotation->getContentNode();
 			/** @var IdentifierTypeNode $fixedType */

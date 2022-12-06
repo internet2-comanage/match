@@ -71,7 +71,7 @@ class MailPreviewController extends DebugKitController
         // @codingStandardsIgnoreEnd
 
         if (empty($content['emails'][$number])) {
-            throw new NotFoundException(__d('debug_kit', 'No emails found in this request'));
+            throw new NotFoundException('No emails found in this request');
         }
 
         $email = $content['emails'][$number];
@@ -99,7 +99,7 @@ class MailPreviewController extends DebugKitController
      *
      * @param string $name The Mailer name
      * @param string $method The mailer preview method
-     * @return \Psr\Http\Message\ResponseInterface|null
+     * @return \Psr\Http\Message\ResponseInterface|void
      */
     public function email($name, $method)
     {
@@ -150,17 +150,16 @@ class MailPreviewController extends DebugKitController
     {
         $part = $this->findPart($email, $partType);
 
-        if ($part === false) {
-            throw new NotFoundException(__d('debug_kit', "Email part ''{0}'' not found in email", $partType));
+        if ($part === null) {
+            throw new NotFoundException(sprintf("Email part '%s' not found in email", $partType));
         }
 
         $response = $this->response->withType($partType);
         if ($partType === 'text') {
-            $part = '<pre>' . (string)$part . '</pre>';
+            $part = '<pre>' . $part . '</pre>';
         }
-        $response = $response->withStringBody($part);
 
-        return $response;
+        return $response->withStringBody($part);
     }
 
     /**
@@ -188,7 +187,7 @@ class MailPreviewController extends DebugKitController
                 return [[CorePlugin::classPath($plugin) . 'Mailer/Preview/'], "$plugin."];
             });
 
-        $appPaths = [App::path('Mailer/Preview'), ''];
+        $appPaths = [App::classPath('Mailer/Preview'), ''];
 
         return collection([$appPaths])
             ->append($pluginPaths)
@@ -274,9 +273,8 @@ class MailPreviewController extends DebugKitController
 
         $email = $mailPreview->find($emailName);
         if (!$email) {
-            throw new NotFoundException(__d(
-                'debug_kit',
-                'Mailer preview {0}::{1} not found',
+            throw new NotFoundException(sprintf(
+                'Mailer preview %s::%s not found',
                 $previewName,
                 $emailName
             ));

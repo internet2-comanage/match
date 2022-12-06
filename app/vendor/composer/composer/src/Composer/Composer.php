@@ -51,9 +51,9 @@ class Composer extends PartialComposer
      *
      * @see getVersion()
      */
-    public const VERSION = '2.3.5';
+    public const VERSION = '2.4.4';
     public const BRANCH_ALIAS_VERSION = '';
-    public const RELEASE_DATE = '2022-04-13 16:43:00';
+    public const RELEASE_DATE = '2022-10-27 14:39:29';
     public const SOURCE_VERSION = '';
 
     /**
@@ -67,9 +67,6 @@ class Composer extends PartialComposer
      */
     public const RUNTIME_API_VERSION = '2.2.2';
 
-    /**
-     * @return string
-     */
     public static function getVersion(): string
     {
         // no replacement done, this must be a source checkout

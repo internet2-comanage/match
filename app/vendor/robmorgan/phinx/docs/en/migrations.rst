@@ -1126,7 +1126,8 @@ To rename a column, access an instance of the Table object then call the
             public function up()
             {
                 $table = $this->table('users');
-                $table->renameColumn('bio', 'biography');
+                $table->renameColumn('bio', 'biography')
+                      ->save();
             }
 
             /**
@@ -1135,7 +1136,8 @@ To rename a column, access an instance of the Table object then call the
             public function down()
             {
                 $table = $this->table('users');
-                $table->renameColumn('biography', 'bio');
+                $table->renameColumn('biography', 'bio')
+                       ->save();
             }
         }
 
@@ -1388,6 +1390,24 @@ The SQL Server and PostgreSQL adapters also supports ``include`` (non-key) colum
             }
         }
 
+In addition PostgreSQL adapters also supports Generalized Inverted Index ``gin`` indexes.
+
+.. code-block:: php
+
+        <?php
+
+        use Phinx\Migration\AbstractMigration;
+
+        class MyNewMigration extends AbstractMigration
+        {
+            public function change()
+            {
+                $table = $this->table('users');
+                $table->addColumn('address', 'string')
+                      ->addIndex('address', ['type' => 'gin'])
+                      ->create();
+            }
+        }
 
 Removing indexes is as easy as calling the ``removeIndex()`` method. You must
 call this method for each index.
