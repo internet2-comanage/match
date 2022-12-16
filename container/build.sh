@@ -569,8 +569,8 @@ function main() {
 
     if [[ -n "${repository}" ]]; then
         prefix="${repository}/"
-        if [[ -n "${image_repository}" ]]; then
-            prefix="${image_repository}/${prefix}"
+        if [[ -n "${image_registry}" ]]; then
+            prefix="${image_registry}/${prefix}"
         fi
     fi
 
