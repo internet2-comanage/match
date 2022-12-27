@@ -126,7 +126,7 @@ class BulkLoadCommand extends Command {
     try {
       $MatchService = new \App\Lib\Match\MatchService();
       
-      $MatchService->connect();
+      $MatchService->connectDatabase();
       $MatchService->setConfig($mg->id);
       
       // First see if table is already built. If not, throw an error that the
@@ -261,7 +261,7 @@ class BulkLoadCommand extends Command {
         $MatchgridBuilder->build($mg, $mg->attributes, true);
       }
       
-      $MatchService->disconnect();
+      $MatchService->disconnectDatabase();
     }
     catch(\Exception $e) {
       $io->out($e->getMessage());

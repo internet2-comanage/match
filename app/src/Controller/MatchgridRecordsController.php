@@ -107,7 +107,7 @@ class MatchgridRecordsController extends StandardController {
         
         $MatchService = new \App\Lib\Match\MatchService();
         
-        $MatchService->connect();
+        $MatchService->connectDatabase();
         $MatchService->setConfig($this->cur_mg->id);
         
         // Before we perform the request, see if we already have an entry for this SORID
@@ -231,7 +231,7 @@ class MatchgridRecordsController extends StandardController {
         
         $MatchService = new MatchService();
         
-        $MatchService->connect();
+        $MatchService->connectDatabase();
         $MatchService->setConfig($this->cur_mg->id);
         
         // Unlike add (which verifies no entries for sor+sorid), we don't sanity
@@ -436,6 +436,8 @@ class MatchgridRecordsController extends StandardController {
     // Did any rules run successfully? If not (eg: no attributes provided in the
     // request, no rules defined) then throw an error.
     if(empty($results->getSuccessfulRules())) {
+      $MatchService->disconnectDatabase();
+      
       throw new \RuntimeException(__('match.er.rules.unsuccessful'));
     }
     
@@ -457,6 +459,8 @@ class MatchgridRecordsController extends StandardController {
       // Fuzzy match, we insert the record but do NOT send notification
       $matchRequest = $MatchService->insertPending($sor, $sorid, $AttributeManager);
       
+      $MatchService->disconnectDatabase();
+
       $this->Flash->information(__('match.rs.refid.pending', [$matchRequest]));
       
       // Redirect to the reconcilation page
@@ -469,6 +473,8 @@ class MatchgridRecordsController extends StandardController {
     }
     
     $id = $MatchService->getRequestIdForSorId($sor, $sorid);
+
+    $MatchService->disconnectDatabase();
     
     return $this->redirect([
       'action' => 'edit',

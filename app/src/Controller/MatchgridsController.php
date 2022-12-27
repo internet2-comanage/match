@@ -149,11 +149,13 @@ class MatchgridsController extends StandardController {
     try {
       $MatchService = new \App\Lib\Match\MatchService();
       
-      $MatchService->connect();
+      $MatchService->connectDatabase();
       $MatchService->setConfig((int)$id);
       
       $results = $MatchService->getRequests('pending');
       
+      $MatchService->disconnectDatabase();
+
       // Although we're passing the $id as provided by the user, it has been
       // vetted since MatchgridLinkTrait will pull the current Matchgrid from
       // the database before we get here and throw an error if $id is invalid.
@@ -182,7 +184,7 @@ class MatchgridsController extends StandardController {
       $MatchService = new \App\Lib\Match\MatchService();
       $AttributeManager = new \App\Lib\Match\AttributeManager();
       
-      $MatchService->connect();
+      $MatchService->connectDatabase();
       $MatchService->setConfig((int)$id);
       
       if($this->request->is('post')) {
@@ -285,6 +287,8 @@ class MatchgridsController extends StandardController {
           }
         }
         
+        $MatchService->disconnectDatabase();
+
         // Redirect back to list of pending requests
         return $this->redirect([
           'action' => 'pending',
@@ -341,6 +345,8 @@ class MatchgridsController extends StandardController {
         // Also set the original request separately to make it easier for the view
         $this->set('vv_request', $origReq[$rowId]);
         $this->set('vv_title', __('match.op.reconcile.request', [$sor, $sorid]));
+        
+        $MatchService->disconnectDatabase();
       } // is post
     }
     catch(Exception $e) {
