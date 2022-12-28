@@ -71,10 +71,10 @@
         }
       }
     }
-
-    // Test for content and equality between the row's attribute values and
-    // set the third "match?" column to true (1) if non-empty equality found
-    $canAttr[$i][2] = !empty($canAttr[$i][1][0]) && count(ArrayUtil::array_iunique($canAttr[$i][1])) === 1 ? 1 : 0;
+    
+    // Look in $vv_candidate_diff lookup table to determine if the current attribute has been flagged as  
+    // non-matching by diffCandidates(), and set the the third "match?" column to false (0) if found.
+    $canAttr[$i][2] = in_array($fieldNames[$i], $vv_candidate_diff) ? 0 : 1;
   }
   
   // Move request_time and resolution_time to the bottom

@@ -105,7 +105,7 @@ class MatchService { //extends PostgresService {
    * @since  COmanage Match v1.1.0
    * @param  array $original   Original request data
    * @param  array $candidates Set of candidates, as returned by getRawResults()
-   * @return array             An array of arrays, indexed by requested ID and then attribute
+   * @return array             A flat lookup table of unique, non-matching attributes
    */
   
   public function diffCandidates(array $original, array $candidates) {
@@ -121,9 +121,7 @@ class MatchService { //extends PostgresService {
     
     foreach($candidates as $c) {
       if($c['id'] == $original['id']) {
-        // This is also the original request, basically skip it
-
-        $ret[ $c['id'] ] = [];
+        // This is also the original request so skip it
         continue;
       }
 
@@ -140,8 +138,8 @@ class MatchService { //extends PostgresService {
           // out in PHP code. Also, RuleAttributes can affect how matching
           // works, and right now we don't look at those at all.
 
-          $origvalue = $original[$attr];
-          $value = $c[$attr];
+          $origvalue = !empty($original[$attr]) ? $original[$attr] : '';
+          $value = !empty($c[$attr]) ? $c[$attr] : '';
 
           if($attrConfig[$attr]->alphanumeric) {
             $origvalue = preg_replace('/[^A-Za-z0-9]/', '', $origvalue);
@@ -165,11 +163,14 @@ class MatchService { //extends PostgresService {
           }
 
           if($value != $origvalue) {
-            $ret[ $c['id'] ][] = $attr;
+            $ret[] = $attr;
           }
         }
       }
     }
+    
+    // make the array unique
+    $ret = array_unique($ret);
 
     return $ret;
   }
