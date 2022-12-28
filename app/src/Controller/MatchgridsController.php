@@ -342,6 +342,9 @@ class MatchgridsController extends StandardController {
         }
         
         $this->set('vv_candidates', $candidates);
+        // Calculate which attributes differ, accounting for the configuration
+        // rules, for the frontend to render
+        $this->set('vv_candidate_diff', $MatchService->diffCandidates($origReq[$rowId], $candidates));
         // Also set the original request separately to make it easier for the view
         $this->set('vv_request', $origReq[$rowId]);
         $this->set('vv_title', __('match.op.reconcile.request', [$sor, $sorid]));
