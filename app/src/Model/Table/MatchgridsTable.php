@@ -29,6 +29,7 @@ declare(strict_types = 1);
 
 namespace App\Model\Table;
 
+use \Cake\Datasource\EntityInterface;
 use \Cake\Event\EventInterface;
 use \Cake\ORM\Query;
 use \Cake\ORM\RulesChecker;
@@ -151,6 +152,14 @@ class MatchgridsTable extends Table {
                 'isUnique',
                 ['errorField' => 'table_name']);
     
+    // A Matchgrid cannot be deleted if it is in Active status.
+    // Similar to COs in Registry PE, this requires two steps to delete a CO
+    // reducing the likelihood of accidentally deleting a CO.
+    // Note this rule is also called manually in MatchgridsController::delete.
+    $rules->addDelete([$this, 'ruleIsActive'],
+                      'isActive',
+                      ['errorField' => 'status']);
+
     return $rules;
   }
 
@@ -204,6 +213,39 @@ class MatchgridsTable extends Table {
   }
   
   /**
+   * Remove the Matchgrid table.
+   *
+   * @since  COmanage Match v1.1.0
+   * @param  EntityInterface $Matchgrid Matchgrid entity
+   * @return bool                       True on success
+   */
+  
+  public function removeTable(EntityInterface $Matchgrid) {
+    $Builder = new MatchgridBuilder();
+    
+    return $Builder->removeTable($Matchgrid);
+  }
+
+  /**
+   * Application Rule to determine if the current entity is not Active.
+   *
+   * @param   Entity  $entity   Entity to be validated
+   * @param   array   $options  Application rule options
+   *
+   * @return bool|string true if the Rule check passes, false otherwise
+   * @since  COmanage Match v1.1.0
+   */
+
+  public function ruleIsActive($entity, array $options): bool|string {
+    // We want negative logic since we want to fail if the record is Active
+    if($entity->status === StatusEnum::Active) {
+      return __('match.er.mg.active');
+    }
+
+    return true;
+  }
+
+  /**
    * Application Rule to determine if the current entity is uniquely named
    * (case insensitive).
    *
@@ -232,6 +274,20 @@ class MatchgridsTable extends Table {
     }
 
     return true;
+  }
+
+  /**
+   * Determine if the Matchgrid table exists.
+   *
+   * @since  COmanage Match v1.1.0
+   * @param  EntityInterface $Matchgrid Matchgrid entity
+   * @return bool                       True if the Matchgrid table exists, false otherwise
+   */
+  
+  public function tableExists(EntityInterface $Matchgrid) {
+    $Builder = new MatchgridBuilder();
+    
+    return $Builder->tableExists($Matchgrid);
   }
 
   /**

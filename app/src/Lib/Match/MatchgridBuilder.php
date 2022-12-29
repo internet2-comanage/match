@@ -202,4 +202,49 @@ class MatchgridBuilder {
       $stmt = $dbc->executeQuery($sql);
     }
   }
+
+  /**
+   * Remove the Matchgrid table.
+   * 
+   * @since  COmanage Match v1.1.0
+   * @param  EntityInterface $Matchgrid   Matchgrid Object
+   * @return bool                         True on success
+   */
+
+  public function removeTable(EntityInterface $Matchgrid) {
+    // Connect to the database
+    $dbc = $this->connectDatabase();
+
+    // We just construct the drop statement here since it's simple and the
+    // table_name is constrained from having any special characters
+    $sql = "DROP TABLE " . $Matchgrid->prefixed_table_name;
+
+    // $stmt just returns the query string so we don't bother examining it
+    $stmt = $dbc->executeQuery($sql);
+
+    $this->disconnectDatabase();
+
+    return true;
+  }
+  
+  /**
+   * Determine if the Matchgrid table exists.
+   * 
+   * @since  COmanage Match v1.1.0
+   * @param  EntityInterface $Matchgrid   Matchgrid Object
+   * @return bool                         True if the Matchgrid table exists, false otherwise
+   */
+  
+  public function tableExists(EntityInterface $Matchgrid) {
+    // Connect to the database
+    $dbc = $this->connectDatabase();
+
+    $sm = $dbc->getSchemaManager();
+    
+    $ret = $sm->tablesExist($Matchgrid->prefixed_table_name);
+
+    $this->disconnectDatabase();
+
+    return $ret;
+  }
 }

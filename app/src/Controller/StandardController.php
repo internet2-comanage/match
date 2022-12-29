@@ -98,19 +98,16 @@ class StandardController extends AppController {
     try {
       $obj = $this->$modelsName->findById($id)->firstOrFail();
       
-      if($this->$modelsName->delete($obj)) {
-        // Use the display field to generate the flash message
-        
-        $field = $this->$modelsName->getDisplayField();
-        
-        if(!empty($obj->$field)) {
-          $this->Flash->success(__('match.rs.deleted.a', [$obj->$field]));
-        } else {
-          $this->Flash->success(__('match.rs.deleted'));
-        }
+      $this->$modelsName->deleteOrFail($obj);
+
+      // Use the display field to generate the flash message
+      
+      $field = $this->$modelsName->getDisplayField();
+      
+      if(!empty($obj->$field)) {
+        $this->Flash->success(__('match.rs.deleted.a', [$obj->$field]));
       } else {
-        // It's hard to get a specific failure reason to render...
-        $this->Flash->error(__('match.er.delete'));
+        $this->Flash->success(__('match.rs.deleted'));
       }
     }
     catch(\Exception $e) {

@@ -288,6 +288,9 @@ msgstr "When this value is selected, {0} cannot be empty"
 msgid "match.er.input.invalid"
 msgstr "Invalid character found"
 
+msgid "match.er.mg.active"
+msgstr "This matchgrid is in Active status and cannot be deleted"
+
 msgid "match.er.mg.inuse"
 msgstr "A Matchgrid with table name {0} already exists"
 
@@ -571,6 +574,9 @@ msgid "match.home.welcome"
 msgstr "Welcome to {0}."
 
 ### Informational Messages
+msgid "match.in.delete.matchgrid.info"
+msgstr "The database table for this Matchgrid currently exists. You may delete it, or leave it in place. If you delete it, the table CAN NOT BE RESTORED except via database backups. Do you want to delete the physical Matchgrid table ({0})?"
+
 msgid "match.in.matchgrid.display"
 msgstr "Display all records associated with this Matchgrid."
 
@@ -637,6 +643,15 @@ msgstr "Delete"
 
 msgid "match.op.delete.confirm"
 msgstr "Are you sure you wish to delete this record ({0})?"
+
+msgid "match.op.delete.matchgrid"
+msgstr "Delete Matchgrid \"{0}\""
+
+msgid "match.op.delete.matchgrid.leave"
+msgstr "Leave the table {0} in the database"
+
+msgid "match.op.delete.matchgrid.remove"
+msgstr "Remove the table {0} from the database"
 
 msgid "match.op.display"
 msgstr "Display"

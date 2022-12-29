@@ -31,6 +31,7 @@ namespace App\Controller;
 
 use \Cake\Log\Log;
 use \Cake\Event\EventInterface;
+
 use \App\Lib\Enum\PermissionEnum;
 use \App\Lib\Enum\MatchgridActionEnum;
 
@@ -77,6 +78,64 @@ class MatchgridsController extends StandardController {
     return $this->redirect(['action' => 'manage', $id]);
   }
   
+  /**
+   * Handle a delete action for a Matchgrid object.
+   *
+   * @since  COmanage Match v1.1.0
+   * @param  Integer $id Object ID
+   */
+  
+  public function delete($id) {
+    // Deleting a Matchgrid is a bit more complicated than other objects.
+
+    try {
+      // First, we'll pull the requested object.
+      $obj = $this->Matchgrids->findById($id)->firstOrFail();
+
+      // We manually apply the status check rule here, since otherwise
+      // it won't get applied until we actually try to remove the Matchgrid,
+      // which could be _after_ we remove the table, below, which is confusing.
+      $err = $this->Matchgrids->ruleIsActive($obj, []);
+
+      if(is_string($err)) {
+        throw new \Exception($err);
+      }
+
+      // See if the Matchgrid table exists.
+      if(!$this->Matchgrids->tableExists($obj)) {
+        // Just execute the delete
+        parent::delete($id);
+      }
+
+      // Determine what the admin wants to do with the matchgrid table.
+      // The first time through this will be empty, so we provide the form.
+      $action = $this->request->getData('remove');
+
+      if($action === 'leave') {
+        // Leave the Matchgrid table in place
+        parent::delete($id);
+      } elseif($action === 'remove') {
+        // Remove the Matchgrid table, then execute the standard delete
+        $this->Matchgrids->removeTable($obj);
+        parent::delete($id);
+      } else {
+        // The table exists, require the admin to indicate whether or
+        // not the table should also be deleted. Set some view variables.
+
+        $this->set('vv_title', __('match.op.delete.matchgrid', [$obj->table_name]));
+        $this->set('vv_matchgrid', $obj->prefixed_table_name);
+      }
+    }
+    catch(\Exception $e) {
+      // findById throws Cake\Datasource\Exception\RecordNotFoundException
+      
+      $this->Flash->error($e->getMessage());
+      return $this->generateRedirect();
+    }
+
+    // If we get here, we need to render the form for table deletion
+  }
+
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller
@@ -286,7 +345,7 @@ class MatchgridsController extends StandardController {
                                       $this->request->getSession()->read('Auth.User.username'));
           }
         }
-        
+
         $MatchService->disconnectDatabase();
 
         // Redirect back to list of pending requests
