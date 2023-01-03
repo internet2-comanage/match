@@ -140,8 +140,8 @@ class MatchService { //extends PostgresService {
           // out in PHP code. Also, RuleAttributes can affect how matching
           // works, and right now we don't look at those at all.
 
-          $origvalue = $original[$attr];
-          $value = $c[$attr];
+          $origvalue = !empty($original[$attr]) ? $original[$attr] : '';
+          $value = !empty($c[$attr]) ? $c[$attr] : '';
 
           if($attrConfig[$attr]->alphanumeric) {
             $origvalue = preg_replace('/[^A-Za-z0-9]/', '', $origvalue);
