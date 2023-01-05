@@ -159,8 +159,7 @@
         <?php
           $atr = $canAttr[$i][0];
           $definedAttr = false;
-          // set the row css class
-          // (attribute name + standard, diff, or match)
+          // Set the row css class: 'matr-'+attribute-name plus 'standard' or 'defined-attr'.
           $matchClass = 'matr-' . $atr;
           if(
             $atr == 'id' 
@@ -179,7 +178,9 @@
           <th class="attr-title" scope="row"><?= $canAttr[$i][0] ?></th>
           <?php foreach($canAttr[$i][1] as $key => $val): ?>
             <?php
-              // set the cell css class for diff, or match
+              // Set the cell css class: standard, new, diff, or match
+              // Only defined attributes are given the diff or match classes used for highlighting.
+              // The others are marked as "standard" and the new record is marked as "new".
               $matchClass = 'standard';
               if($key == 0) {
                 // The first column is our potentially new record
