@@ -34,14 +34,36 @@ declare(strict_types = 1);
   </div>
 </div>
 
-<p><?= __('match.in.delete.matchgrid.info', [$vv_matchgrid]); ?></p>
+<div class="co-info-topbox">
+  <em class="material-icons">info</em>     
+  <?= __('match.in.delete.matchgrid.info'); ?>
+</div>
+ 
+<?= $this->Form->create() //$vv_delete_matchgrid_form); ?>
 
-<?php
-  print $this->Form->create(); //$vv_delete_matchgrid_form);
-  print $this->Form->radio('remove',
-                           [
-                              ['value' => 'leave', 'text' => __('match.op.delete.matchgrid.leave', [$vv_matchgrid])],
-                              ['value' => 'remove', 'text' => __('match.op.delete.matchgrid.remove', [$vv_matchgrid])]
-                           ]);
-  print $this->Form->submit(__('match.op.confirm'));
-  print $this->Form->end();
+<fieldset class="content-fieldset">
+  <legend><?= __('match.in.delete.matchgrid.prompt', [$vv_matchgrid]); ?></legend>
+  <?php  
+    $this->Form->setTemplates([
+      'radioWrapper' => '<div class="form-check">{{input}}{{label}}</div>',
+      'nestingLabel' => '<label class="form-check-label" {{attrs}}>{{text}}</label>'
+    ]);
+    print $this->Form->radio('remove',
+      [
+        [
+          'value' => 'leave', 
+          'text' => __('match.op.delete.matchgrid.leave', [$vv_matchgrid]),
+          'class' => 'form-check-input',
+          'checked' => 'checked'
+        ],
+        [
+          'value' => 'remove', 
+          'text' => __('match.op.delete.matchgrid.remove', [$vv_matchgrid]), 
+          'class' => 'form-check-input'
+        ]
+      ]);
+  ?>
+</fieldset>
+
+<?= $this->Form->submit(__('match.op.confirm')) ?>
+<?= $this->Form->end() ?>

@@ -354,6 +354,7 @@ body.logged-in #top-menu {
   clear: both;
   padding: 1em;
   background-color: var(--cmg-color-yellow-002);
+  border: 1px solid var(--cmg-color-lightgray-005);
   margin-bottom: 1em;
 }
 #lastLogin p {
@@ -760,6 +761,12 @@ body.logged-in #top-menu {
   margin-top: -1em;
   margin-bottom: 2em;
   font-style: italic;
+}
+fieldset.content-fieldset {
+  margin-bottom: 1.5em;
+}
+fieldset.content-fieldset legend {
+  float: none;
 }
 /* MATCHGRID CONFIGURATION */
 #matchgrid-config-menu {

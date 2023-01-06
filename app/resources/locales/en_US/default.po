@@ -575,7 +575,10 @@ msgstr "Welcome to {0}."
 
 ### Informational Messages
 msgid "match.in.delete.matchgrid.info"
-msgstr "The database table for this Matchgrid currently exists. You may delete it, or leave it in place. If you delete it, the table CAN NOT BE RESTORED except via database backups. Do you want to delete the physical Matchgrid table ({0})?"
+msgstr "The database table for this Matchgrid currently exists. You may delete it, or leave it in place. If you delete it, the table CAN NOT BE RESTORED except via database backups."
+
+msgid "match.in.delete.matchgrid.prompt"
+msgstr "Do you want to delete the physical Matchgrid table {0}?"
 
 msgid "match.in.matchgrid.display"
 msgstr "Display all records associated with this Matchgrid."
