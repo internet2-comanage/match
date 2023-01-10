@@ -57,9 +57,34 @@ if($this->request->getRequestTarget(false) != '/') {
     );
   }
 
+  // Insert Matchgrid "Configure" breadcrumb for matchgrid configuration pages
+  if (!empty($vv_cur_mg) &&
+      ($controller == 'MatchgridSettings' ||
+       $controller == 'Attributes'        ||
+       $controller == 'ApiUsers'          ||
+       $controller == 'AttributeGroups'   ||
+       $controller == 'AttributeMaps'     || 
+       $controller == 'AttributeMappings' ||
+       $controller == 'Endpoints'         ||
+       $controller == 'Rules'             ||
+       $controller == 'RuleAttributes'    ||
+       $controller == 'SystemsOfRecord')) {
+    $crumbLinkText = 'match.op.configure';
+    $target = [
+      'controller' => 'matchgrids',
+      'action'     => 'configure',
+      $vv_cur_mg->id
+    ];
+
+    $this->Breadcrumbs->add(
+      __($crumbLinkText, [99]),
+      $target
+    );
+  }
+  
   if(!empty($vv_primary_link_obj)
-     && !empty($vv_primary_link_model)
-     && $vv_primary_link_model != 'Matchgrids') {
+    && !empty($vv_primary_link_model)
+    && $vv_primary_link_model != 'Matchgrids') {
     // If the primary link is not matchgrid, render a link to it (and the parent index).
     // We'll need to calculate the controller name.
     
@@ -79,30 +104,6 @@ if($this->request->getRequestTarget(false) != '/') {
       ['controller' => \Cake\Utility\Inflector::dasherize($vv_primary_link_model),
        'action'     => 'edit',
        $vv_primary_link_obj->id]
-    );
-  }
-
-  // Insert Matchgrid "Configure" breadcrumb for matchgrid configuration pages
-  if (!empty($vv_cur_mg) &&
-      ($controller == 'MatchgridSettings' ||
-       $controller == 'Attributes'        ||
-       $controller == 'ApiUsers'          ||
-       $controller == 'AttributeGroups'   ||
-       $controller == 'AttributeMaps'     ||
-       $controller == 'Endpoints'         ||
-       $controller == 'Rules'             ||
-       $controller == 'RuleAttributes'    ||
-       $controller == 'SystemsOfRecord')) {
-    $crumbLinkText = 'match.op.configure';
-    $target = [
-      'controller' => 'matchgrids',
-      'action'     => 'configure',
-      $vv_cur_mg->id
-    ];
-
-    $this->Breadcrumbs->add(
-      __($crumbLinkText, [99]),
-      $target
     );
   }
   
