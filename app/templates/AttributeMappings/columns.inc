@@ -47,3 +47,8 @@ $topLinks = [
     'label'  => __('match.op.AttributeMappings.install.nicknames.en')
   ]
 ];
+  
+$subnav = [
+  'name' => 'attribute_map',
+  'active' => 'mappings'
+];

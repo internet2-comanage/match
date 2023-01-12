@@ -24,17 +24,12 @@
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
-
+  
   if (!isset($params['escape']) || $params['escape'] !== false) {
-    $message = h($message); // XXX probably redundant
-  }
-
-  if(!empty($message)) {
-    // Strip tags then escape quotes before handing Flash message to noty.js
-    $filteredMessage = filter_var(filter_var($message,FILTER_SANITIZE_STRING,FILTER_FLAG_NO_ENCODE_QUOTES),FILTER_SANITIZE_ADD_SLASHES);
-    // Replace all newlines with html breaks
-    $filteredMessage = str_replace(array("\r", "\n"), '<br/>', $filteredMessage);
-    print "<script>generateFlash('<span class=\"material-icons\">info</span>" . $filteredMessage . "', 'information');</script>";
+    $message = h($message);
   }
 ?>
 
+<?php if(!empty($message)): ?>
+  <?= $this->Alert->alert($message, 'information', true) ?>
+<?php endif; ?>

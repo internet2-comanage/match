@@ -43,3 +43,8 @@ $indexColumns = [
     'sortable' => true
   ]
 ];
+  
+$subnav = [
+  'name' => 'rule',
+  'active' => 'attributes'
+];

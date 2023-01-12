@@ -810,3 +810,6 @@ msgstr "Matchgrid Configuration"
 
 msgid "match.ti.matchgrid"
 msgstr "Matchgrid: {0}"
+
+msgid "match.ti.properties"
+msgstr "Properties"

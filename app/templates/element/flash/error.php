@@ -26,15 +26,11 @@
  */
 
   if (!isset($params['escape']) || $params['escape'] !== false) {
-    $message = h($message); // XXX probably redundant
-  }
-
-  if(!empty($message)) {
-    // Strip tags then escape quotes before handing Flash message to noty.js
-    $filteredMessage = filter_var(filter_var($message,FILTER_SANITIZE_STRING,FILTER_FLAG_NO_ENCODE_QUOTES),FILTER_SANITIZE_ADD_SLASHES);
-    // Replace all newlines with html breaks
-    $filteredMessage = str_replace(array("\r", "\n"), '<br/>', $filteredMessage);
-    print "<script>generateFlash('<span class=\"material-icons\">error</span>" . $filteredMessage . "', 'error');</script>";
+    $message = h($message);
   }
 ?>
+
+<?php if(!empty($message)): ?>
+  <?= $this->Alert->alert($message, 'danger', true) ?>
+<?php endif; ?>
 
