@@ -73,6 +73,8 @@ class MatchgridsTable extends Table {
          ->setDependent(true);
     $this->hasMany('Endpoints')
          ->setDependent(true);
+    $this->hasMany('MatchgridHistoryRecords')
+         ->setDependent(true);
     $this->hasMany('Permissions')
          ->setDependent(true);
     $this->hasMany('Rules')
