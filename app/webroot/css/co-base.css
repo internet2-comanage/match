@@ -394,8 +394,8 @@ ul.form-list li.alert-banner .co-alert {
 .co-info-topbox {
   clear: both;
   padding: 1em;
-  background-color: var(--cmg-color-yellow-002);
-  border: 1px solid var(--cmg-color-lightgray-005);
+  background-color: var(--cmg-color-yellow-001);
+  border: 1px solid var(--cmg-color-yellow-003);
   margin-bottom: 1em;
 }
 #lastLogin p {

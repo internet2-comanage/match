@@ -85,13 +85,13 @@ function _column_key($modelsName, $c, $tz=null) {
 }
 
 // $flashArgs pass banner messages to the flash element container
-  $flashArgs = [];
-  if(!empty($indexBanners)) {
-    $flashArgs['vv_index_banners'] = $indexBanners;
-  }
-  if(!empty($banners)) {
-    $flashArgs['vv_banners'] = $banners;
-  }
+$flashArgs = [];
+if(!empty($indexBanners)) {
+  $flashArgs['vv_index_banners'] = $indexBanners;
+}
+if(!empty($banners)) {
+  $flashArgs['vv_banners'] = $banners;
+}
 ?>
 
 <?php if(!empty($subnav)): ?>

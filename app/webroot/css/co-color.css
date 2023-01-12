@@ -69,11 +69,13 @@
   --cmg-color-yellow-003: #f6f5ae;    /* alert: warning border color */
   --cmg-color-yellow-004: #ffd;       /* forms: focused input */
   
-  --cmg-color-red-001: #fcc;          /* red warning */
+  --cmg-color-red-001: #ffd4d4;       /* alert: danger */
   --cmg-color-red-002: #c00;          /* forms: error icons */
   --cmg-color-red-003: #e33;          /* title for deleted/archived */
   --cmg-color-red-004: #c33;          /* button */
   --cmg-color-red-005: #dc3545;       /* danger badge */
+  --cmg-color-red-006: #842029;       /* alert: danger text color */
+  --cmg-color-red-007: #f8cece;       /* alert: danger border color */
 
   --cmg-color-white: #fff;            /* white */
   --cmg-color-black: #000;            /* black */

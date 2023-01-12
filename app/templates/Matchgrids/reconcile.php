@@ -86,7 +86,7 @@
   $canAttr = array_merge($canAttr, $tempArr);
 ?>
 
-<div class="titleNavContainer">
+<div class="pageTitleContainer">
   <div class="pageTitle">
     <h1><?= __('match.op.reconcile.requests'); ?></h1>
   </div>

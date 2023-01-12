@@ -28,7 +28,7 @@
 declare(strict_types = 1);
 
 ?>
-<div class="titleNavContainer">
+<div class="pageTitleContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
