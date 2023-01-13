@@ -26,13 +26,24 @@
  */
 
 declare(strict_types = 1);
+  
+// $flashArgs pass banner messages to the flash element container
+$flashArgs = [];
+if(!empty($indexBanners)) {
+  $flashArgs['vv_index_banners'] = $indexBanners;
+}
+if(!empty($banners)) {
+  $flashArgs['vv_banners'] = $banners;
+}
 ?>
 
-<div class="titleNavContainer">
+<div class="pageTitleContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
 </div>
+
+<?= $this->element('flash', $flashArgs); ?>
 
 <h2><?= __('match.rs.pending', [count($vv_pending)]); ?></h2>
 

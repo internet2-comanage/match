@@ -29,7 +29,7 @@ declare(strict_types = 1);
 
 use \App\Lib\Enum\PermissionEnum;
 ?>
-<div class="titleNavContainer">
+<div class="pageTitleContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>

@@ -83,10 +83,45 @@ function _column_key($modelsName, $c, $tz=null) {
   // Otherwise look for the general key
   return __('match.fd.'.$c);
 }
+
+// $flashArgs pass banner messages to the flash element container
+$flashArgs = [];
+if(!empty($indexBanners)) {
+  $flashArgs['vv_index_banners'] = $indexBanners;
+}
+if(!empty($banners)) {
+  $flashArgs['vv_banners'] = $banners;
+}
 ?>
-<div class="titleNavContainer">
+
+<?php if(!empty($subnav)): ?>
+  <div id="subnavigation">
+    <div class="supertitle">
+      <h1>
+        <?php
+          if(!empty($vv_primary_link_obj)
+            && !empty($vv_primary_link_model)
+            && $vv_primary_link_model != 'Matchgrids') {
+            print $vv_primary_link_obj->name;
+          }
+        ?>
+      </h1>
+    </div>
+    
+    <?php /* Flash Messages are placed below supertitle when subnavigation exists. */ ?>
+    <?= $this->element('flash', $flashArgs); ?>
+    
+    <?= $this->element('subnavigation', $subnav); ?>
+  </div>
+<?php endif; ?>  
+  
+<div class="pageTitleContainer">
   <div class="pageTitle">
-    <h1><?= $vv_title; ?></h1>
+    <?php if(empty($subnav)): ?>
+      <h1><?= $vv_title; ?></h1>
+    <?php else: ?>
+      <h2><?= $vv_title; ?></h2>
+    <?php endif; ?>
   </div>
   
   <?php if($vv_permissions['add']): ?>
@@ -203,24 +238,12 @@ function _column_key($modelsName, $c, $tz=null) {
     ?>
   <?php endif; ?>
 </div>
-<?php if(!empty($indexBanners)): ?>
-  <?php foreach($indexBanners as $b): ?>
-    <div class="co-info-topbox">
-      <em class="material-icons">info</em>
-      <?= $b; ?>
-    </div>
-  <?php endforeach; // $indexBanners ?>
-<?php endif; // $indexBanners ?>
 
-<?php if(!empty($banners)): ?>
-  <?php foreach($banners as $b): ?>
-    <div class="co-info-topbox">
-      <em class="material-icons">info</em>
-      <?= $b; ?>
-    </div>
-  <?php endforeach; // $banners ?>
-<?php endif; // $banners ?>
-
+<?php if(empty($subnav)): ?>
+  <?php /* Flash Messages are placed below the main title when there's no subnavigation. */ ?>
+  <?= $this->element('flash', $flashArgs); ?>
+<?php endif; ?>
+  
 <!-- Search block -->
 <?php if(!empty($enableSearch)): ?>
   <?= $this->element('search'); ?>

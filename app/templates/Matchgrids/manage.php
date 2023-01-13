@@ -26,8 +26,17 @@
  */
 
 declare(strict_types = 1);
+  
+// $flashArgs pass banner messages to the flash element container
+$flashArgs = [];
+if(!empty($indexBanners)) {
+  $flashArgs['vv_index_banners'] = $indexBanners;
+}
+if(!empty($banners)) {
+  $flashArgs['vv_banners'] = $banners;
+}
 ?>
-<div class="titleNavContainer">
+<div class="pageTitleContainer">
   <div class="pageTitle">
     <h1><?= $vv_title; ?></h1>
   </div>
@@ -62,6 +71,8 @@ declare(strict_types = 1);
       <?= $vv_cur_mg->description; ?>
     </p>
   <?php endif; ?>
+  
+  <?= $this->element('flash', $flashArgs); ?>
   
   <!-- Matchgrid Management -->
   <div id="matchgrid-management" class="call-to-action-blocks">

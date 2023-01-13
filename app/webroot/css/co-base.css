@@ -341,20 +341,61 @@ body.logged-in #top-menu {
   margin: 0 4px 0 -10px;
   vertical-align: text-bottom;
 }
+/* ALERT MESSAGES */
+#flash-messages {
+  margin: 0;
+}
+.co-alert {
+  margin: 0 auto 1em;
+  border-radius: 0;
+}
+.co-alert.alert-success {
+  background-color: var(--cmg-color-green-008);
+  border-color: var(--cmg-color-green-009);
+}
+.co-alert.alert-warning {
+  background-color: var(--cmg-color-yellow-001);
+  color: var(--cmg-color-yellow-002);
+  border-color: var(--cmg-color-yellow-003);
+}
+.co-alert.alert-danger {
+  background-color: var(--cmg-color-red-001);
+  color: var(--cmg-color-red-006);
+  border-color: var(--cmg-color-red-007);
+}
+.co-alert.alert-information {
+  background-color: var(--cmg-color-blue-006);
+  color: var(--cmg-color-blue-007);
+  border-color: var(--cmg-color-blue-001);
+}
+.co-alert .alert-icon {
+  margin-right: 0.1rem;
+}
+.co-alert .alert-title-text {
+  margin-right: 0.25em;
+}
+.co-alert .alert-body {
+  gap: 1em;
+}
+/* Alerts in the add-edit form: */
+ul.form-list li.alert-banner {
+  display: block;
+  padding: 0;
+}
+ul.form-list li.alert-banner .co-alert {
+  margin: 0;
+  border: none;
+}
 /* General icon and box styling */
 .co-info { /* info icon */
   float: left;
   margin: 0.3em 0.3em 0 0;
 }
-.co-alert { /* alert icon */
-  float:left;
-  margin:0 7px 20px 0;
-}
 .co-info-topbox {
   clear: both;
   padding: 1em;
-  background-color: var(--cmg-color-yellow-002);
-  border: 1px solid var(--cmg-color-lightgray-005);
+  background-color: var(--cmg-color-yellow-001);
+  border: 1px solid var(--cmg-color-yellow-003);
   margin-bottom: 1em;
 }
 #lastLogin p {
@@ -480,7 +521,7 @@ body.logged-in #top-menu {
 #breadcrumbs {
   font-size: 0.9em;
 }
-.titleNavContainer {
+.pageTitleContainer {
   display: flex;
   justify-content: space-between;
   margin: 1em 0 0.5em;
@@ -501,6 +542,31 @@ body.logged-in #top-menu {
 }
 .pageTitle .archived {
   background-color: var(--cmg-color-gray-003);
+}
+/* SUBNAVIGATION & TABS */
+.supertitle {
+  padding: 1em 0;
+}
+#subnavigation nav {
+  padding: 0.5em 0;
+}
+.cm-subnav-tabs .nav-link {
+  text-transform: uppercase;
+  padding: 1em 1.5em;
+  color: var(--cmg-color-blue-001);
+}
+.cm-subnav-links .nav-link.active {
+  color: var(--cmg-color-gray-001);
+}
+.cm-subnav-links ul.list-inline {
+  margin: 0.5em 0 0 0;
+  font-size: 0.9em;
+}
+.cm-subnav-links .list-inline-item {
+  margin: 0;
+}
+.cm-subnav-links .list-inline-item a.nav-link {
+  padding: 0 1.5em 0.5em 0;
 }
 /* TOP CONTENT LINKS (contextual) */
 #topLinks {
@@ -608,7 +674,7 @@ body.logged-in #top-menu {
 }
 .top-search input[type=text]:focus,
 .side-search input[type=text]:focus {
-  background-color: var(--cmg-color-yellow-003);
+  background-color: var(--cmg-color-yellow-004);
 }
 .top-search .submit-button,
 .top-search .clear-button,
@@ -731,7 +797,7 @@ body.logged-in #top-menu {
 }
 #reconcile-table.view-mode-diff td.diff,
 #reconcile-table.view-mode-both td.diff {
-  background-color: var(--cmg-color-yellow-003);
+  background-color: var(--cmg-color-yellow-004);
 }
 #reconcile-table tr.defined-attr th {
   background-color: var(--cmg-color-lightgray-001);
@@ -993,7 +1059,7 @@ ul.form-list input[type="password"] {
 ul.form-list input[type="text"]:focus,
 ul.form-list input[type="number"]:focus,
 ul.form-list input[type="password"]:focus {
-  background-color: var(--cmg-color-yellow-003);
+  background-color: var(--cmg-color-yellow-004);
 }
 ul.form-list select {
   font-size: 0.9em;
@@ -1409,8 +1475,8 @@ td.indented {
   border: 1px solid var(--cmg-color-blue-006);
 }
 .bg-outline-danger {
-  color: var(--cmg-color-red-005);;
-  border: 1px solid var(--cmg-color-red-005);;
+  color: var(--cmg-color-red-005);
+  border: 1px solid var(--cmg-color-red-005);
 }
 .bg-outline-success {
   color: var(--cmg-color-green-007);
