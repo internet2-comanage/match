@@ -5,7 +5,7 @@
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'reference' => '1027902b60c4a4271d98394c8a559f11f61a3df3',
+        'reference' => 'cfea2a3952375534ac815cc843cdccd86bb60c0f',
         'name' => 'cakephp/app',
         'dev' => true,
     ),
@@ -25,7 +25,7 @@
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
-            'reference' => '1027902b60c4a4271d98394c8a559f11f61a3df3',
+            'reference' => 'cfea2a3952375534ac815cc843cdccd86bb60c0f',
             'dev_requirement' => false,
         ),
         'cakephp/bake' => array(
@@ -995,12 +995,12 @@
             'dev_requirement' => true,
         ),
         'symfony/service-contracts' => array(
-            'pretty_version' => 'v3.1.1',
-            'version' => '3.1.1.0',
+            'pretty_version' => 'v3.0.2',
+            'version' => '3.0.2.0',
             'type' => 'library',
             'install_path' => __DIR__ . '/../symfony/service-contracts',
             'aliases' => array(),
-            'reference' => '925e713fe8fcacf6bc05e936edd8dd5441a21239',
+            'reference' => 'd78d39c1599bd1188b8e26bb341da52c3c6d8a66',
             'dev_requirement' => false,
         ),
         'symfony/string' => array(
