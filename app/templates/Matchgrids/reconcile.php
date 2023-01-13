@@ -84,6 +84,15 @@
     }
   }
   $canAttr = array_merge($canAttr, $tempArr);
+  
+  // $flashArgs pass banner messages to the flash element container
+  $flashArgs = [];
+  if(!empty($indexBanners)) {
+    $flashArgs['vv_index_banners'] = $indexBanners;
+  }
+  if(!empty($banners)) {
+    $flashArgs['vv_banners'] = $banners;
+  }
 ?>
 
 <div class="pageTitleContainer">
@@ -91,6 +100,7 @@
     <h1><?= __('match.op.reconcile.requests'); ?></h1>
   </div>
 </div>
+<?= $this->element('flash', $flashArgs); ?>
 <div class="view-controls">
   <span class="view-controls-title"><?= __('match.op.highlight'); ?></span>
   <div class="form-check form-check-inline">

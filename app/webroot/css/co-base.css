@@ -365,7 +365,7 @@ body.logged-in #top-menu {
 }
 .co-alert.alert-information {
   background-color: var(--cmg-color-blue-006);
-  color: var(--cmg-color-blue-005);
+  color: var(--cmg-color-blue-007);
   border-color: var(--cmg-color-blue-001);
 }
 .co-alert .alert-icon {

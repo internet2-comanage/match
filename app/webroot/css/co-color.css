@@ -35,7 +35,8 @@
   --cmg-color-blue-003: #0c75c0;     /* submit buttons, .btn-primary */
   --cmg-color-blue-004: #9fc6e2;     /* spinner  */
   --cmg-color-blue-005: #53B1F4;     /* link focus borders for keyboard nav */
-  --cmg-color-blue-006: #17a2b8;     /* info bagde */
+  --cmg-color-blue-006: #d4ecff;     /* alert: info backgoround */
+  --cmg-color-blue-007: #0B3556;     /* alert: info text color */
 
   --cmg-color-gray-001: #222;        /* body text */
   --cmg-color-gray-002: #555;        /* headings text */
