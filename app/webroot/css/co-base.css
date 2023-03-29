@@ -1061,6 +1061,9 @@ ul.form-list input[type="number"]:focus,
 ul.form-list input[type="password"]:focus {
   background-color: var(--cmg-color-yellow-004);
 }
+ul.form-list input[readonly="readonly"] {
+  background-color: var(--cmg-color-lightgray-004);
+}
 ul.form-list select {
   font-size: 0.9em;
 }

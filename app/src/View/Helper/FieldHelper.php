@@ -114,6 +114,9 @@ class FieldHelper extends Helper {
       // This is a read-only timestamp, use the field to render itself
       $control = $this->viewObj->$fieldName->nice();
       $isRequired = false;
+    } elseif(!$this->editable) {
+      // Just output the field value.
+      $control =  $this->viewObj->$fieldName;
     } else {
       $control = $this->Form->control($fieldName, $coptions);
     }
