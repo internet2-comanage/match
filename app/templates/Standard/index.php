@@ -222,12 +222,14 @@ if(!empty($banners)) {
       $addLink = $addLinkFilter($addLink, $this->request);
     }
     
-    $action_args['vv_actions'][] = array(
-      'order' => $this->Menu->getMenuOrder('Add'),
-      'icon' => $this->Menu->getMenuIcon('Add'),
-      'url' => $this->Url->build($addLink),
-      'label' => __('match.op.add.a', __('match.ct.'.$vv_modelname, [1]))
-    );
+    if($addLink) {
+      $action_args['vv_actions'][] = array(
+        'order' => $this->Menu->getMenuOrder('Add'),
+        'icon' => $this->Menu->getMenuIcon('Add'),
+        'url' => $this->Url->build($addLink),
+        'label' => __('match.op.add.a', __('match.ct.'.$vv_modelname, [1]))
+      ); 
+    }
     
     // Output the topLinks
     if(!empty($action_args['vv_actions'])) {
