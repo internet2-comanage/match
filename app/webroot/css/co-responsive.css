@@ -60,6 +60,10 @@
     min-width: 400px;
     max-width: unset;
   }
+  #user-panel-id {
+    white-space: nowrap;
+    word-wrap: unset;
+  }
   #user-panel-user-info {
     border-top: none;
     margin: 0 80px 0 0;
