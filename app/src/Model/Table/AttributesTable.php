@@ -68,12 +68,14 @@ class AttributesTable extends Table {
       'attributeGroups' => [
         'type' => 'select',
         'model' => 'AttributeGroups',
-        'find'  => 'filterPrimaryLink'
+        'find'  => 'filterPrimaryLink',
+        'order' => 'name'
       ],
       'attributeMaps' => [
         'type' => 'select',
         'model' => 'AttributeMaps',
-        'find'  => 'filterPrimaryLink'
+        'find'  => 'filterPrimaryLink',
+        'order' => 'name'
       ]
     ]);
   }
