@@ -38,6 +38,24 @@ class AttributeMapsTable extends Table {
   use \App\Lib\Traits\PrimaryLinkTrait;
   
   /**
+   * Cake Model beforeFind event.
+   *
+   * @since  COmanage Match v1.2.0
+   * @param \Cake\Event\EventInterface $event  The beforeFind event that was fired.
+   * @param \Cake\ORM\Query $query             Query
+   * @param \ArrayObject $options              The options for the query
+   * @return void
+   */
+  
+  public function beforeFind(\Cake\Event\EventInterface $event, \Cake\ORM\Query $query, \ArrayObject $options) {
+    $order = $query->clause('order');
+    if ($order === null || !count($order)) {
+      // Set a default order if order is not defined.
+      $query->order(['name' => 'ASC']);
+    }
+  }
+  
+  /**
    * Perform Cake Model initialization.
    *
    * @since  COmanage Match v1.0.0
