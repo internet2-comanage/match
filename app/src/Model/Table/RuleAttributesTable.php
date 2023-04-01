@@ -71,13 +71,13 @@ class RuleAttributesTable extends Table {
         'type' => 'select',
         'model' => 'Attributes',
         'find'  => 'filterMatchgrid',
-        'order' => 'name'
+        'order' => ['name' => 'ASC']
       ],
       'crosscheckAttributes' => [
         'type' => 'select',
         'model' => 'Attributes',
         'find'  => 'filterMatchgrid',
-        'order' => 'name'
+        'order' => ['name' => 'ASC']
       ],
       'searchTypes' => [
         'type' => 'enum',
