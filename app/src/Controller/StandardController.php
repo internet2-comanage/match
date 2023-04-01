@@ -405,7 +405,7 @@ class StandardController extends AppController {
     // but it doesn't seem to work in Cake 3/4. So we just use $this->pagination
     // ourselves here.
     
-    $this->set($tableName, $this->Paginator->paginate($query, $this->pagination));
+    $this->set($tableName, $this->paginate($query, $this->pagination));
     $this->set('vv_tablename', $tableName);
     $this->set('vv_modelname', $modelsName);
     

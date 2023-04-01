@@ -37,6 +37,7 @@ use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\ReferenceIdEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 use \App\Lib\Enum\StatusEnum;
+use \App\Lib\Enum\TrustModeEnum;
 
 class MatchService { //extends PostgresService {
   use \App\Lib\Traits\DatabaseTrait;
@@ -590,6 +591,7 @@ class MatchService { //extends PostgresService {
    * @param  string             $sor         SOR Label
    * @param  string             $sorid       SOR ID
    * @param  AttributeManager   $attributes  Search attibutes
+   * @param  bool               $skipSor     If true, do not match against existing entries from $sor
    * @return ResultManager                   Result Manager
    * @throws LogicException
    * @throws RuntimeException
@@ -598,7 +600,8 @@ class MatchService { //extends PostgresService {
   protected function search(string $mode,
                             string $sor,
                             string $sorid,
-                            AttributeManager $attributes) {
+                            AttributeManager $attributes,
+                            bool   $skipSor=false): ResultManager {
     $results = new ResultManager;
     
     $results->setConfidenceMode($mode);
@@ -757,6 +760,11 @@ class MatchService { //extends PostgresService {
       
       $vals = [];
       
+      if($skipSor) {
+        $sql .= " AND sor <> ?";
+        $vals[] = $sor;
+      }
+
       foreach(array_keys($attrSql['sql']) as $attrId) {
         if(count($attrSql['sql'][$attrId]) > 1) {
           // We OR together all of the clauses
@@ -821,10 +829,25 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    */
   
   public function searchReferenceId(string $sor, string $sorid, AttributeManager $attributes) {
+    // Before we start, pull the SystemOfRecord configuration.
+
+    $SystemsOfRecord = TableRegistry::getTableLocator()->get('SystemsOfRecord');
+
+    $trustMode = $SystemsOfRecord->getTrustMode($this->mgConfig->id, $sor);
+
+    if($trustMode == TrustModeEnum::Trust) {
+      Log::write('debug', $sor . "/" . $sorid . " Trust Mode enabled, ignoring existing records in the same SOR");
+    }
+
     // First try canonical matches
-    $canonicalMatches = $this->search(ConfidenceModeEnum::Canonical, $sor, $sorid, $attributes);
-    
-// XXX add some logging on match candidates? or maybe in search()
+    $canonicalMatches = $this->search(
+      mode: ConfidenceModeEnum::Canonical, 
+      sor: $sor, 
+      sorid: $sorid, 
+      attributes: $attributes,
+      skipSor: $trustMode == TrustModeEnum::Trust
+    );
+
     switch($canonicalMatches->count()) {
       case 1:
         // Exact match, return
@@ -843,7 +866,13 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     }
     
     // Next try potential matches
-    $potentialMatches = $this->search(ConfidenceModeEnum::Potential, $sor, $sorid, $attributes);
+    $potentialMatches = $this->search(
+      mode: ConfidenceModeEnum::Potential, 
+      sor: $sor, 
+      sorid: $sorid, 
+      attributes: $attributes,
+      skipSor: $trustMode == TrustModeEnum::Trust
+    );
     
     // The calling code generally checks to see if any rules successfully ran,
     // since if there were no valid attributes or rules we treat that as an error.

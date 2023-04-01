@@ -230,6 +230,7 @@
         "id": {},
         "matchgrid_id": {},
         "label": { "type": "string", "size": 64 },
+        "trust_mode": { "type": "string", "size": 2 },
         "resolution_mode": { "type": "string", "size": 2 },
         "notification_email": { "type": "string", "size": 80 }
       },

@@ -33,6 +33,7 @@ use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
 use \App\Lib\Enum\ResolutionModeEnum;
+use \App\Lib\Enum\TrustModeEnum;
 
 class SystemsOfRecordTable extends Table {
   use \App\Lib\Traits\AutoViewVarsTrait;
@@ -63,10 +64,33 @@ class SystemsOfRecordTable extends Table {
       'resolutionModes' => [
         'type' => 'enum',
         'class' => 'ResolutionModeEnum'
+      ],
+      'trustModes' => [
+        'type' => 'enum',
+        'class' => 'TrustModeEnum'
       ]
     ]);
   }
   
+  /**
+   * Determine the trust mode setting for the requested SOR within the matchgrid.
+   *
+   * @since  COmanage Match v1.2.0
+   * @param  int    $matchgridId Matchgrid ID
+   * @param  string $sorLabel    System of Record Label
+   */
+
+  public function getTrustMode(int $matchgridId, string $sorLabel) {
+    $systemOfRecord = $this->find()
+                           ->where([
+                            'matchgrid_id'  => $matchgridId,
+                            'label'         => $sorLabel
+                           ])
+                           ->firstOrFail();
+    
+    return $systemOfRecord->trust_mode;
+  }
+
   /**
    * Set validation rules.
    * 
@@ -92,12 +116,16 @@ class SystemsOfRecordTable extends Table {
     $validator->notBlank('matchgrid_id');
     
     $validator->add(
+      'trust_mode',
+      'content',
+      [ 'rule' => [ 'inList', TrustModeEnum::getConstValues() ] ]
+    );
+    $validator->notEmptyString('trust_mode');
+    
+    $validator->add(
       'resolution_mode',
       'content',
-      [ 'rule' => [ 'inList', [
-        ResolutionModeEnum::External,
-        ResolutionModeEnum::Interactive
-      ] ] ]
+      [ 'rule' => [ 'inList', ResolutionModeEnum::getConstValues() ] ]
     );
     $validator->notEmptyString('resolution_mode');
     

@@ -26,6 +26,7 @@
  */
 
 use \App\Lib\Enum\ResolutionModeEnum;
+use \App\Lib\Enum\TrustModeEnum;
 ?>
 <script type="text/javascript">
   // JS specific to these fields
@@ -51,6 +52,10 @@ use \App\Lib\Enum\ResolutionModeEnum;
 if($action == 'add' || $action == 'edit') {
   print $this->Field->control('label');
   
+  print $this->Field->control('trust_mode',
+                              ['empty' => true,
+                               'default' => TrustModeEnum::Standard ]);
+
   print $this->Field->control('resolution_mode', 
                               ['empty' => true,
                                'onChange' => 'fields_update_gadgets();']);

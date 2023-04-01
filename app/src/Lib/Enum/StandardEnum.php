@@ -55,4 +55,20 @@ class StandardEnum {
     
     return $ret;
   }
+
+  /**
+   * Get the values for the constants in the Enumeration.
+   *
+   * @since  COmanage Match v1.2.0
+   * @return array Array of enumeration values
+   */
+  
+  public static function getConstValues() : array {
+    // Get the keys for this enum
+    $reflect = new ReflectionClass(get_called_class());
+
+    $consts = $reflect->getConstants();
+
+    return array_values($consts);
+  }
 }
