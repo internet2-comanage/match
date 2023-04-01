@@ -18,6 +18,7 @@ use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\IntersectionTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\OffsetAccessTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ThisTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
@@ -104,6 +105,13 @@ class AnnotationTypeHelper
 			);
 		}
 
+		if ($typeNode instanceof OffsetAccessTypeNode) {
+			return array_merge(
+				self::getIdentifierTypeNodes($typeNode->type),
+				self::getIdentifierTypeNodes($typeNode->offset)
+			);
+		}
+
 		/** @var IdentifierTypeNode|ThisTypeNode $typeNode */
 		$typeNode = $typeNode;
 		return [$typeNode];
@@ -171,6 +179,13 @@ class AnnotationTypeHelper
 				self::getConstantTypeNodes($typeNode->targetType),
 				self::getConstantTypeNodes($typeNode->if),
 				self::getConstantTypeNodes($typeNode->else)
+			);
+		}
+
+		if ($typeNode instanceof OffsetAccessTypeNode) {
+			return array_merge(
+				self::getConstantTypeNodes($typeNode->type),
+				self::getConstantTypeNodes($typeNode->offset)
 			);
 		}
 
@@ -247,6 +262,13 @@ class AnnotationTypeHelper
 			);
 		}
 
+		if ($typeNode instanceof OffsetAccessTypeNode) {
+			return array_merge(
+				self::getUnionTypeNodes($typeNode->type),
+				self::getUnionTypeNodes($typeNode->offset)
+			);
+		}
+
 		return [];
 	}
 
@@ -315,6 +337,13 @@ class AnnotationTypeHelper
 			);
 		}
 
+		if ($typeNode instanceof OffsetAccessTypeNode) {
+			return array_merge(
+				self::getArrayTypeNodes($typeNode->type),
+				self::getArrayTypeNodes($typeNode->offset)
+			);
+		}
+
 		return [];
 	}
 
@@ -330,7 +359,7 @@ class AnnotationTypeHelper
 
 	public static function export(TypeNode $typeNode): string
 	{
-		$exportedTypeNode = preg_replace(['~\\s*(&|\|)\\s*~'], '\\1', (string) $typeNode);
+		$exportedTypeNode = (string) preg_replace(['~\\s*([&|])\\s*~'], '\\1', (string) $typeNode);
 
 		if (
 			$typeNode instanceof UnionTypeNode
@@ -378,7 +407,7 @@ class AnnotationTypeHelper
 
 			/** @var IdentifierTypeNode $identificatorTypeNode */
 			$identificatorTypeNode = self::change($masterTypeNode->type, $typeNodeToChange, $changedTypeNode);
-			return new GenericTypeNode($identificatorTypeNode, $genericTypes);
+			return new GenericTypeNode($identificatorTypeNode, $genericTypes, $masterTypeNode->variances);
 		}
 
 		if ($masterTypeNode instanceof ArrayTypeNode) {
@@ -391,7 +420,7 @@ class AnnotationTypeHelper
 				$arrayShapeItemNodes[] = self::change($arrayShapeItemNode, $typeNodeToChange, $changedTypeNode);
 			}
 
-			return new ArrayShapeNode($arrayShapeItemNodes);
+			return new ArrayShapeNode($arrayShapeItemNodes, $masterTypeNode->sealed, $masterTypeNode->kind);
 		}
 
 		if ($masterTypeNode instanceof ArrayShapeItemNode) {
@@ -444,6 +473,13 @@ class AnnotationTypeHelper
 				self::change($masterTypeNode->if, $typeNodeToChange, $changedTypeNode),
 				self::change($masterTypeNode->else, $typeNodeToChange, $changedTypeNode),
 				$masterTypeNode->negated
+			);
+		}
+
+		if ($masterTypeNode instanceof OffsetAccessTypeNode) {
+			return new OffsetAccessTypeNode(
+				self::change($masterTypeNode->type, $typeNodeToChange, $changedTypeNode),
+				self::change($masterTypeNode->offset, $typeNodeToChange, $changedTypeNode)
 			);
 		}
 
@@ -688,22 +724,40 @@ class AnnotationTypeHelper
 	/**
 	 * @param CallableTypeNode|GenericTypeNode|IdentifierTypeNode|ThisTypeNode|ArrayTypeNode|ArrayShapeNode|ConstTypeNode $typeNode
 	 */
-	public static function getTypeHintFromOneType(TypeNode $typeNode, bool $enableUnionTypeHint = false): string
+	public static function getTypeHintFromOneType(
+		TypeNode $typeNode,
+		bool $enableUnionTypeHint = false,
+		bool $enableStandaloneNullTrueFalseTypeHints = false
+	): string
 	{
 		if ($typeNode instanceof GenericTypeNode) {
-			return $typeNode->type->name;
+			$genericName = $typeNode->type->name;
+
+			if (in_array(strtolower($genericName), ['non-empty-array', 'list', 'non-empty-list'], true)) {
+				return 'array';
+			}
+
+			return $genericName;
 		}
 
 		if ($typeNode instanceof IdentifierTypeNode) {
 			if (strtolower($typeNode->name) === 'true') {
-				return 'bool';
+				return $enableStandaloneNullTrueFalseTypeHints ? 'true' : 'bool';
 			}
 
 			if (strtolower($typeNode->name) === 'false') {
-				return $enableUnionTypeHint ? 'false' : 'bool';
+				return $enableUnionTypeHint || $enableStandaloneNullTrueFalseTypeHints ? 'false' : 'bool';
 			}
 
-			if (in_array(strtolower($typeNode->name), ['class-string', 'trait-string', 'callable-string', 'numeric-string'], true)) {
+			if (in_array(strtolower($typeNode->name), ['positive-int', 'negative-int'], true)) {
+				return 'int';
+			}
+
+			if (in_array(
+				strtolower($typeNode->name),
+				['class-string', 'trait-string', 'callable-string', 'numeric-string', 'non-empty-string', 'non-falsy-string', 'literal-string'],
+				true
+			)) {
 				return 'string';
 			}
 

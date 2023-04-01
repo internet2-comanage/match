@@ -7,6 +7,7 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\Annotation\ParameterAnnotation;
 use SlevomatCodingStandard\Helpers\Annotation\ReturnAnnotation;
+use SlevomatCodingStandard\Helpers\Annotation\VariableAnnotation;
 use function array_filter;
 use function array_map;
 use function array_merge;
@@ -25,6 +26,7 @@ use const T_CLASS;
 use const T_CLOSURE;
 use const T_COLON;
 use const T_ELLIPSIS;
+use const T_ENUM;
 use const T_FUNCTION;
 use const T_INTERFACE;
 use const T_NULLABLE;
@@ -50,32 +52,41 @@ class FunctionHelper
 	public const SPECIAL_FUNCTIONS = [
 		'array_key_exists',
 		'array_slice',
+		'assert',
 		'boolval',
 		'call_user_func',
 		'call_user_func_array',
 		'chr',
+		'constant',
 		'count',
-		'doubleval',
+		'define',
 		'defined',
+		'dirname',
+		'doubleval',
+		'extension_loaded',
 		'floatval',
 		'func_get_args',
 		'func_num_args',
+		'function_exists',
 		'get_called_class',
 		'get_class',
 		'gettype',
 		'in_array',
+		'ini_get',
 		'intval',
 		'is_array',
 		'is_bool',
+		'is_callable',
 		'is_double',
 		'is_float',
-		'is_long',
 		'is_int',
 		'is_integer',
+		'is_long',
 		'is_null',
 		'is_object',
 		'is_real',
 		'is_resource',
+		'is_scalar',
 		'is_string',
 		'ord',
 		'sizeof',
@@ -113,7 +124,7 @@ class FunctionHelper
 					return sprintf('class@anonymous::%s', $name);
 				}
 
-				if (in_array($conditionTokenCode, [T_CLASS, T_INTERFACE, T_TRAIT], true)) {
+				if (in_array($conditionTokenCode, [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM], true)) {
 					$name = sprintf(
 						'%s%s::%s',
 						NamespaceHelper::NAMESPACE_SEPARATOR,
@@ -144,7 +155,7 @@ class FunctionHelper
 			return false;
 		}
 		$lastFunctionPointerCondition = array_pop($functionPointerConditions);
-		return in_array($lastFunctionPointerCondition, [T_CLASS, T_INTERFACE, T_TRAIT, T_ANON_CLASS], true);
+		return in_array($lastFunctionPointerCondition, Tokens::$ooScopeTokens, true);
 	}
 
 	public static function findClassPointer(File $phpcsFile, int $functionPointer): ?int
@@ -156,7 +167,7 @@ class FunctionHelper
 		}
 
 		foreach (array_reverse($tokens[$functionPointer]['conditions'], true) as $conditionPointer => $conditionTokenCode) {
-			if (!in_array($conditionTokenCode, [T_CLASS, T_INTERFACE, T_TRAIT, T_ANON_CLASS], true)) {
+			if (!in_array($conditionTokenCode, Tokens::$ooScopeTokens, true)) {
 				continue;
 			}
 
@@ -323,11 +334,30 @@ class FunctionHelper
 	}
 
 	/**
-	 * @return array<string, ParameterAnnotation>
+	 * @return array<string, ParameterAnnotation|VariableAnnotation>
 	 */
 	public static function getValidParametersAnnotations(File $phpcsFile, int $functionPointer): array
 	{
+		$tokens = $phpcsFile->getTokens();
+
 		$parametersAnnotations = [];
+
+		if (self::getName($phpcsFile, $functionPointer) === '__construct') {
+			for ($i = $tokens[$functionPointer]['parenthesis_opener'] + 1; $i < $tokens[$functionPointer]['parenthesis_closer']; $i++) {
+				if ($tokens[$i]['code'] !== T_VARIABLE) {
+					continue;
+				}
+
+				/** @var VariableAnnotation[] $varAnnotations */
+				$varAnnotations = AnnotationHelper::getAnnotationsByName($phpcsFile, $i, '@var');
+				if ($varAnnotations === []) {
+					continue;
+				}
+
+				$parametersAnnotations[$tokens[$i]['content']] = $varAnnotations[0];
+			}
+		}
+
 		foreach (self::getParametersAnnotations($phpcsFile, $functionPointer) as $parameterAnnotation) {
 			if ($parameterAnnotation->getContent() === null) {
 				continue;
@@ -344,12 +374,30 @@ class FunctionHelper
 	}
 
 	/**
-	 * @return array<string, ParameterAnnotation>
+	 * @return array<string, ParameterAnnotation|VariableAnnotation>
 	 */
 	public static function getValidPrefixedParametersAnnotations(File $phpcsFile, int $functionPointer): array
 	{
+		$tokens = $phpcsFile->getTokens();
+
 		$parametersAnnotations = [];
 		foreach (AnnotationHelper::PREFIXES as $prefix) {
+			if (self::getName($phpcsFile, $functionPointer) === '__construct') {
+				for ($i = $tokens[$functionPointer]['parenthesis_opener'] + 1; $i < $tokens[$functionPointer]['parenthesis_closer']; $i++) {
+					if ($tokens[$i]['code'] !== T_VARIABLE) {
+						continue;
+					}
+
+					/** @var VariableAnnotation[] $varAnnotations */
+					$varAnnotations = AnnotationHelper::getAnnotationsByName($phpcsFile, $i, sprintf('@%s-var', $prefix));
+					if ($varAnnotations === []) {
+						continue;
+					}
+
+					$parametersAnnotations[$tokens[$i]['content']] = $varAnnotations[0];
+				}
+			}
+
 			/** @var ParameterAnnotation[] $annotations */
 			$annotations = AnnotationHelper::getAnnotationsByName($phpcsFile, $functionPointer, sprintf('@%s-param', $prefix));
 			foreach ($annotations as $parameterAnnotation) {
@@ -429,15 +477,19 @@ class FunctionHelper
 		if (self::isAbstract($file, $functionPosition)) {
 			return 0;
 		}
+		return self::getLineCount($file, $functionPosition, $flags);
+	}
 
+	public static function getLineCount(File $file, int $tokenPosition, int $flags = 0): int
+	{
 		$includeWhitespace = ($flags & self::LINE_INCLUDE_WHITESPACE) === self::LINE_INCLUDE_WHITESPACE;
 		$includeComments = ($flags & self::LINE_INCLUDE_COMMENT) === self::LINE_INCLUDE_COMMENT;
 
 		$tokens = $file->getTokens();
-		$token = $tokens[$functionPosition];
+		$token = $tokens[$tokenPosition];
 
-		$tokenOpenerPosition = $token['scope_opener'];
-		$tokenCloserPosition = $token['scope_closer'];
+		$tokenOpenerPosition = $token['scope_opener'] ?? $tokenPosition;
+		$tokenCloserPosition = $token['scope_closer'] ?? $file->numTokens - 1;
 		$tokenOpenerLine = $tokens[$tokenOpenerPosition]['line'];
 		$tokenCloserLine = $tokens[$tokenCloserPosition]['line'];
 
