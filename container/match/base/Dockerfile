@@ -69,7 +69,7 @@ RUN rm -f ${COMANAGE_MATCH_DIR}/app/tmp \
     && chown -R www-data:www-data ${COMANAGE_MATCH_DIR}/app/tmp \
     && cd /var/www/html \
     && ln -s ${COMANAGE_MATCH_DIR}/app/webroot match \
-    && ln -h www-data:www-data match \
+    && chown -h www-data:www-data match \
     && mkdir ${COMANAGE_MATCH_DIR}/local
 
 RUN a2enmod headers \
