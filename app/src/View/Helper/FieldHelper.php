@@ -72,7 +72,14 @@ class FieldHelper extends Helper {
   
     // Get the field type from the map of fields (e.g. 'boolean', 'string', 'timestamp')
     $fieldMap = $this->getView()->get('vv_field_types');
-    $fieldType = $fieldMap[$fieldName];
+    
+    // $vv_field_types holds the table schema as introspected by Cake.
+    // For viewing Matchgrid Records (/match/matchgrid-records/edit/X),
+    // $fieldName is the API label, but $labelText is the database column
+    // name, so we have to check both locations.
+    $fieldType = (!empty($fieldMap[$fieldName]) 
+                  ? $fieldMap[$fieldName]
+                  : (!empty($fieldMap[$labelText]) ? $fieldMap[$labelText] : ""));
     
     if($labelText) {
       $label = $labelText;

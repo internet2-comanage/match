@@ -30,6 +30,7 @@ declare(strict_types = 1);
 namespace App\Lib\Enum;
 
 class TrustModeEnum extends StandardEnum {
+  const Potential = 'P';
   const Standard  = 'S';
   const Trust     = 'T';
 }

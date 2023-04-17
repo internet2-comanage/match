@@ -275,6 +275,9 @@ msgstr "Suspended"
 msgid "match.en.StatusEnum.S.badge"
 msgstr "Danger"
 
+msgid "match.en.TrustModeEnum.P"
+msgstr "Potential"
+
 msgid "match.en.TrustModeEnum.S"
 msgstr "Standard"
 

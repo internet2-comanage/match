@@ -834,6 +834,7 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     $SystemsOfRecord = TableRegistry::getTableLocator()->get('SystemsOfRecord');
 
     $trustMode = $SystemsOfRecord->getTrustMode($this->mgConfig->id, $sor);
+    $sorMatch = null;  // Only used if TrustMode == Potential
 
     if($trustMode == TrustModeEnum::Trust) {
       Log::write('debug', $sor . "/" . $sorid . " Trust Mode enabled, ignoring existing records in the same SOR");
@@ -850,8 +851,33 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
 
     switch($canonicalMatches->count()) {
       case 1:
-        // Exact match, return
-        return $canonicalMatches;
+        if($trustMode != TrustModeEnum::Potential) {
+          // Exact match, return
+          return $canonicalMatches;
+        }
+
+        // Handling Potential mode is a bit more complicated. First, get the
+        // raw results. Even though count() was 1, $results may have more than
+        // one entry since we're getting the per-row matches. Check to see if
+        // _any_ row matched the SOR.
+
+        $results = $canonicalMatches->getRawResults();
+
+        foreach($results as $rowId => $attrs) {
+          if($attrs['sor'] == $sor) {
+            $sorMatch = $attrs;
+            break;
+          }
+        }
+
+        if(!$sorMatch) {
+          // We matched against a _different_ SOR, so return a canonical match
+
+          return $canonicalMatches;
+        }
+
+        Log::write('debug', $sor . "/" . $sorid . " Trust Mode downgrading result to Potential");
+
         break;
       case 0:
         // Fall through and try potential matches
@@ -873,6 +899,13 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       attributes: $attributes,
       skipSor: $trustMode == TrustModeEnum::Trust
     );
+
+    // Add in the potential match from above, if configured
+
+    if($sorMatch) {
+      // We use a psuedo-rule name
+      $potentialMatches->add($sorMatch, "_trustmode");
+    }
     
     // The calling code generally checks to see if any rules successfully ran,
     // since if there were no valid attributes or rules we treat that as an error.
