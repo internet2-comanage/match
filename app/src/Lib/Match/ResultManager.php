@@ -39,12 +39,16 @@ class ResultManager {
   // for the same referenceId). Attributes are stored in the same format as AttributeManager
   // to faciliate wire representation.
   protected $results = [];
+  // Track which rule created which results. This will only be populated for rules
+  // that generated results.
+  protected $resultRules = [];
   // Keep the raw results as well, to facilitate UI representation.
   protected $rawResults = [];
   // "canonical" or "potential"
   protected $confidenceMode = null;
   protected $attrconfig = [];
-  // We track which rules ran successfully as a way of validating the inbound request
+  // We track which rules ran successfully as a way of validating the inbound request.
+  // This includes rules that did not generate any results.
   protected $successfulRules = [];
   
   /**
@@ -97,6 +101,8 @@ class ResultManager {
     }
     
     $this->results[$referenceId][$rowId] = $parsed;
+
+    $this->resultRules[$rowId] = $rule;
     
     $this->rawResults[$rowId] = $attributes;
   }
@@ -274,6 +280,18 @@ class ResultManager {
     return $ret;
   }
   
+  /**
+   * Get the name of the rule that generated the result for the specified row ID.
+   * 
+   * @since  COmanage Match v1.2.0
+   * @param  int    $rowId  Row to return rule for
+   * @return string         Rule name (if found) or false
+   */
+
+  public function getRuleForResult(int $rowId) {
+    return $this->resultRules[$rowId] ?? false;
+  }
+
   /**
    * Obtain an array of successfully executed rules as reported to the ResultManager.
    * Note that successful rules may have generated no matches.

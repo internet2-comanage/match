@@ -625,7 +625,9 @@ class MatchService { //extends PostgresService {
       ];
       
       foreach($rule->rule_attributes as $ruleattr) {
-        if($ruleattr->search_type == SearchTypeEnum::Skip) {
+        if($ruleattr->search_type == SearchTypeEnum::Skip
+           // We skip invalidate rules as well, these are handled in searchReferenceId()
+           || $ruleattr->search_type == SearchTypeEnum::Invalidate) {
           continue;
         }
         
@@ -849,19 +851,79 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       skipSor: $trustMode == TrustModeEnum::Trust
     );
 
+    // Was a canonical match downgraded?
+    $downgraded = false;
+
     switch($canonicalMatches->count()) {
       case 1:
+        // Before returning this canonical match, we need to perform some checks that
+        // might demote the result to potential. Note that $results may have more than
+        // one row even for a canonical match, since there may be multiple matchgrid
+        // entries that point to the same Reference ID.
+
+        $results = $canonicalMatches->getRawResults();
+
+        // First, check if any Attribute Rules in "Invalidate" mode will demote this result.
+
+        foreach($results as $rowId => $attrs) {
+          // Find the rule that generated this match.
+
+          $rulename = $canonicalMatches->getRuleForResult($rowId);
+
+          foreach($this->mgConfig->canonical_rules as $rule) {
+            if($rule->name == $rulename) {
+              // This is the correct rule, check the Rule Attributes. Note there could
+              // be more than one Rule Attribute with Search Type "Invalidate".
+
+              foreach($rule->rule_attributes as $ruleAttribute) {
+                if($ruleAttribute->search_type == SearchTypeEnum::Invalidate) {
+                  // The name of the attribute for this Rule Attribute, eg "dob".
+                  // This is the column name, not the API name.
+                  $ruleAttributeName = $ruleAttribute->attribute->name;
+
+                  // The value in the search request
+                  $searchValue = $attributes->getValueByAttribute($ruleAttribute->attribute);
+                  // The value in the matched row
+                  $rowValue = $results[$rowId][$ruleAttributeName];
+
+                  // We only perform the validation check if both values are not empty.
+                  if(!empty($searchValue) 
+                     && !empty($rowValue)
+                     && ($searchValue !== $rowValue)) {
+                    // The returned value does not match, invalidate the request and drop
+                    // the result to potential
+
+                    Log::write('debug', $sor . "/" . $sorid . " Invalidate mode for $ruleAttributeName ($rulename) downgrading result to Potential");
+
+                    $downgraded = [
+                      'rule' => "_invalidate",
+                      'attrs' => $attrs
+                    ];
+
+                    // No need to continue with any loop
+                    break 3;
+                  }
+                }
+              }
+
+              // We found the rule we're looking for, no need to continue with the loop
+              break;
+            }
+          }
+
+          // If we have multiple rows, we should have the same rule for each row,
+          // so we can stop after the first.
+          break;
+        }
+
+        if(!$downgraded) {
+          // Next we need to handle Potential Trust Mode, check to see if any result row
+          // matched the SOR.
+
         if($trustMode != TrustModeEnum::Potential) {
           // Exact match, return
           return $canonicalMatches;
         }
-
-        // Handling Potential mode is a bit more complicated. First, get the
-        // raw results. Even though count() was 1, $results may have more than
-        // one entry since we're getting the per-row matches. Check to see if
-        // _any_ row matched the SOR.
-
-        $results = $canonicalMatches->getRawResults();
 
         foreach($results as $rowId => $attrs) {
           if($attrs['sor'] == $sor) {
@@ -876,8 +938,12 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
           return $canonicalMatches;
         }
 
+          $downgraded = [
+            'rule' => "_trustmode",
+            'attrs' => $sorMatch
+          ];
         Log::write('debug', $sor . "/" . $sorid . " Trust Mode downgrading result to Potential");
-
+        }
         break;
       case 0:
         // Fall through and try potential matches
@@ -900,11 +966,11 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
       skipSor: $trustMode == TrustModeEnum::Trust
     );
 
-    // Add in the potential match from above, if configured
+    // Add in the downgraded potential match from above, if configured
 
-    if($sorMatch) {
+    if($downgraded !== false) {
       // We use a psuedo-rule name
-      $potentialMatches->add($sorMatch, "_trustmode");
+      $potentialMatches->add($downgraded['attrs'], $downgraded['rule']);
     }
     
     // The calling code generally checks to see if any rules successfully ran,

@@ -30,9 +30,10 @@ declare(strict_types = 1);
 namespace App\Lib\Enum;
 
 class SearchTypeEnum extends StandardEnum {
-  const Distance  = 'D';
-  const Exact     = 'E';
-  const Mapping   = 'M';
-  const Skip      = 'X';
-  const Substring = 'S';
+  const Distance    = 'D';
+  const Exact       = 'E';
+  const Invalidate  = "IN";
+  const Mapping     = 'M';
+  const Skip        = 'X';
+  const Substring   = 'S';
 }

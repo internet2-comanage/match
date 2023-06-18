@@ -162,7 +162,6 @@
         "index_display": { "type": "boolean" },
         "alphanumeric": { "type": "boolean" },
         "case_sensitive": { "type": "boolean" },
-        "invalidates": { "type": "boolean" },
         "null_equivalents": { "type": "boolean" },
         "search_distance": { "type": "integer" },
         "search_exact": { "type": "boolean" },

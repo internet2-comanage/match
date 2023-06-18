@@ -260,6 +260,9 @@ msgstr "Exact"
 msgid "match.en.SearchTypeEnum.M"
 msgstr "Mapping"
 
+msgid "match.en.SearchTypeEnum.IN"
+msgstr "Invalidate"
+
 msgid "match.en.SearchTypeEnum.X"
 msgstr "Skip"
 
@@ -491,9 +494,6 @@ msgstr "ID"
 
 msgid "match.fd.index_display"
 msgstr "Display Field in Matchgrid Index"
-
-msgid "match.fd.invalidates"
-msgstr "Invalidates"
 
 msgid "match.fd.label"
 msgstr "Label"
