@@ -45,9 +45,12 @@ class Sequence extends ReferenceIdService {
   
   public function generate(\App\Model\Entity\Matchgrid $mgConfig, DBALConnection $dbc) {
     // The prefix is optional and configured by the admin
-    $prefix = $mgConfig->matchgrid_setting->getReferenceIdPrefix($mgConfig->id);
+    $MatchgridSettings = TableRegistry::getTableLocator()->get('MatchgridSettings');
+
+    $prefix = $MatchgridSettings->getReferenceIdPrefix($mgConfig->id);
+    $seqName = $mgConfig->matchgrid_setting->ref_id_sequence_name;
     
-    $sql = "SELECT nextval(' . $mgConfig->matchgrid_setting->ref_id_sequence_name . ')";
+    $sql = "SELECT nextval('$seqName')";
 
     $stmt = $dbc->Prepare($sql);
 

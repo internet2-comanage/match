@@ -3,7 +3,7 @@ version: 0.2
 env:
   shell: bash
   variables:
-    LABEL: "1.1.0"
+    LABEL: "1.1.1"
   exported-variables:
     - LABEL
 
