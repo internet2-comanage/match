@@ -162,7 +162,6 @@
         "index_display": { "type": "boolean" },
         "alphanumeric": { "type": "boolean" },
         "case_sensitive": { "type": "boolean" },
-        "invalidates": { "type": "boolean" },
         "null_equivalents": { "type": "boolean" },
         "search_distance": { "type": "integer" },
         "search_exact": { "type": "boolean" },
@@ -230,6 +229,7 @@
         "id": {},
         "matchgrid_id": {},
         "label": { "type": "string", "size": 64 },
+        "trust_mode": { "type": "string", "size": 2 },
         "resolution_mode": { "type": "string", "size": 2 },
         "notification_email": { "type": "string", "size": 80 }
       },

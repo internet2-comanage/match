@@ -53,6 +53,9 @@ msgid "match.banner.api_users.platform"
 msgstr "This page is for configuring Platform API Users, which have full read/write access to the entire platform. To create API Users restricted to a given Matchgrid, go to the management page for the desired Matchgrid and select <i>API Users</i> from there.<hr />The Match API is available at {0}"
 
 ### Command Line text
+msgid "match.cmd.arg.version"
+msgstr "Version to upgrade to (default: current RELEASE)"
+
 msgid "match.cmd.bl.index.off"
 msgstr "Dropping matchgrid indexes..."
 
@@ -83,11 +86,20 @@ msgstr "Username of initial platform administrator"
 msgid "match.cmd.opt.force"
 msgstr "Force a rerun of setup (only if you know what you are doing)"
 
+msgid "match.cmd.opt.forcecurrent"
+msgstr "Force the specified current version -- ADVANCED USERS ONLY"
+
 msgid "match.cmd.opt.not"
 msgstr "Calculate changes but do not apply"
 
 msgid "match.cmd.opt.skip-match"
 msgstr "Do not run Match Rules while processing records"
+
+msgid "match.cmd.opt.skipdatabase"
+msgstr "Skip database schema update -- ADVANCED USERS ONLY"
+
+msgid "match.cmd.opt.skipvalidation"
+msgstr "Skip version validation -- ADVANCED USERS ONLY"
 
 msgid "match.cmd.se.admin"
 msgstr "- Creating initial administrator permission"
@@ -100,6 +112,24 @@ msgstr "Setup appears to have already run"
 
 msgid "match.cmd.se.salt"
 msgstr "- Generating salt file"
+
+msgid "match.cmd.ug.current"
+msgstr "Current version: {0}"
+
+msgid "match.cmd.ug.ok"
+msgstr "Upgrade completed successfully"
+
+msgid "match.cmd.ug.post"
+msgstr "Executing post-database step ({0})"
+
+msgid "match.cmd.ug.pre"
+msgstr "Executing pre-database step ({0})"
+
+msgid "match.cmd.ug.target"
+msgstr "Target version: {0}"
+
+msgid "match.cmd.ug.120.trust_mode"
+msgstr "- Populating default values for trust_mode"
 
 ### Controllers (Models)
 msgid "match.ct.ApiUsers"
@@ -230,6 +260,9 @@ msgstr "Exact"
 msgid "match.en.SearchTypeEnum.M"
 msgstr "Mapping"
 
+msgid "match.en.SearchTypeEnum.IN"
+msgstr "Invalidate"
+
 msgid "match.en.SearchTypeEnum.X"
 msgstr "Skip"
 
@@ -245,6 +278,15 @@ msgstr "Suspended"
 msgid "match.en.StatusEnum.S.badge"
 msgstr "Danger"
 
+msgid "match.en.TrustModeEnum.P"
+msgstr "Potential"
+
+msgid "match.en.TrustModeEnum.S"
+msgstr "Standard"
+
+msgid "match.en.TrustModeEnum.T"
+msgstr "Trust"
+
 ### Error Messages
 msgid "match.er.args"
 msgstr "Incorrect arguments provided to {0}"
@@ -257,6 +299,21 @@ msgstr "Error at line {0}: {1}"
 
 msgid "match.er.build"
 msgstr "Error applying matchgrid schema: {0}"
+
+msgid "match.er.cmd.ug.blocked"
+msgstr "Cannot automatically upgrade past version {0}. Please upgrade to that version first."
+
+msgid "match.er.cmd.ug.fail"
+msgstr "ERROR: Upgrade failed"
+
+msgid "match.er.cmd.ug.order"
+msgstr "Target version is before current version (cannot downgrade)"
+
+msgid "match.er.cmd.ug.same"
+msgstr "Current and target versions are the same"
+
+msgid "match.er.cmd.ug.version"
+msgstr "Unknown version \"{0}\""
 
 msgid "match.er.db.connect"
 msgstr "Failed to connect to database: {0}"
@@ -438,9 +495,6 @@ msgstr "ID"
 msgid "match.fd.index_display"
 msgstr "Display Field in Matchgrid Index"
 
-msgid "match.fd.invalidates"
-msgstr "Invalidates"
-
 msgid "match.fd.label"
 msgstr "Label"
 
@@ -560,6 +614,9 @@ msgstr "Table Name"
 
 msgid "match.fd.table_name.desc"
 msgstr "Unique name for matchgrid, must be a valid SQL identifier (will be prefixed mg_ for actual table name)"
+
+msgid "match.fd.trust_mode"
+msgstr "Trust Mode"
 
 msgid "match.fd.url"
 msgstr "URL"
@@ -813,3 +870,6 @@ msgstr "Matchgrid: {0}"
 
 msgid "match.ti.properties"
 msgstr "Properties"
+
+msgid "match.ti.user"
+msgstr "User"

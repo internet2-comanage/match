@@ -33,5 +33,9 @@ $indexColumns = [
   'resolution_mode' => [
     'type' => 'enum',
     'class' => 'ResolutionModeEnum'
+  ],
+  'trust_mode' => [
+    'type' => 'enum',
+    'class' => 'TrustModeEnum'
   ]
 ];

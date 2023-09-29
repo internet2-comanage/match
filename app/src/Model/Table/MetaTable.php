@@ -37,15 +37,26 @@ class MetaTable extends Table {
   /**
    * Update the current "upgrade" version.
    *
+   * @since  COmanage Match v1.2.0
+   * @return string     Current "upgrade" version, per the database
+   * @throws RuntimeException
+   */
+  public function getUpgradeVersion(): string {
+    $meta = $this->get(1);
+
+    return $meta->upgrade_version;
+  }
+
+  /**
+   * Update the current "upgrade" version.
+   *
    * @since  COmanage Match v1.0.0
-   * @param  String $version New current version
-   * @return Boolean True on success
+   * @param  string $version New current version
+   * @return bool            True on success
    * @throws RuntimeException
    */
   
-  public function setUpgradeVersion($version) {
-// XXX log this?    print "Setting version to " . $version . "\n";
-    
+  public function setUpgradeVersion(string $version): bool {
     $meta = $this->newEmptyEntity();
     $meta->id = 1;
     $meta->upgrade_version = $version;

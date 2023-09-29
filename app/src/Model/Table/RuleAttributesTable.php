@@ -70,12 +70,14 @@ class RuleAttributesTable extends Table {
       'attributes' => [
         'type' => 'select',
         'model' => 'Attributes',
-        'find'  => 'filterMatchgrid'
+        'find'  => 'filterMatchgrid',
+        'order' => ['name' => 'ASC']
       ],
       'crosscheckAttributes' => [
         'type' => 'select',
         'model' => 'Attributes',
-        'find'  => 'filterMatchgrid'
+        'find'  => 'filterMatchgrid',
+        'order' => ['name' => 'ASC']
       ],
       'searchTypes' => [
         'type' => 'enum',
@@ -120,6 +122,7 @@ class RuleAttributesTable extends Table {
       [ 'rule' => [ 'inList', [
         SearchTypeEnum::Distance,
         SearchTypeEnum::Exact,
+        SearchTypeEnum::Invalidate,
         SearchTypeEnum::Mapping,
         SearchTypeEnum::Skip,
         SearchTypeEnum::Substring

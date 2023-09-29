@@ -47,6 +47,7 @@ function comanage_utils::consume_injected_environment() {
         COMANAGE_MATCH_ADMIN_USERNAME
         COMANAGE_MATCH_DATABASE
         COMANAGE_MATCH_DATABASE_HOST
+        COMANAGE_MATCH_DATABASE_PERSISTENT
         COMANAGE_MATCH_DATABASE_PORT
         COMANAGE_MATCH_DATABASE_USER
         COMANAGE_MATCH_DATABASE_USER_PASSWORD
@@ -195,6 +196,7 @@ function comanage_utils::exec_apache_http_server() {
 # Globals:
 #   COMANAGE_MATCH_DATABASE
 #   COMANAGE_MATCH_DATABASE_HOST
+#   COMANAGE_MATCH_DATABASE_PERSISTENT
 #   COMANAGE_MATCH_DATABASE_PORT
 #   COMANAGE_MATCH_DATABASE_USER
 #   COMANAGE_MATCH_DATABASE_USER_PASSWORD
@@ -230,6 +232,9 @@ function comanage_utils::prepare_database_config() {
       'className' => 'Cake\Database\Connection',
       'driver' => 'Cake\Database\Driver\Postgres',
 EOF
+    php_string+=$'\n      '
+    php_string+="'persistent' => '${COMANAGE_MATCH_DATABASE_PERSISTENT:-false}',"
+
     php_string+=$'\n      '
     php_string+="'host' => '${COMANAGE_MATCH_DATABASE_HOST:-comanage-match-database}',"
 
@@ -973,6 +978,9 @@ function comanage_utils::virtual_host_http_opening() {
 <VirtualHost *:${COMANAGE_MATCH_HTTP_LISTEN_PORT:-80}>
 ServerName ${COMANAGE_MATCH_VIRTUAL_HOST_SCHEME:-http}://${COMANAGE_MATCH_VIRTUAL_HOST_FQDN}:${COMANAGE_MATCH_VIRTUAL_HOST_PORT:-80}
 UseCanonicalName On
+
+Header set Content-Security-Policy "frame-ancestors 'self';"
+
 EOF
 }
 
@@ -999,6 +1007,7 @@ ServerName ${COMANAGE_MATCH_VIRTUAL_HOST_SCHEME:-https}://${COMANAGE_MATCH_VIRTU
 UseCanonicalName On
 
 Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+Header set Content-Security-Policy "frame-ancestors 'self';"
 
 SSLEngine on
 SSLProtocol all -SSLv2 -SSLv3

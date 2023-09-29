@@ -58,7 +58,6 @@
   // String: attribute field name | Array of arrays: [attribute value, candidate id, different?1:0]
   $canAttr = array();
   for($i = 0; $i < count($fieldNames); $i++) {
-
     // Put the field name in the first column.
     $canAttr[$i][0] = $fieldNames[$i];
 
@@ -68,7 +67,7 @@
       foreach($c as $key => $val) {
         if($key == $fieldNames[$i]) {
           $id = $c['id'];
-          $diff = in_array($key,$vv_candidate_diff[$id]) ? 1 : 0;
+          $diff = (isset($vv_candidate_diff[$id]) && in_array($key,$vv_candidate_diff[$id])) ? 1 : 0;
           $canAttr[$i][1][] = [$val, $id, $diff];
         }
       }

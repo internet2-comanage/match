@@ -69,6 +69,17 @@ class FieldHelper extends Helper {
     
     $label = null;
     $desc = null;
+  
+    // Get the field type from the map of fields (e.g. 'boolean', 'string', 'timestamp')
+    $fieldMap = $this->getView()->get('vv_field_types');
+    
+    // $vv_field_types holds the table schema as introspected by Cake.
+    // For viewing Matchgrid Records (/match/matchgrid-records/edit/X),
+    // $fieldName is the API label, but $labelText is the database column
+    // name, so we have to check both locations.
+    $fieldType = (!empty($fieldMap[$fieldName]) 
+                  ? $fieldMap[$fieldName]
+                  : (!empty($fieldMap[$labelText]) ? $fieldMap[$labelText] : ""));
     
     if($labelText) {
       $label = $labelText;
@@ -114,7 +125,15 @@ class FieldHelper extends Helper {
       // This is a read-only timestamp, use the field to render itself
       $control = $this->viewObj->$fieldName->nice();
       $isRequired = false;
+    } elseif(!$this->editable) {
+      // Just output the field value.
+      $control =  $this->viewObj->$fieldName;
     } else {
+      if($fieldType == 'boolean') {
+        // A boolean field is a checkbox. Include the label with the field.
+        $coptions['label'] = $label;
+        $coptions['class'] = 'form-check-input';
+      }
       $control = $this->Form->control($fieldName, $coptions);
     }
     
@@ -140,7 +159,7 @@ class FieldHelper extends Helper {
     return '<li>
       <div class="field-name">
         <div class="field-title">
-          ' . ($this->editable 
+          ' . ($this->editable && !($fieldType == 'boolean')
                ? $this->Form->label($fieldName, $label)
                : $label) 
           . ($isRequired ? ' <span class="required">*</span>' : '') . '

@@ -81,6 +81,21 @@ class StandardController extends AppController {
   }
   
   /**
+   * Standard operations before the view is rendered.
+   *
+   * @since  COmanage Match v1.2.0
+   * @param  EventInterface      $event BeforeRender event
+   * @return \Cake\Http\Response        HTTP Response
+   */
+
+  public function beforeRender(\Cake\Event\EventInterface $event) {
+    // Provide some hints to the views
+    $this->getFieldTypes();
+    
+    return parent::beforeRender($event);
+  }
+  
+  /**
    * Handle a delete action for a Standard object.
    *
    * @since  COmanage Match v1.0.0
@@ -295,6 +310,29 @@ class StandardController extends AppController {
   }
   
   /**
+   * Make a list of fields types suitable for FieldHelper
+   *
+   * @since  COmanage Match v1.2.0
+   */
+  
+  protected function getFieldTypes() {
+    // $this->name = Models (ie: from ModelsTable)
+    $modelsName = $this->name;
+    // $table = the actual table object
+    $table = $this->$modelsName;
+    
+    $schema = $table->getSchema();
+    
+    // We don't pass the schema object as is, partly because cake might change it
+    // and partly to simplify access to the parts the views (FieldHelper, really)
+    // actually need.
+    
+    // Note the schema does have field lengths for strings, but typeMap
+    // doesn't return them and we're not doing anything with them at the moment.
+    $this->set('vv_field_types', $schema->typeMap());
+  }
+  
+  /**
    * Generate an index for a set of Standard Objects.
    *
    * @since  COmanage Match v1.0.0
@@ -367,7 +405,7 @@ class StandardController extends AppController {
     // but it doesn't seem to work in Cake 3/4. So we just use $this->pagination
     // ourselves here.
     
-    $this->set($tableName, $this->Paginator->paginate($query, $this->pagination));
+    $this->set($tableName, $this->paginate($query, $this->pagination));
     $this->set('vv_tablename', $tableName);
     $this->set('vv_modelname', $modelsName);
     

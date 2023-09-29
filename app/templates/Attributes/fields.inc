@@ -37,8 +37,6 @@ if($action == 'add' || $action == 'edit') {
   
   print $this->Field->control('alphanumeric', [], false);
   print $this->Field->control('case_sensitive', [], false);
-// CO-1762
-//  print $this->Field->control('invalidates', [], false);
   print $this->Field->control('null_equivalents', [], false);
   
   print $this->Field->control('search_distance', [], false);
