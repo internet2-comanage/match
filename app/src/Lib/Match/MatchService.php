@@ -1012,7 +1012,10 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
                                             ],
                                             'MatchgridSettings',
                                             'PotentialRules' => [
-                                              'RuleAttributes' => ['Attributes' => 'AttributeGroups'],
+                                              'RuleAttributes' => [
+                                                'Attributes' => 'AttributeGroups',
+                                                'CrosscheckAttributes' => 'AttributeGroups'
+                                              ],
                                               'sort' => ['PotentialRules.ordr' => 'ASC']
                                             ]])
                                  ->firstOrFail();
