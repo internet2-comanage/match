@@ -50,7 +50,7 @@ class AttributeMappingsController extends StandardController {
       
       $this->Flash->success(__('match.rs.AttributeMappings.install'));
     }
-    catch(Exception $e) {
+    catch(\Exception $e) {
       $this->Flash->error($e->getMessage());
     }
     
