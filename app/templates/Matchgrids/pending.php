@@ -49,12 +49,16 @@ if(!empty($banners)) {
 
 <table>
   <tr>
+    <th><?= __('match.fd.id'); ?></th>
     <th><?= __('match.fd.sorid'); ?></th>
     <th><?= __('match.fd.sor'); ?></th>
     <th><?= __('match.fd.request_time'); ?></th>
   </tr>
   <?php foreach($vv_pending as $p): ?>
   <tr class="linked-row spin">
+    <td>
+      <?= $p['id']; ?>
+    </td>
     <td class="row-link">
       <?= $this->Html->link(
         $p['sorid'],
