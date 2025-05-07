@@ -894,7 +894,7 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the time to 00:00:00
+     * Sets the time to 00:00:00
      *
      * @return static
      */
@@ -908,77 +908,83 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the time to 23:59:59
+     * Sets the time to 23:59:59 or 23:59:59.999999
+     * if `$microseconds` is true.
      *
+     * @param bool $microseconds Whether to set microseconds
      * @return static
      */
-    public function endOfDay(): ChronosInterface
+    public function endOfDay(bool $microseconds = false): ChronosInterface
     {
         if (static::class === ChronosDate::class) {
             trigger_error('2.5 endOfDay() will be removed in 3.x.', E_USER_DEPRECATED);
+        }
+
+        if ($microseconds) {
+            return $this->modify('23:59:59.999999');
         }
 
         return $this->modify('23:59:59');
     }
 
     /**
-     * Resets the date to the first day of the month and the time to 00:00:00
+     * Sets the date to the first day of the month and the time to 00:00:00
      *
      * @return static
      */
     public function startOfMonth(): ChronosInterface
     {
         if (static::class === ChronosDate::class) {
-            trigger_error('2.5 startOfMonth() will be removed in 3.x.', E_USER_DEPRECATED);
+            trigger_error('2.5 startOfMonth() will be removed in 3.x. Use firstOfMonth() instead.', E_USER_DEPRECATED);
         }
 
         return $this->modify('first day of this month midnight');
     }
 
     /**
-     * Resets the date to end of the month and time to 23:59:59
+     * Sets the date to end of the month and time to 23:59:59
      *
      * @return static
      */
     public function endOfMonth(): ChronosInterface
     {
         if (static::class === ChronosDate::class) {
-            trigger_error('2.5 endOfMonth() will be removed in 3.x.', E_USER_DEPRECATED);
+            trigger_error('2.5 endOfMonth() will be removed in 3.x. Use lastOfMonth() instead.', E_USER_DEPRECATED);
         }
 
         return $this->modify('last day of this month, 23:59:59');
     }
 
     /**
-     * Resets the date to the first day of the year and the time to 00:00:00
+     * Sets the date to the first day of the year and the time to 00:00:00
      *
      * @return static
      */
     public function startOfYear(): ChronosInterface
     {
         if (static::class === ChronosDate::class) {
-            trigger_error('2.5 startOfYear() will be removed in 3.x.', E_USER_DEPRECATED);
+            trigger_error('2.5 startOfYear() will be removed in 3.x. Use firstOfYear() instead.', E_USER_DEPRECATED);
         }
 
         return $this->modify('first day of january midnight');
     }
 
     /**
-     * Resets the date to end of the year and time to 23:59:59
+     * Sets the date to end of the year and time to 23:59:59
      *
      * @return static
      */
     public function endOfYear(): ChronosInterface
     {
         if (static::class === ChronosDate::class) {
-            trigger_error('2.5 endOfYear() will be removed in 3.x.', E_USER_DEPRECATED);
+            trigger_error('2.5 endOfYear() will be removed in 3.x. Use lastOfYear() instead.', E_USER_DEPRECATED);
         }
 
         return $this->modify('last day of december, 23:59:59');
     }
 
     /**
-     * Resets the date to the first day of the decade and the time to 00:00:00
+     * Sets the date to the first day of the decade and the time to 00:00:00
      *
      * @return static
      */
@@ -990,7 +996,7 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the date to end of the decade and time to 23:59:59
+     * Sets the date to end of the decade and time to 23:59:59
      *
      * @return static
      */
@@ -1002,7 +1008,7 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the date to the first day of the century and the time to 00:00:00
+     * Sets the date to the first day of the century and the time to 00:00:00
      *
      * @return static
      */
@@ -1016,7 +1022,7 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the date to end of the century and time to 23:59:59
+     * Sets the date to end of the century and time to 23:59:59
      *
      * @return static
      */
@@ -1035,7 +1041,7 @@ trait ModifierTrait
     }
 
     /**
-     * Resets the date to the first day of week (defined in $weekStartsAt) and the time to 00:00:00
+     * Sets the date to the first day of week (defined in $weekStartsAt) and the time to 00:00:00
      *
      * @return static
      */
@@ -1045,12 +1051,15 @@ trait ModifierTrait
         if ($dt->dayOfWeek !== static::$weekStartsAt) {
             $dt = $dt->previous(static::$weekStartsAt);
         }
+        if ($dt instanceof ChronosDate) {
+            return $dt;
+        }
 
         return $dt->startOfDay();
     }
 
     /**
-     * Resets the date to end of week (defined in $weekEndsAt) and time to 23:59:59
+     * Sets the date to end of week (defined in $weekEndsAt) and time to 23:59:59
      *
      * @return static
      */
@@ -1059,6 +1068,9 @@ trait ModifierTrait
         $dt = $this;
         if ($dt->dayOfWeek !== static::$weekEndsAt) {
             $dt = $dt->next(static::$weekEndsAt);
+        }
+        if ($dt instanceof ChronosDate) {
+            return $dt;
         }
 
         return $dt->endOfDay();
@@ -1071,7 +1083,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function next(?int $dayOfWeek = null)
     {
@@ -1091,7 +1103,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function previous(?int $dayOfWeek = null)
     {
@@ -1111,7 +1123,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function firstOfMonth(?int $dayOfWeek = null)
     {
@@ -1127,7 +1139,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function lastOfMonth(?int $dayOfWeek = null)
     {
@@ -1144,7 +1156,7 @@ trait ModifierTrait
      *
      * @param int $nth The offset to use.
      * @param int $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static|false
      */
     public function nthOfMonth(int $nth, int $dayOfWeek)
     {
@@ -1162,7 +1174,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function firstOfQuarter(?int $dayOfWeek = null)
     {
@@ -1179,7 +1191,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function lastOfQuarter(?int $dayOfWeek = null)
     {
@@ -1197,7 +1209,7 @@ trait ModifierTrait
      *
      * @param int $nth The offset to use.
      * @param int $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static|false
      */
     public function nthOfQuarter(int $nth, int $dayOfWeek)
     {
@@ -1216,7 +1228,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function firstOfYear(?int $dayOfWeek = null)
     {
@@ -1232,7 +1244,7 @@ trait ModifierTrait
      * to indicate the desired dayOfWeek, ex. ChronosInterface::MONDAY.
      *
      * @param int|null $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static
      */
     public function lastOfYear(?int $dayOfWeek = null)
     {
@@ -1249,7 +1261,7 @@ trait ModifierTrait
      *
      * @param int $nth The offset to use.
      * @param int $dayOfWeek The day of the week to move to.
-     * @return mixed
+     * @return static|false
      */
     public function nthOfYear(int $nth, int $dayOfWeek)
     {

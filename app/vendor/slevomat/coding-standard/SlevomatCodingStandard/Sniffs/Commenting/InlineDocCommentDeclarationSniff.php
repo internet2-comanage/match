@@ -23,6 +23,7 @@ use const T_COMMENT;
 use const T_CONST;
 use const T_DOC_COMMENT_OPEN_TAG;
 use const T_EQUAL;
+use const T_FINAL;
 use const T_FN;
 use const T_FOREACH;
 use const T_LIST;
@@ -45,11 +46,9 @@ class InlineDocCommentDeclarationSniff implements Sniff
 	public const CODE_MISSING_VARIABLE = 'MissingVariable';
 	public const CODE_NO_ASSIGNMENT = 'NoAssignment';
 
-	/** @var bool */
-	public $allowDocCommentAboveReturn = false;
+	public bool $allowDocCommentAboveReturn = false;
 
-	/** @var bool */
-	public $allowAboveNonAssignment = false;
+	public bool $allowAboveNonAssignment = false;
 
 	/**
 	 * @return array<int, (int|string)>
@@ -83,14 +82,14 @@ class InlineDocCommentDeclarationSniff implements Sniff
 
 				$pointerAfterCommentClosePointer = TokenHelper::findNextEffective(
 					$phpcsFile,
-					$tokens[$pointerAfterCommentClosePointer]['attribute_closer'] + 1
+					$tokens[$pointerAfterCommentClosePointer]['attribute_closer'] + 1,
 				);
 			} while (true);
 
 			if (in_array(
 				$tokens[$pointerAfterCommentClosePointer]['code'],
-				[T_PRIVATE, T_PROTECTED, T_PUBLIC, T_READONLY, T_CONST],
-				true
+				[T_PRIVATE, T_PROTECTED, T_PUBLIC, T_READONLY, T_FINAL, T_CONST],
+				true,
 			)) {
 				return;
 			}
@@ -141,7 +140,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 		$fix = $phpcsFile->addFixableError(
 			'Invalid comment type /* */ for inline documentation comment, use /** */.',
 			$commentOpenPointer,
-			self::CODE_INVALID_COMMENT_TYPE
+			self::CODE_INVALID_COMMENT_TYPE,
 		);
 
 		if (!$fix) {
@@ -185,10 +184,10 @@ class InlineDocCommentDeclarationSniff implements Sniff
 					sprintf(
 						'Invalid inline documentation comment format "@var %1$s", expected "@var type %2$s Optional description".',
 						$annotationContent,
-						$variableName
+						$variableName,
 					),
 					$annotation->getStartPointer(),
-					self::CODE_INVALID_FORMAT
+					self::CODE_INVALID_FORMAT,
 				);
 
 				continue;
@@ -199,10 +198,10 @@ class InlineDocCommentDeclarationSniff implements Sniff
 					'Invalid inline documentation comment format "@var %1$s", expected "@var %2$s %3$s".',
 					$annotationContent,
 					$type,
-					$variableName
+					$variableName,
 				),
 				$annotation->getStartPointer(),
-				self::CODE_INVALID_FORMAT
+				self::CODE_INVALID_FORMAT,
 			);
 
 			if (!$fix) {
@@ -216,8 +215,8 @@ class InlineDocCommentDeclarationSniff implements Sniff
 				sprintf(
 					' %s %s ',
 					$type,
-					$variableName
-				)
+					$variableName,
+				),
 			);
 
 			FixerHelper::removeBetweenIncluding($phpcsFile, $annotation->getStartPointer() + 1, $annotation->getEndPointer());
@@ -372,7 +371,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 						T_VARIABLE,
 						$variableName,
 						$listParenthesisOpener + 1,
-						$tokens[$listParenthesisOpener]['parenthesis_closer']
+						$tokens[$listParenthesisOpener]['parenthesis_closer'],
 					);
 					if ($variablePointerInList === null) {
 						if ($tryNo === 2) {
@@ -397,7 +396,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 						T_VARIABLE,
 						$variableName,
 						$codePointer + 1,
-						$tokens[$codePointer]['bracket_closer']
+						$tokens[$codePointer]['bracket_closer'],
 					);
 					if ($variablePointerInList === null) {
 						if ($tryNo === 2) {
@@ -413,7 +412,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 						T_VARIABLE,
 						$variableName,
 						$tokens[$codePointer]['parenthesis_opener'] + 1,
-						$tokens[$codePointer]['parenthesis_closer']
+						$tokens[$codePointer]['parenthesis_closer'],
 					);
 					if ($parameterPointer === null) {
 						if ($tryNo === 2) {
@@ -430,7 +429,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 							T_VARIABLE,
 							$variableName,
 							$tokens[$codePointer]['parenthesis_opener'] + 1,
-							$tokens[$codePointer]['parenthesis_closer']
+							$tokens[$codePointer]['parenthesis_closer'],
 						);
 						if ($variablePointerInWhile === null) {
 							if ($tryNo === 2) {
@@ -453,14 +452,14 @@ class InlineDocCommentDeclarationSniff implements Sniff
 							$phpcsFile,
 							T_AS,
 							$tokens[$codePointer]['parenthesis_opener'] + 1,
-							$tokens[$codePointer]['parenthesis_closer']
+							$tokens[$codePointer]['parenthesis_closer'],
 						);
 						$variablePointerInForeach = TokenHelper::findNextContent(
 							$phpcsFile,
 							T_VARIABLE,
 							$variableName,
 							$asPointer + 1,
-							$tokens[$codePointer]['parenthesis_closer']
+							$tokens[$codePointer]['parenthesis_closer'],
 						);
 						if ($variablePointerInForeach === null) {
 							if ($tryNo === 2) {
