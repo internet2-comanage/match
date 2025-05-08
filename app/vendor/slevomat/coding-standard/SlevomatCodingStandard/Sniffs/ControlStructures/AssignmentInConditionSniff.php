@@ -19,8 +19,7 @@ class AssignmentInConditionSniff implements Sniff
 
 	public const CODE_ASSIGNMENT_IN_CONDITION = 'AssignmentInCondition';
 
-	/** @var bool */
-	public $ignoreAssignmentsInsideFunctionCalls = false;
+	public bool $ignoreAssignmentsInsideFunctionCalls = false;
 
 	/**
 	 * @return array<int, (int|string)>
@@ -42,6 +41,7 @@ class AssignmentInConditionSniff implements Sniff
 	{
 		$tokens = $phpcsFile->getTokens();
 		$token = $tokens[$conditionStartPointer];
+
 		if ($token['code'] === T_DO) {
 			$whilePointer = TokenHelper::findNext($phpcsFile, T_WHILE, $token['scope_closer'] + 1);
 			$whileToken = $tokens[$whilePointer];
@@ -53,6 +53,14 @@ class AssignmentInConditionSniff implements Sniff
 			$parenthesisCloser = $token['parenthesis_closer'];
 			$type = $token['code'] === T_IF ? 'if' : 'elseif';
 		}
+
+		if (
+			$parenthesisOpener === null
+			|| $parenthesisCloser === null
+		) {
+			return;
+		}
+
 		$this->processCondition($phpcsFile, $parenthesisOpener, $parenthesisCloser, $type);
 	}
 
@@ -71,9 +79,9 @@ class AssignmentInConditionSniff implements Sniff
 		$tokens = $phpcsFile->getTokens();
 
 		foreach ($equalsTokenPointers as $equalsTokenPointer) {
+			/** @var non-empty-list<int> $parenthesisStarts */
 			$parenthesisStarts = array_keys($tokens[$equalsTokenPointer]['nested_parenthesis']);
 
-			/** @var int $insideParenthesis */
 			$insideParenthesis = max($parenthesisStarts);
 			if ($insideParenthesis === $parenthesisOpener) {
 				$this->error($phpcsFile, $conditionType, $equalsTokenPointer);
@@ -84,7 +92,7 @@ class AssignmentInConditionSniff implements Sniff
 				$phpcsFile,
 				TokenHelper::getOnlyNameTokenCodes(),
 				$insideParenthesis,
-				$parenthesisOpener
+				$parenthesisOpener,
 			);
 			if ($functionCall !== null) {
 				continue;
@@ -99,7 +107,7 @@ class AssignmentInConditionSniff implements Sniff
 		$phpcsFile->addError(
 			sprintf('Assignment in %s condition is not allowed.', $conditionType),
 			$equalsTokenPointer,
-			self::CODE_ASSIGNMENT_IN_CONDITION
+			self::CODE_ASSIGNMENT_IN_CONDITION,
 		);
 	}
 

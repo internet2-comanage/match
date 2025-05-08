@@ -294,6 +294,9 @@ msgstr "Incorrect arguments provided to {0}"
 msgid "match.er.attr.req"
 msgstr "Required attribute {0} not found in request"
 
+msgid "match.er.attrmap.unknown"
+msgstr "Unknown Attribute Map {0}"
+
 msgid "match.er.bl.line"
 msgstr "Error at line {0}: {1}"
 
@@ -353,6 +356,9 @@ msgstr "A Matchgrid with table name {0} already exists"
 
 msgid "match.er.mg.notfound"
 msgstr "Matchgrid table not found, was the Matchgrid built? ({0})"
+
+msgid "match.er.mg.rename"
+msgstr "A Matchgrid cannot be renamed"
 
 msgid "match.er.mgid"
 msgstr "Could not find Matchgrid ID in request"

@@ -30,7 +30,7 @@ $localTemplate = LOCAL . DS . 'templates' . DS . 'Email' . DS . 'text' . DS . 'p
 <?php if(is_readable($localTemplate)): ?>
 <?php include($localTemplate); ?>
 <?php else: ?>
-?>
+
 A new potential match is available for your review. You may access the
 pending request at this URL:
 
