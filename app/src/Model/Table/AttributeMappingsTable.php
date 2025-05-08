@@ -62,10 +62,15 @@ class AttributeMappingsTable extends Table {
    * 
    * @param  int    $attributeMapId Attribute Map ID to install into
    * @param  string $mapping        Mapping to install, currently only "nicknames.en" is supported
+   * @throws \InvalidArgumentException
    * @throws \RuntimeException
    */
   
   public function install(int $attributeMapId, string $mapping) {
+    if($mapping != 'nicknames.en') {
+      throw new \InvalidArgumentException(__('match.er.attrmap.unknown', $mapping));
+    }
+
     // For now, we assume this is the CSV file from this project:
     // https://github.com/carltonnorthern/nickname-and-diminutive-names-lookup
     $infile = fopen(ROOT . DS . "vendor" . DS . "nicknames" . DS . "names.csv", "r");

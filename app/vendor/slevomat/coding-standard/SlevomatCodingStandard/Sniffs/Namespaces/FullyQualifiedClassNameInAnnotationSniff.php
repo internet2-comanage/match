@@ -12,8 +12,10 @@ use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\NamespaceHelper;
 use SlevomatCodingStandard\Helpers\PhpDocParserHelper;
 use SlevomatCodingStandard\Helpers\ReferencedName;
+use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TypeHelper;
 use SlevomatCodingStandard\Helpers\TypeHintHelper;
+use function in_array;
 use function sprintf;
 use function strtolower;
 use const T_DOC_COMMENT_OPEN_TAG;
@@ -22,6 +24,9 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 {
 
 	public const CODE_NON_FULLY_QUALIFIED_CLASS_NAME = 'NonFullyQualifiedClassName';
+
+	/** @var list<string> */
+	public array $ignoredAnnotationNames = [];
 
 	/**
 	 * @return array<int, (int|string)>
@@ -40,10 +45,12 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 	public function process(File $phpcsFile, $docCommentOpenPointer): void
 	{
 		$annotations = AnnotationHelper::getAnnotations($phpcsFile, $docCommentOpenPointer);
+		$this->ignoredAnnotationNames = SniffSettingsHelper::normalizeArray($this->ignoredAnnotationNames);
 
 		foreach ($annotations as $annotation) {
-			/** @var list<IdentifierTypeNode> $identifierTypeNodes */
 			$identifierTypeNodes = AnnotationHelper::getAnnotationNodesByType($annotation->getNode(), IdentifierTypeNode::class);
+
+			$annotationName = $annotation->getName();
 
 			foreach ($identifierTypeNodes as $typeHintNode) {
 				$typeHint = $typeHintNode->name;
@@ -58,6 +65,10 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					continue;
 				}
 
+				if (in_array($annotationName, $this->ignoredAnnotationNames, true)) {
+					continue;
+				}
+
 				$fullyQualifiedTypeHint = TypeHintHelper::getFullyQualifiedTypeHint($phpcsFile, $docCommentOpenPointer, $typeHint);
 				if ($fullyQualifiedTypeHint === $typeHint) {
 					continue;
@@ -66,7 +77,7 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 				$fix = $phpcsFile->addFixableError(sprintf(
 					'Class name %s in %s should be referenced via a fully qualified name.',
 					$fullyQualifiedTypeHint,
-					$annotation->getName()
+					$annotationName,
 				), $annotation->getStartPointer(), self::CODE_NON_FULLY_QUALIFIED_CLASS_NAME);
 
 				if (!$fix) {
@@ -79,7 +90,7 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					$parsedDocComment,
 					$annotation,
 					$typeHintNode,
-					new IdentifierTypeNode($fullyQualifiedTypeHint)
+					new IdentifierTypeNode($fullyQualifiedTypeHint),
 				);
 
 				$phpcsFile->fixer->beginChangeset();
@@ -88,13 +99,12 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					$phpcsFile,
 					$parsedDocComment->getOpenPointer(),
 					$parsedDocComment->getClosePointer(),
-					$fixedDocComment
+					$fixedDocComment,
 				);
 
 				$phpcsFile->fixer->endChangeset();
 			}
 
-			/** @var list<ConstFetchNode> $constantFetchNodes */
 			$constantFetchNodes = AnnotationHelper::getAnnotationNodesByType($annotation->getNode(), ConstFetchNode::class);
 
 			foreach ($constantFetchNodes as $constantFetchNode) {
@@ -120,7 +130,7 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					'%s name %s in %s should be referenced via a fully qualified name.',
 					$isClassConstant ? 'Class' : 'Constant',
 					$fullyQualifiedTypeHint,
-					$annotation->getName()
+					$annotationName,
 				), $annotation->getStartPointer(), self::CODE_NON_FULLY_QUALIFIED_CLASS_NAME);
 
 				if (!$fix) {
@@ -140,7 +150,7 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					$parsedDocComment,
 					$annotation,
 					$constantFetchNode,
-					$fixedConstantFetchNode
+					$fixedConstantFetchNode,
 				);
 
 				$phpcsFile->fixer->beginChangeset();
@@ -149,7 +159,7 @@ class FullyQualifiedClassNameInAnnotationSniff implements Sniff
 					$phpcsFile,
 					$parsedDocComment->getOpenPointer(),
 					$parsedDocComment->getClosePointer(),
-					$fixedDocComment
+					$fixedDocComment,
 				);
 
 				$phpcsFile->fixer->endChangeset();

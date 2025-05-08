@@ -27,6 +27,7 @@ use function strcmp;
 use function uasort;
 use const T_COMMA;
 use const T_OPEN_TAG;
+use const T_OPEN_USE_GROUP;
 use const T_SEMICOLON;
 
 class AlphabeticallySortedUsesSniff implements Sniff
@@ -34,11 +35,9 @@ class AlphabeticallySortedUsesSniff implements Sniff
 
 	public const CODE_INCORRECT_ORDER = 'IncorrectlyOrderedUses';
 
-	/** @var bool */
-	public $psr12Compatible = true;
+	public bool $psr12Compatible = true;
 
-	/** @var bool */
-	public $caseSensitive = false;
+	public bool $caseSensitive = false;
 
 	/**
 	 * @return array<int, (int|string)>
@@ -57,6 +56,12 @@ class AlphabeticallySortedUsesSniff implements Sniff
 	public function process(File $phpcsFile, $openTagPointer): void
 	{
 		if (TokenHelper::findPrevious($phpcsFile, T_OPEN_TAG, $openTagPointer - 1) !== null) {
+			return;
+		}
+
+		// If there are any 'use group' statements then we cannot sort and fix the file.
+		$groupUsePointer = TokenHelper::findNext($phpcsFile, T_OPEN_USE_GROUP, $openTagPointer);
+		if ($groupUsePointer !== null) {
 			return;
 		}
 
@@ -85,7 +90,7 @@ class AlphabeticallySortedUsesSniff implements Sniff
 						$errorParameters = [
 							sprintf(
 								'Use statements should be sorted alphabetically. The first wrong one is %s.',
-								$useStatement->getFullyQualifiedTypeName()
+								$useStatement->getFullyQualifiedTypeName(),
 							),
 							$useStatement->getPointer(),
 							self::CODE_INCORRECT_ORDER,
@@ -145,7 +150,7 @@ class AlphabeticallySortedUsesSniff implements Sniff
 			$commentsBefore[$useStatement->getPointer()] = TokenHelper::getContent(
 				$phpcsFile,
 				$commentStartPointer,
-				$pointerBeforeUseStatement
+				$pointerBeforeUseStatement,
 			);
 
 			if ($firstPointer === $useStatement->getPointer()) {
@@ -153,9 +158,7 @@ class AlphabeticallySortedUsesSniff implements Sniff
 			}
 		}
 
-		uasort($useStatements, function (UseStatement $a, UseStatement $b): int {
-			return $this->compareUseStatements($a, $b);
-		});
+		uasort($useStatements, fn (UseStatement $a, UseStatement $b): int => $this->compareUseStatements($a, $b));
 
 		$phpcsFile->fixer->beginChangeset();
 
@@ -186,9 +189,9 @@ class AlphabeticallySortedUsesSniff implements Sniff
 					$commentBefore,
 					$useTypeFormatted,
 					$useStatement->getFullyQualifiedTypeName(),
-					$useStatement->getNameAsReferencedInFile()
+					$useStatement->getNameAsReferencedInFile(),
 				);
-			}, $useStatements))
+			}, $useStatements)),
 		);
 		$phpcsFile->fixer->endChangeset();
 	}
