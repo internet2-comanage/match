@@ -17,28 +17,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- * 
+ *
  * @link          http://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
-
-// On page load, call any defined initialization functions.
-// Make sure function is defined before calling.
-function js_onload_call_hooks() {
-  if(window.js_local_onload) {
-    js_local_onload();
-  }
-}
-
-// On form submit, call any defined functions.
-// Make sure function is defined before calling.
-function js_onsubmit_call_hooks() {
-  if(window.js_local_onsubmit) {
-    js_local_onsubmit();
-  }
-}
 
 // Generate flash notifications for messages
 function generateFlash(text, type) {
@@ -201,8 +185,8 @@ function limitPage(pageLimit,recordCount,currentPage) {
 }
 
 // Clear the top search form for index views
-// formObj         - form object (DOM form obj, required)
-function clearTopSearch(formObj) {
+function clearTopSearch() {
+  const formObj = document.getElementById('top-search-form');
   for (var i=0; i<formObj.elements.length; i++) {
     if(formObj.elements[i].type != 'hidden') {
       formObj.elements[i].disabled = true;

@@ -28,7 +28,7 @@
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 ?>
-<script type="text/javascript">
+<script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
   
   function fields_update_gadgets() {
@@ -44,17 +44,21 @@ use \App\Lib\Enum\SearchTypeEnum;
       $("#match-empty").closest('li').show();
     }
   }
-  
-  function js_local_onload() {
+
+  $(function() {
     fields_update_gadgets();
-  }
+
+    $('#required').change(function() {
+      fields_update_gadgets();
+    });
+  });
 </script>
-<?php  
+<?php
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
   print $this->Field->control('attribute_id', ['empty' => true]);
   print $this->Field->control('crosscheck_attribute_id', ['empty' => true], false, __('match.fd.RuleAttributes.crosscheck_attribute_id'));
   print $this->Field->control('search_type', ['empty' => true]);
-  print $this->Field->control('required', ['onChange'=>'fields_update_gadgets();'], false);
+  print $this->Field->control('required', [], false);
   print $this->Field->control('match_empty', [], false);
 }

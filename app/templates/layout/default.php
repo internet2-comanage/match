@@ -53,6 +53,11 @@
       'co-responsive'
     ]) . "\n"; ?>
 
+    <!-- Load jQuery at the top -->
+    <?= $this->Html->script([
+      'jquery/jquery.min.js'
+    ]) . "\n"; ?>
+
     <!-- Include external files and scripts -->
     <?= $this->fetch('meta') ?>
     <?= $this->fetch('css') ?>
@@ -72,7 +77,7 @@
       $bodyClasses .= ' logged-out';
     }
   ?>
-  <body class="<?= $bodyClasses ?>" onload="js_onload_call_hooks()">
+  <body class="<?= $bodyClasses ?>">
     <div id="skip-to-content-box">
       <a href="#content-start" id="skip-to-content" class="nospin"><?= __('match.op.skip_to_content') ?></a>
     </div>
@@ -159,7 +164,6 @@
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'jquery/jquery.min.js',
       'bootstrap/bootstrap.bundle.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/noty/jquery.noty.js',

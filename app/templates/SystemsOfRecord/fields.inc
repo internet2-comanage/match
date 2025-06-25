@@ -28,7 +28,7 @@
 use \App\Lib\Enum\ResolutionModeEnum;
 use \App\Lib\Enum\TrustModeEnum;
 ?>
-<script type="text/javascript">
+<script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
 
   function fields_update_gadgets() {
@@ -43,9 +43,13 @@ use \App\Lib\Enum\TrustModeEnum;
     }
   }
 
-  function js_local_onload() {
+  $(function() {
     fields_update_gadgets();
-  }
+
+    $('#resolution-mode').change(function() {
+      fields_update_gadgets();
+    });
+  });
 </script>
 <?php
 // This view does not support read-only
@@ -56,9 +60,8 @@ if($action == 'add' || $action == 'edit') {
                               ['empty' => true,
                                'default' => TrustModeEnum::Standard ]);
 
-  print $this->Field->control('resolution_mode', 
-                              ['empty' => true,
-                               'onChange' => 'fields_update_gadgets();']);
-  
+  print $this->Field->control('resolution_mode',
+                              ['empty' => true]);
+
   print $this->Field->control('notification_email', [], false);
 }

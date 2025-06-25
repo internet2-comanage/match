@@ -217,12 +217,12 @@
   </table>
 </div>
 
-<script>
-  function js_local_onload() {
+<script nonce="<?= $vv_js_nonce ?>">
+  $(function() {
     // Handle display-mode switching
     $('.view-controls input').click(function () {
       // Remove existing view-mode classes and add the new class equal to the view-controls switch ID
       $('#reconcile-table').removeClass('view-mode-diff view-mode-match view-mode-both').addClass($(this).attr('id'));
     });
-  }
-</script>  
+  });
+</script>

@@ -19,7 +19,7 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- * 
+ *
  * @link          http://www.internet2.edu/comanage COmanage Project
  * @package       match
  * @since         COmanage Match v1.0.0
@@ -27,7 +27,7 @@
  */
 ?>
 
-<script>
+<script nonce="<?= $vv_js_nonce ?>">
   $(function() {
     // Focus any designated form element
     $('.focusFirst').focus();
@@ -141,12 +141,12 @@
     });
 
     // Clear all top filters from the filter bar
-    $("#top-search-clear-all-button").click(function(e) {
+    $("#top-search-clear-all-button, #top-search-clear").click(function(e) {
       e.preventDefault();
       e.stopPropagation();
-      $(this).hide();
+      $("#top-search-clear-all-button").hide();
       $("#top-search-toggle .top-search-active-filter").hide();
-      $("#top-search-clear").click();
+      clearTopSearch();
     });
 
     // Make all submit buttons pretty (Bootstrap)
@@ -191,6 +191,22 @@
       }
 
     });
+
+    <?php if(isset($this->Paginator)): ?>
+      // PAGINATION FUNCTIONS
+      $('#goto-page').submit(function() {
+        gotoPage(this.pageNum.value,
+          <?= $this->Paginator->counter('{{pages}}') ?>,
+          '<?= __('match.er.pagenum.nan') ?>',
+          '<?= __('match.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]) ?>',
+          '<?= $this->Paginator->generateUrl() ?>');
+        return false;
+      });
+
+      $('#pagination-limit').change(function() {
+        $(this).closest('form').submit();
+      });
+    <?php endif; ?>
 
   });
 

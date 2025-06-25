@@ -27,7 +27,7 @@
 
 use \App\Lib\Enum\ReferenceIdEnum;
 ?>
-<script type="text/javascript">
+<script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
   
   function fields_update_gadgets() {
@@ -43,17 +43,20 @@ use \App\Lib\Enum\ReferenceIdEnum;
       $("#referenceid-start").closest('li').hide();
     }
   }
-  
-  function js_local_onload() {
+
+  $(function() {
     fields_update_gadgets();
-  }
+
+    $('#referenceid-method').change(function() {
+      fields_update_gadgets();
+    });
+  });
 </script>
 <?php
 // This view does not support read-only
 if($action == 'edit') {
   print $this->Field->control('referenceid_method',
-                              ['empty' => true,
-                               'onChange' => 'fields_update_gadgets();']);
+                              ['empty' => true]);
 
   print $this->Field->control('referenceid_start',
                               ['default' => 1001]);
