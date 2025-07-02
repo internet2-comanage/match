@@ -62,10 +62,21 @@
       <input type="text" size="3" name="pageNum" id="pageNum"/>
       <input type="submit" value="<?= __($product.'.op.go') ?>"/>
     </form>
+
+    <script nonce="<?= $vv_js_nonce ?>">
+      $('#goto-page').submit(function() {
+        gotoPage(this.pageNum.value,
+          <?= $this->Paginator->counter('{{pages}}') ?>,
+          '<?= __('match.er.pagenum.nan') ?>',
+          '<?= __('match.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]) ?>',
+          '<?= $this->Paginator->generateUrl() ?>');
+        return false;
+      });
+    </script>
   <?php endif; ?>
 
-  <?php
-    if($this->Paginator->counter('{{count}}') > 25) {
+  <?php if($this->Paginator->counter('{{count}}') > 25): ?>
+    <?php 
       // Provide a form for setting the page limit.
       // Default is 25 records, current maximum is 100.
       // For now we will simply hard-code the options from 25 - 100.
@@ -98,7 +109,15 @@
       ]);
       
       print $this->Form->end();
-    }
-  ?>
+    ?>
+    
+    <script nonce="<?= $vv_js_nonce ?>">
+      $('#pagination-limit').change(function() {
+        $(this).closest('form').submit();
+      });
+    </script>
+    
+  <?php endif; ?>
+  
 </div>
 

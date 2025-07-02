@@ -1,5 +1,5 @@
 /**
- * COmanage Match Default JavaScript
+ * COmanage Match JavaScript Function Library
  *
  * Portions licensed to the University Corporation for Advanced Internet
  * Development, Inc. ("UCAID") under one or more contributor license agreements.

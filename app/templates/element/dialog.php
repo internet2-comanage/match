@@ -35,7 +35,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title" id="dialog-title"><?= __('match.op.confirm'); ?></h2>
-        <button type="button" class="btn-close nospin" data-bs-dismiss="modal" aria-label="Close"/>
+        <button type="button" class="btn-close nospin" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div id="dialog-text" class="modal-body">
       </div>
