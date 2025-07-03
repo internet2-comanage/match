@@ -169,8 +169,8 @@
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',
       'jquery/noty/themes/comanage.js',
-      'comanage/comanage-lib.js',
-      'comanage/comanage-onload.js'
+      'comanage/match-lib.js',
+      'comanage/match-onload.js'
     ]) . "\n" ?>
     
     <!-- Render Flash Messages when present -->
