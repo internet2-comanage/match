@@ -25,13 +25,12 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+$fields = [];
+
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('description');
-  
-  print $this->Field->control('url');
-
-  print $this->Field->control('username', [], false);
-
-  print $this->Field->control('password', [], false);
+  $fields[] = ['fieldName' => 'description'];
+  $fields[] = ['fieldName' => 'url'];
+  $fields[] = ['fieldName' => 'username', 'required' => false];
+  $fields[] = ['fieldName' => 'password', 'required' => false];
 }

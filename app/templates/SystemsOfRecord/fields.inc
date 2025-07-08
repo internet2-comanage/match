@@ -27,7 +27,18 @@
 
 use \App\Lib\Enum\ResolutionModeEnum;
 use \App\Lib\Enum\TrustModeEnum;
+
+$fields = [];
+
+// This view does not support read-only
+if($action == 'add' || $action == 'edit') {
+  $fields[] = ['fieldName' => 'label'];
+  $fields[] = ['fieldName' => 'trust_mode', 'options' => ['empty' => true, 'default' => TrustModeEnum::Standard ]];
+  $fields[] = ['fieldName' => 'resolution_mode', 'options' => ['empty' => true]];
+  $fields[] = ['fieldName' => 'notification_email', 'required' => false];
+}
 ?>
+
 <script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
 
@@ -51,17 +62,3 @@ use \App\Lib\Enum\TrustModeEnum;
     });
   });
 </script>
-<?php
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('label');
-  
-  print $this->Field->control('trust_mode',
-                              ['empty' => true,
-                               'default' => TrustModeEnum::Standard ]);
-
-  print $this->Field->control('resolution_mode',
-                              ['empty' => true]);
-
-  print $this->Field->control('notification_email', [], false);
-}

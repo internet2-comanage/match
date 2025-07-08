@@ -33,6 +33,9 @@ $action = $this->request->getParam('action');
 // $this->name = Models
 $modelsName = $this->name;
 
+// Include fields configuration for the form
+include(TEMPLATES . $modelsName . DS . "fields.inc");
+
 // Include subnavigation structures on add/edit/view pages
 // XXX: if fields.inc is made configuration only, move the contents of fields-nav.inc into fields.inc
 // Include subnav on all but the top-level object's Add view when subnav exists.
@@ -250,10 +253,15 @@ if(!empty($vv_primary_link)) {
 
 print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'));
 
-include(TEMPLATES . $modelsName . DS . "fields.inc");
+if(!empty($fields)) {
+  // Output the visible fields from the fields.inc configuration
+  foreach($fields as $field) {
+    print $this->Field->control(...$field);
+  }
+}
 
 if(!empty($hidden)) {
-  // Inject any hidden variables set by the include file
+  // Inject any hidden fields set by the fields.inc configuration
   foreach($hidden as $attr => $v) {
     print $this->Form->hidden($attr, ['value' => $v]);
   }

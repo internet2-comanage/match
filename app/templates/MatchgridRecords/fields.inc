@@ -25,9 +25,22 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+$fields = [];
+
 if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('sor', ['type' => 'select', 'options' => $sor, 'empty' => __('match.fd.select'), 'required' => true]);
-  print $this->Field->control('sorid', ['required' => true]);
+  // Define interactive fields
+  $fields[] = [
+    'fieldName' => 'sor', 
+    'options' => [
+      'type' => 'select', 
+      'options' => $sor, 
+      'empty' => __('match.fd.select'), 
+      'required' => true]
+  ];
+  $fields[] = [
+    'fieldName' => 'sorid', 
+    'options' => ['required' => true]
+  ];
   
   foreach($attributes as $attr) {
     $options = [];
@@ -46,15 +59,29 @@ if($action == 'add' || $action == 'edit') {
     if($action == 'edit') {
       $options['default'] = $vv_obj->{$attr->name};
     }
-    
-    print $this->Field->control($f, $options, false, $attr->name);
+
+    $fields[] = [
+      'fieldName' => $f, 
+      'options' => $options, 
+      'required' => false, 
+      'labelText' => $attr->name
+    ];
   }
-  
-  print $this->Field->control('referenceid', [], false, __('match.fd.referenceid', [1]));
+
+  $fields[] = [
+    'fieldName' => 'referenceid', 
+    'required' =>  false, 
+    'labelText' =>  __('match.fd.referenceid', [1])
+  ];
 }
 
 if($action == 'edit') {
-  print $this->Field->control('request_time');
+  $fields[] = [
+    'fieldName' => 'request_time'
+  ];
   // Force resolution to read only since it might not be populated
-  print $this->Field->control('resolution_time', ['readonly' => true]);
+  $fields[] = [
+    'fieldName' => 'resolution_time',
+    'options' => ['readonly' => true]
+  ];
 }

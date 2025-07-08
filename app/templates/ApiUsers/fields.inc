@@ -25,6 +25,7 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+$fields = [];
 $def = "";
 
 if(!empty($vv_cur_mg->table_name)) {
@@ -34,10 +35,10 @@ if(!empty($vv_cur_mg->table_name)) {
 
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('username', ['default' => $def]);
-  print $this->Field->control('password');
+  $fields[] = ['fieldName' => 'username', 'options' => ['default' => $def]];
+  $fields[] = ['fieldName' => 'password'];
   if(isset($vv_cur_mg)) {
     // Don't require a system of record ID if we're not in a matchgrid context
-    print $this->Field->control('system_of_record_id', ['empty' => true], false);
+    $fields[] = ['fieldName' => 'system_of_record_id', 'options' => ['empty' => true], 'required' => false];
   }
 }

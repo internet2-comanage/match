@@ -25,12 +25,11 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+$fields = [];
+
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('table_name');
-  
-  print $this->Field->control('description', [], false);
-
-  print $this->Field->control('status',
-                              ['empty' => false]);
+  $fields[] = ['fieldName' => 'table_name'];
+  $fields[] = ['fieldName' => 'description', 'required' => false];
+  $fields[] = ['fieldName' => 'status', 'options' => ['empty' => false]];
 }

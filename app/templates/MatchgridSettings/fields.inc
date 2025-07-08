@@ -26,13 +26,30 @@
  */
 
 use \App\Lib\Enum\ReferenceIdEnum;
+
+$fields = [];
+
+// This view does not support read-only
+if($action == 'edit') {
+  $fields[] = ['fieldName' => 'referenceid_method', 'options' => ['empty' => true]];
+  $fields[] = ['fieldName' => 'referenceid_start', 'options' => ['default' => 1001]];
+  $fields[] = ['fieldName' => 'referenceid_prefix', 'required' => false];
+  $fields[] = ['fieldName' => 'notification_email', 'required' => false];
+  $fields[] = [
+    'fieldName' => 'resolution_notification_endpoint_id',
+    'options' =>['empty' => true],
+    'required' => false,
+    'labelText' => __('match.fd.resolution_notification_endpoint')
+  ];
+}
 ?>
+
 <script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
   
   function fields_update_gadgets() {
     // Hide or show gadgets according to current state
-    
+
     var method = document.getElementById('referenceid-method').value;
 
     if(method == '<?= ReferenceIdEnum::Sequence ?>') {
@@ -52,21 +69,3 @@ use \App\Lib\Enum\ReferenceIdEnum;
     });
   });
 </script>
-<?php
-// This view does not support read-only
-if($action == 'edit') {
-  print $this->Field->control('referenceid_method',
-                              ['empty' => true]);
-
-  print $this->Field->control('referenceid_start',
-                              ['default' => 1001]);
-  
-  print $this->Field->control('referenceid_prefix', [], false);
-  
-  print $this->Field->control('notification_email', [], false);
-
-  print $this->Field->control('resolution_notification_endpoint_id',
-                              ['empty' => true],
-                              false,
-                              __('match.fd.resolution_notification_endpoint'));
-}

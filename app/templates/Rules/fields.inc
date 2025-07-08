@@ -25,10 +25,22 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
+$fields = [];
+
 // This view does not support read-only
 if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('name');
-  print $this->Field->control('description', [], false);
-  print $this->Field->control('confidence_mode', ['empty' => true]);
-  print $this->Field->control('ordr', [], false);
+  // Define interactive fields
+  $fields[] = ['fieldName' => 'name'];
+  $fields[] = ['fieldName' => 'description', 'required' => false];
+  $fields[] = ['fieldName' => 'confidence_mode', 'options' => ['empty' => true]];
+  $fields[] = ['fieldName' => 'ordr', 'required' => false];
 }
+
+// Top links
+$topLinks = [];
+
+// Subnavigation tabs
+$subnav = [
+  'name' => 'rule',
+  'active' => 'properties'
+];

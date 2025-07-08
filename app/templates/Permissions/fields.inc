@@ -26,15 +26,25 @@
  */
 
 use \App\Lib\Enum\PermissionEnum;
+
+$fields = [];
+
+// This view does not support read-only
+if($action == 'add' || $action == 'edit') {
+  $fields[] = ['fieldName' => 'username'];
+  $fields[] = ['fieldName' => 'permission', 'options' => ['empty' => true]];
+  $fields[] = ['fieldName' => 'matchgrid_id', 'options' => ['empty' => true]];
+}
 ?>
+
 <script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
-  
+
   function fields_update_gadgets() {
     // Hide or show gadgets according to current state
-    
+
     var perm = document.getElementById('permission').value;
-    
+
     if(perm == '<?= PermissionEnum::PlatformAdmin ?>') {
       $("#matchgrid-id").closest('li').hide();
       // Blank out Matchgrid ID
@@ -52,12 +62,3 @@ use \App\Lib\Enum\PermissionEnum;
     });
   });
 </script>
-<?php
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('username');
-
-  print $this->Field->control('permission', ['empty' => true]);
-
-  print $this->Field->control('matchgrid_id', ['empty' => true]);
-}

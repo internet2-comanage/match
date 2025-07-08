@@ -27,15 +27,42 @@
 
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\SearchTypeEnum;
+
+$fields = [];
+
+// This view does not support read-only
+if($action == 'add' || $action == 'edit') {
+  $fields[] = ['fieldName' => 'attribute_id', 'options' => ['empty' => true]];
+  $fields[] = [
+    'fieldName' => 'crosscheck_attribute_id', 
+    'options' => ['empty' => true], 
+    'required' => false, 
+    'labelText' => __('match.fd.RuleAttributes.crosscheck_attribute_id')
+  ];
+  $fields[] = ['fieldName' => 'search_type', 'options' => ['empty' => true]];
+  $fields[] = ['fieldName' => 'required', 'required' => false];
+  $fields[] = ['fieldName' => 'match_empty', 'required' => false];
+}
+
+// Top links
+$topLinks = [];
+
+// Subnavigation tabs
+$subnav = [
+  'name' => 'rule',
+  'active' => 'attributes'
+];
+
 ?>
+
 <script nonce="<?= $vv_js_nonce ?>">
   // JS specific to these fields
-  
+
   function fields_update_gadgets() {
     // Hide or show gadgets according to current state
-    
+
     var req = document.getElementById('required').checked;
-    
+
     if(req) {
       // If the RuleAttribute is Required, we can't Match Empty Values since the
       // attribute isn't permitted to be empty
@@ -53,12 +80,3 @@ use \App\Lib\Enum\SearchTypeEnum;
     });
   });
 </script>
-<?php
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('attribute_id', ['empty' => true]);
-  print $this->Field->control('crosscheck_attribute_id', ['empty' => true], false, __('match.fd.RuleAttributes.crosscheck_attribute_id'));
-  print $this->Field->control('search_type', ['empty' => true]);
-  print $this->Field->control('required', [], false);
-  print $this->Field->control('match_empty', [], false);
-}

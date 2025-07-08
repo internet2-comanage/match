@@ -28,31 +28,32 @@
 ?>
 <?php
 // Unlike most Match views, this one supports read only (but not edit)
+  
+$fields = [];  
 
 if($action == 'add') {
+  
+  // Define hidden fields
   $hidden = [
     'action'            => \App\Lib\Enum\MatchgridActionEnum::CommentAdded,
     'actor_identifier'  => $vv_user['username'],
     'remote_ip'         => $this->request->getEnv('REMOTE_ADDR')
   ];
 
-  print $this->Field->control('sor', ['readonly' => true, 'value' => $this->request->getQuery('sor')]);
-
-  print $this->Field->control('sorid', ['readonly' => true, 'value' => $this->request->getQuery('sorid')]);
-
-  print $this->Field->control('comment');
+  // Define interactive fields
+  $fields[] = ['fieldName' => 'sor', 'options' => ['readonly' => true, 'value' => $this->request->getQuery('sor')]];
+  $fields[] = ['fieldName' => 'sorid', 'options' => ['readonly' => true, 'value' => $this->request->getQuery('sorid')]];
+  $fields[] = ['fieldName' => 'comment'];
+  
 } elseif($action == 'view') {
-  print $this->Field->control('comment');
-  
-  print $this->Field->control('action');
 
-  print $this->Field->control('sor');
+  // Define fields for display
+  $fields[] = ['fieldName' => 'comment'];
+  $fields[] = ['fieldName' => 'action'];
+  $fields[] = ['fieldName' => 'sor'];
+  $fields[] = ['fieldName' => 'sorid'];
+  $fields[] = ['fieldName' => 'remote_ip'];
+  $fields[] = ['fieldName' => 'actor_identifier'];
+  $fields[] = ['fieldName' => 'created'];
   
-  print $this->Field->control('sorid');
-  
-  print $this->Field->control('remote_ip');
-  
-  print $this->Field->control('actor_identifier');
-  
-  print $this->Field->control('created');
 }
