@@ -55,7 +55,7 @@ if(!empty($banners)) {
 }
 ?>
 
-<?php if(!empty($subnav) && $action != 'add'): ?>
+<?php if(!empty($subnav)): ?>
   <div id="subnavigation">
     <div class="supertitle">
       <h1>
@@ -81,7 +81,7 @@ if(!empty($banners)) {
   
 <div class="pageTitleContainer">
   <div class="pageTitle">
-    <?php if(!empty($subnav) && $action != 'add'): ?>
+    <?php if(!empty($subnav)): ?>
       <h2><?= $vv_title; ?></h2>
     <?php else: ?>
       <h1><?= $vv_title; ?></h1>
