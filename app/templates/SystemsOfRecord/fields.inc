@@ -28,15 +28,20 @@
 use \App\Lib\Enum\ResolutionModeEnum;
 use \App\Lib\Enum\TrustModeEnum;
 
-$fields = [];
+$fields = [
+  'label',
+  'trust_mode' => [
+    'empty' => true, 
+    'default' => TrustModeEnum::Standard 
+  ],
+  'resolution_mode' => [
+    'empty' => true
+  ],
+  'notification_email' => [
+    'required' => false
+  ] 
+];
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'label'];
-  $fields[] = ['fieldName' => 'trust_mode', 'options' => ['empty' => true, 'default' => TrustModeEnum::Standard ]];
-  $fields[] = ['fieldName' => 'resolution_mode', 'options' => ['empty' => true]];
-  $fields[] = ['fieldName' => 'notification_email', 'required' => false];
-}
 ?>
 
 <script nonce="<?= $vv_js_nonce ?>">

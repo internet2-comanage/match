@@ -25,21 +25,44 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-$fields = [];
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'name'];
-  $fields[] = ['fieldName' => 'description', 'required' => false];
-  $fields[] = ['fieldName' => 'api_name'];
-  $fields[] = ['fieldName' => 'index_display', 'required' => false];
-  $fields[] = ['fieldName' => 'alphanumeric', 'required' => false];
-  $fields[] = ['fieldName' => 'case_sensitive', 'required' => false];
-  $fields[] = ['fieldName' => 'null_equivalents', 'required' => false];
-  $fields[] = ['fieldName' => 'search_distance', 'required' => false];
-  $fields[] = ['fieldName' => 'search_exact', 'required' => false];
-  $fields[] = ['fieldName' => 'search_substr_from', 'required' => false];
-  $fields[] = ['fieldName' => 'search_substr_for', 'required' => false];
-  $fields[] = ['fieldName' => 'attribute_map_id', 'options' => ['empty' => true], 'required' => false];
-  $fields[] = ['fieldName' => 'attribute_group_id', 'options' => ['empty' => true], 'required' => false];
-}
+$fields = [
+  'name',
+  'description' => [
+    'required' => false
+  ],
+  'api_name',
+  'index_display' => [
+    'required' => false
+  ],
+  'alphanumeric' => [
+    'required' => false
+  ],
+  'case_sensitive' => [
+    'required' => false
+  ],
+  'null_equivalents' => [
+    'required' => false
+  ],
+  'search_distance' => [
+    'required' => false
+  ],
+  'search_exact' => [
+    'required' => false
+  ],
+  'search_substr_from' => [
+    'required' => false
+  ],
+  'search_substr_for' => [
+    'required' => false
+  ],
+  'attribute_map_id' => [
+    'empty' => true, 
+    'required' => false
+  ],
+  'attribute_group_id' => [
+    'empty' => true, 
+    'required' => false
+  ]
+];
+  

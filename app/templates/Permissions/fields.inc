@@ -27,14 +27,16 @@
 
 use \App\Lib\Enum\PermissionEnum;
 
-$fields = [];
+$fields = [
+  'username',
+  'permission' => [
+    'empty' => true
+  ],
+  'matchgrid_id' => [
+    'empty' => true
+  ]
+];
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'username'];
-  $fields[] = ['fieldName' => 'permission', 'options' => ['empty' => true]];
-  $fields[] = ['fieldName' => 'matchgrid_id', 'options' => ['empty' => true]];
-}
 ?>
 
 <script nonce="<?= $vv_js_nonce ?>">

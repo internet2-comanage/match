@@ -25,19 +25,18 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-$fields = [];
-
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  // Define interactive fields
-  $fields[] = ['fieldName' => 'name'];
-  $fields[] = ['fieldName' => 'description', 'required' => false];
-  $fields[] = ['fieldName' => 'confidence_mode', 'options' => ['empty' => true]];
-  $fields[] = ['fieldName' => 'ordr', 'required' => false];
-}
-
-// Top links
-$topLinks = [];
+$fields = [
+  'name',
+  'description' => [
+    'required' => false
+  ],
+  'confidence_mode' => [
+    'empty' => true
+  ],
+  'ordr' => [
+    'required' => false
+  ]
+];
 
 // Subnavigation tabs
 $subnav = [

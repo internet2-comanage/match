@@ -25,16 +25,10 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-$fields = [];
-
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'query'];
-  $fields[] = ['fieldName' => 'value'];
-}
-
-// Top links
-$topLinks = [];
+$fields = [
+  'query',
+  'value'
+];
 
 // Subnavigation tabs
 $subnav = [

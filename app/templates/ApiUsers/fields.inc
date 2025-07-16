@@ -25,20 +25,23 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-$fields = [];
 $def = "";
-
 if(!empty($vv_cur_mg->table_name)) {
   // This prefix requirement is enforced in ApiUsersTable
   $def = $vv_cur_mg->table_name . ".";
 }
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'username', 'options' => ['default' => $def]];
-  $fields[] = ['fieldName' => 'password'];
-  if(isset($vv_cur_mg)) {
-    // Don't require a system of record ID if we're not in a matchgrid context
-    $fields[] = ['fieldName' => 'system_of_record_id', 'options' => ['empty' => true], 'required' => false];
-  }
+$fields = [
+  'username'  => [
+    'default' => $def
+  ],
+  'password'
+];
+
+if(isset($vv_cur_mg)) {
+  // Only include a system of record ID in a matchgrid context
+  $fields['system_of_record_id'] = [
+    'empty' => true, 
+    'required' => false
+  ];
 }

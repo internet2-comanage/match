@@ -55,7 +55,7 @@ if(!empty($banners)) {
 }
 ?>
 
-<?php if(!empty($subnav)): ?>
+<?php if(!empty($subnav) && $action != 'add'): ?>
   <div id="subnavigation">
     <div class="supertitle">
       <h1>
@@ -81,10 +81,10 @@ if(!empty($banners)) {
   
 <div class="pageTitleContainer">
   <div class="pageTitle">
-    <?php if(empty($subnav)): ?>
-      <h1><?= $vv_title; ?></h1>
-    <?php else: ?>
+    <?php if(!empty($subnav) && $action != 'add'): ?>
       <h2><?= $vv_title; ?></h2>
+    <?php else: ?>
+      <h1><?= $vv_title; ?></h1>
     <?php endif; ?>
   </div>
   
@@ -255,8 +255,49 @@ print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == '
 
 if(!empty($fields)) {
   // Output the visible fields from the fields.inc configuration
-  foreach($fields as $field) {
-    print $this->Field->control(...$field);
+  foreach($fields as $fieldName => $val) {
+    // Set the defaults. Note that $fieldName will be an integer if the field
+    // is a simple standalone string (not an associative array). In that case, 
+    // the $val itself will be the field name.
+    $name = is_int($fieldName) ? $val : $fieldName;
+    $options = [];
+    $required = true;
+    $labelText = null;
+    $childControls = [];
+    
+    if(isset($val)) {
+      // We have optional values. Assign them.
+
+      // Set the simple values
+      $required = $val['required'] ?? true;
+      $labelText = $val['labelText'] ?? null;
+      $childControls = $val['childControls'] ?? [];
+
+      // Set the field's options array used by CakePHP. 
+      // Currently accepted parameters are 'empty','default','readonly', 'value', 'type', and 'options' where
+      // 'type' and 'options' are for directly setting a select box (currently only in MatchgridRecords/fields.inc).
+      if(isset($val['empty'])) {
+        $options['empty'] = $val['empty'];
+      }
+      if(isset($val['default'])) {
+        $options['default'] = $val['default'];
+      }
+      if(isset($val['readonly'])) {
+        $options['readonly'] = $val['readonly'];
+      }
+      if(isset($val['value'])) {
+        $options['value'] = $val['value'];
+      }
+      if(isset($val['type'])) {
+        $options['type'] = $val['type'];
+      }
+      if(isset($val['options'])) {
+        // select options set explicitly
+        $options['options'] = $val['options'];
+      }
+    }
+    
+    print $this->Field->control($name, $options, $required, $labelText, $childControls);
   }
 }
 

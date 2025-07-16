@@ -41,19 +41,29 @@ if($action == 'add') {
   ];
 
   // Define interactive fields
-  $fields[] = ['fieldName' => 'sor', 'options' => ['readonly' => true, 'value' => $this->request->getQuery('sor')]];
-  $fields[] = ['fieldName' => 'sorid', 'options' => ['readonly' => true, 'value' => $this->request->getQuery('sorid')]];
-  $fields[] = ['fieldName' => 'comment'];
+  $fields = [
+    'sor' => [
+      'readonly' => true, 
+      'value' => $this->request->getQuery('sor')
+    ],
+    'sorid' => [
+      'readonly' => true, 
+      'value' => $this->request->getQuery('sorid')
+    ],
+    'comment'
+  ];
   
 } elseif($action == 'view') {
 
-  // Define fields for display
-  $fields[] = ['fieldName' => 'comment'];
-  $fields[] = ['fieldName' => 'action'];
-  $fields[] = ['fieldName' => 'sor'];
-  $fields[] = ['fieldName' => 'sorid'];
-  $fields[] = ['fieldName' => 'remote_ip'];
-  $fields[] = ['fieldName' => 'actor_identifier'];
-  $fields[] = ['fieldName' => 'created'];
+  // Define fields for read-only display
+  $fields = [
+    'comment',
+    'action',
+    'sor',
+    'sorid',
+    'remote_ip',
+    'actor_identifier',
+    'created'
+  ];
   
 }

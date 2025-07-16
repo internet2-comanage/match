@@ -25,63 +25,51 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-$fields = [];
+$fields = [
+  'sor' => [
+    'type' => 'select',
+    'options' => $sor,
+    'empty' => __('match.fd.select'),
+    'required' => true
+  ],
+  'sorid' => [
+    'required' => true
+  ]
+];
 
-if($action == 'add' || $action == 'edit') {
-  // Define interactive fields
-  $fields[] = [
-    'fieldName' => 'sor', 
-    'options' => [
-      'type' => 'select', 
-      'options' => $sor, 
-      'empty' => __('match.fd.select'), 
-      'required' => true]
-  ];
-  $fields[] = [
-    'fieldName' => 'sorid', 
-    'options' => ['required' => true]
-  ];
+foreach($attributes as $attr) {
+  // If there is an attribute grouping, we need to append it to the api name
+  // XXX There's similar logic in BulkLoad, maybe make this a call on Attributes?
+  //     eg: Attributes->getInternalApiName()
+  $f = $attr->api_name;
   
-  foreach($attributes as $attr) {
-    $options = [];
-    
-    // If there is an attribute grouping, we need to append it to the api name
-    // XXX There's similar logic in BulkLoad, maybe make this a call on Attributes?
-    //     eg: Attributes->getInternalApiName()
-    $f = $attr->api_name;
-    
-    if(!empty($attr->attribute_group->name)) {
-      $f .= "/" . $attr->attribute_group->name;
-    }
-    
-    // We have to manually set the current value since the control name doesn't
-    // map to the object name
-    if($action == 'edit') {
-      $options['default'] = $vv_obj->{$attr->name};
-    }
-
-    $fields[] = [
-      'fieldName' => $f, 
-      'options' => $options, 
-      'required' => false, 
-      'labelText' => $attr->name
-    ];
+  if(!empty($attr->attribute_group->name)) {
+    $f .= "/" . $attr->attribute_group->name;
   }
 
-  $fields[] = [
-    'fieldName' => 'referenceid', 
-    'required' =>  false, 
-    'labelText' =>  __('match.fd.referenceid', [1])
+  $fields[$f] = [ 
+    'required' => false, 
+    'labelText' => $attr->name
   ];
+
+  // We have to manually set the current value since the control name doesn't
+  // map to the object name
+  if($action == 'edit') {
+    $fields[$f]['default'] = $vv_obj->{$attr->name};
+  }
 }
 
+$fields['referenceid'] = [
+  'required' =>  false, 
+  'labelText' =>  __('match.fd.referenceid', [1])
+];
+
+
 if($action == 'edit') {
-  $fields[] = [
-    'fieldName' => 'request_time'
-  ];
+  $fields['request_time'] = [];
+  
   // Force resolution to read only since it might not be populated
-  $fields[] = [
-    'fieldName' => 'resolution_time',
-    'options' => ['readonly' => true]
+  $fields['resolution_time'] = [
+    'readonly' => true
   ];
 }

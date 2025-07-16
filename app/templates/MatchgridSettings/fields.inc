@@ -27,21 +27,26 @@
 
 use \App\Lib\Enum\ReferenceIdEnum;
 
-$fields = [];
-
-// This view does not support read-only
-if($action == 'edit') {
-  $fields[] = ['fieldName' => 'referenceid_method', 'options' => ['empty' => true]];
-  $fields[] = ['fieldName' => 'referenceid_start', 'options' => ['default' => 1001]];
-  $fields[] = ['fieldName' => 'referenceid_prefix', 'required' => false];
-  $fields[] = ['fieldName' => 'notification_email', 'required' => false];
-  $fields[] = [
-    'fieldName' => 'resolution_notification_endpoint_id',
-    'options' =>['empty' => true],
+$fields = [
+  'referenceid_method' => [
+    'empty' => true
+  ],
+  'referenceid_start' => [
+    'default' => 1001
+  ],
+  'referenceid_prefix' => [
+    'required' => false
+  ],
+  'notification_email' => [
+    'required' => false
+  ],
+  'resolution_notification_endpoint_id' => [
+    'empty' => true,
     'required' => false,
     'labelText' => __('match.fd.resolution_notification_endpoint')
-  ];
-}
+  ]
+];
+
 ?>
 
 <script nonce="<?= $vv_js_nonce ?>">

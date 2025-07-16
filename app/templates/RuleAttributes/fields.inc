@@ -28,24 +28,25 @@
 use \App\Lib\Enum\ConfidenceModeEnum;
 use \App\Lib\Enum\SearchTypeEnum;
 
-$fields = [];
-
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  $fields[] = ['fieldName' => 'attribute_id', 'options' => ['empty' => true]];
-  $fields[] = [
-    'fieldName' => 'crosscheck_attribute_id', 
-    'options' => ['empty' => true], 
-    'required' => false, 
+$fields = [
+  'attribute_id' => [
+    'empty' => true
+  ],
+  'crosscheck_attribute_id' => [
+    'empty' => true,
+    'required' => false,
     'labelText' => __('match.fd.RuleAttributes.crosscheck_attribute_id')
-  ];
-  $fields[] = ['fieldName' => 'search_type', 'options' => ['empty' => true]];
-  $fields[] = ['fieldName' => 'required', 'required' => false];
-  $fields[] = ['fieldName' => 'match_empty', 'required' => false];
-}
-
-// Top links
-$topLinks = [];
+  ],
+  'search_type' => [
+    'empty' => true
+  ],
+  'required' => [
+    'required' => false
+  ],
+  'match_empty' => [
+    'required' => false
+  ] 
+];
 
 // Subnavigation tabs
 $subnav = [
