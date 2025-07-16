@@ -35,27 +35,27 @@ $modelsName = $this->name;
 
 // Include fields configuration for the form
 include(TEMPLATES . $modelsName . DS . "fields.inc");
-
-// Include subnavigation structures on add/edit/view pages
-// XXX: if fields.inc is made configuration only, move the contents of fields-nav.inc into fields.inc
-// Include subnav on all but the top-level object's Add view when subnav exists.
-if((!empty($vv_primary_link_model) && $vv_primary_link_model != 'Matchgrids') || $action != 'add') {
-  if(file_exists(ROOT . DS . "templates" . DS . $modelsName . DS . "fields-nav.inc")) {
-    include(ROOT . DS . "templates" . DS . $modelsName . DS . "fields-nav.inc");
-  }
-}
   
 // $flashArgs pass banner messages to the flash element container
 $flashArgs = [];
 if(!empty($banners)) {
-  // XXX this doesn't work yet because we don't include fields.inc until later
-  //     either create a second file to include earlier, or use a function to emit
-  //     the fields (which would be more consistent with how Views render...)
   $flashArgs['vv_banners'] = $banners;
 }
 ?>
-
-<?php if(!empty($subnav)): ?>
+  
+<?php
+  // Include subnav on all but the top-level object's Add view when subnav exists.
+  // We need to test for this twice, so set a variable.
+  $showSubnav = (
+    !empty($subnav)
+    && (
+      (!empty($vv_primary_link_model) && $vv_primary_link_model != 'Matchgrids')
+      || $action != 'add'
+    )
+  );
+  
+  if($showSubnav): 
+?>
   <div id="subnavigation">
     <div class="supertitle">
       <h1>
@@ -81,7 +81,7 @@ if(!empty($banners)) {
   
 <div class="pageTitleContainer">
   <div class="pageTitle">
-    <?php if(!empty($subnav)): ?>
+    <?php if($showSubnav): ?>
       <h2><?= $vv_title; ?></h2>
     <?php else: ?>
       <h1><?= $vv_title; ?></h1>
