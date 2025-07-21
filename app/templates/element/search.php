@@ -56,7 +56,7 @@ $hasActiveFilters = false;
 ?>
 
 <div id="<?= $modelName . ucfirst($this->request->getParam('action')); ?>Search" class="top-search">
-  <fieldset onclick="event.stopPropagation();">
+  <fieldset>
     <legend id="top-search-toggle">
       <em class="material-icons">search</em>
       <?= __('match.op.filter');?>
@@ -82,7 +82,7 @@ $hasActiveFilters = false;
           </button>
         <?php endforeach; ?>
           <?php if($hasActiveFilters): ?>
-            <button id="top-search-clear-all-button" class="filter-clear-all-button spin btn" type="button" aria-controls="top-search-clear" onclick="event.stopPropagation()">
+            <button id="top-search-clear-all-button" class="filter-clear-all-button spin btn" type="button" aria-controls="top-search-clear">
               <?= __('match.op.clear.filters',[2]);?>
            </button>
           <?php endif; ?>
@@ -131,7 +131,6 @@ $hasActiveFilters = false;
           $args['id'] = 'top-search-clear';
           $args['class'] = 'clear-button spin btn btn-default';
           $args['aria-label'] = __('match.op.clear');
-          $args['onclick'] = 'clearTopSearch(this.form)';
           print $this->Form->button(__('match.op.clear'),$args);
         ?>
       </div>

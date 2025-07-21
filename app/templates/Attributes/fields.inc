@@ -24,27 +24,45 @@
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
-  
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('name');
-  
-  print $this->Field->control('description', [], false);
-  
-  print $this->Field->control('api_name');
-  
-  print $this->Field->control('index_display', [], false);
-  
-  print $this->Field->control('alphanumeric', [], false);
-  print $this->Field->control('case_sensitive', [], false);
-  print $this->Field->control('null_equivalents', [], false);
-  
-  print $this->Field->control('search_distance', [], false);
-  print $this->Field->control('search_exact', [], false);
-  print $this->Field->control('search_substr_from', [], false);
-  print $this->Field->control('search_substr_for', [], false);
 
-  print $this->Field->control('attribute_map_id', ['empty' => true], false);
 
-  print $this->Field->control('attribute_group_id', ['empty' => true], false);
-}
+$fields = [
+  'name',
+  'description' => [
+    'required' => false
+  ],
+  'api_name',
+  'index_display' => [
+    'required' => false
+  ],
+  'alphanumeric' => [
+    'required' => false
+  ],
+  'case_sensitive' => [
+    'required' => false
+  ],
+  'null_equivalents' => [
+    'required' => false
+  ],
+  'search_distance' => [
+    'required' => false
+  ],
+  'search_exact' => [
+    'required' => false
+  ],
+  'search_substr_from' => [
+    'required' => false
+  ],
+  'search_substr_for' => [
+    'required' => false
+  ],
+  'attribute_map_id' => [
+    'empty' => true, 
+    'required' => false
+  ],
+  'attribute_group_id' => [
+    'empty' => true, 
+    'required' => false
+  ]
+];
+  

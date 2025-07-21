@@ -135,6 +135,9 @@ class AppController extends Controller {
       $this->set('vv_menu_permissions',
                  $this->Authorization->menuPermissions($this->request->getSession()->read('Auth.User.username'), $mgid));
     }
+
+    // Generate a nonce for use in JavaScript tags with the Content-Security-Policy script-src directive
+    $this->set('vv_js_nonce', base64_encode(random_bytes(16)));
   }
 
   /**

@@ -25,10 +25,21 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('name');
-  print $this->Field->control('description', [], false);
-  print $this->Field->control('confidence_mode', ['empty' => true]);
-  print $this->Field->control('ordr', [], false);
-}
+$fields = [
+  'name',
+  'description' => [
+    'required' => false
+  ],
+  'confidence_mode' => [
+    'empty' => true
+  ],
+  'ordr' => [
+    'required' => false
+  ]
+];
+
+// Subnavigation tabs
+$subnav = [
+  'name' => 'rule',
+  'active' => 'properties'
+];

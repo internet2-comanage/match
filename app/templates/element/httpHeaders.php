@@ -25,18 +25,21 @@
    * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
    */
 
-// As a general rule, all Match pages are post-login and so shouldn't be cached
+  // As a general rule, all Match pages are post-login and so shouldn't be cached
   header("Expires: Thursday, 10-Jan-69 00:00:00 GMT");
   header("Cache-Control: no-store, no-cache, max-age=0, must-revalidate");
   header("Pragma: no-cache");
+
+  // CakePHP adds inline event handlers ("oninput" and "oninvalid") to fields as part of FormHelper.
+  // So as not to throw CSP errors, we must include "script-src-attr 'unsafe-inline'".
+  header("Content-Security-Policy: object-src 'none'; base-uri 'none'; frame-ancestors 'self'; script-src 'self' 'nonce-$vv_js_nonce'; script-src-attr 'unsafe-inline';");
   
-  header("Content-Security-Policy: object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
   header("X-Content-Type-Options: nosniff");
   header("Permissions-Policy: accelerometer=(),autoplay=(),camera=(),cross-origin-isolated=(),display-capture=(),encrypted-media=(),fullscreen=(),geolocation=(),gyroscope=(),keyboard-map=(),magnetometer=(),microphone=(),midi=(),payment=(),picture-in-picture=(),publickey-credentials-get=(),screen-wake-lock=(),sync-xhr=(self),usb=(),web-share=(),xr-spatial-tracking=(),gamepad=(),hid=(),idle-detection=(),interest-cohort=(),serial=()");
   header("Cross-Origin-Opener-Policy: same-origin");
   header("X-Permitted-Cross-Domain-Policies: none");
 
-// Add X-UA-Compatible header for IE
+  // Add X-UA-Compatible header for IE
   if (isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE') !== false)) {
     header('X-UA-Compatible: IE=edge,chrome=1');
   }

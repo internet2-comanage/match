@@ -29,12 +29,12 @@
   print $this->element('httpHeaders');
 ?>
 <!DOCTYPE html>
-<html lang="<?= __('match.meta.lang'); ?>">
+<html lang="<?= __('match.meta.lang') ?>">
   <head>
-    <?= $this->Html->meta('viewport', 'width=device-width, initial-scale=1.0') . "\n"; ?>
+    <?= $this->Html->meta('viewport', 'width=device-width, initial-scale=1.0') . "\n" ?>
     <?= $this->Html->charset(); ?>
     
-    <title><?= (!empty($vv_title) ? $vv_title : __('match.meta.match')); ?></title>
+    <title><?= (!empty($vv_title) ? $vv_title : __('match.meta.match')) ?></title>
     <!-- <?php
       // Include version number, but only if logged in
       if(!empty($vv_user)) {
@@ -43,7 +43,7 @@
     ?> -->
     
     <!-- favicon.ico -->
-    <?= $this->Html->meta('favicon.ico', '/favicon.ico', array('type' => 'icon')) . "\n"; ?>
+    <?= $this->Html->meta('favicon.ico', '/favicon.ico', array('type' => 'icon')) . "\n" ?>
 
     <!-- Load CSS -->
     <?= $this->Html->css([
@@ -51,7 +51,12 @@
       'co-color',
       'co-base',
       'co-responsive'
-    ]) . "\n"; ?>
+    ]) . "\n" ?>
+
+    <!-- Load jQuery at the top -->
+    <?= $this->Html->script([
+      'jquery/jquery.min.js'
+    ]) . "\n" ?>
 
     <!-- Include external files and scripts -->
     <?= $this->fetch('meta') ?>
@@ -72,7 +77,7 @@
       $bodyClasses .= ' logged-out';
     }
   ?>
-  <body class="<?= $bodyClasses ?>" onload="js_onload_call_hooks()">
+  <body class="<?= $bodyClasses ?>">
     <div id="skip-to-content-box">
       <a href="#content-start" id="skip-to-content" class="nospin"><?= __('match.op.skip_to_content') ?></a>
     </div>
@@ -84,7 +89,7 @@
           <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
         <nav id="top-menu">
-          <?= $this->element('menuTop'); ?>
+          <?= $this->element('menuTop') ?>
         </nav>
       </div>
 
@@ -96,11 +101,11 @@
               ['controller' => 'Matchgrids',
                 'action' => 'manage',
                 $vv_cur_mg->id],
-              ['escape' => false]);
+              ['escape' => false])
               // XXX Insert quick matchgrid selector here.
             ?>
           <?php else: ?>
-            <?= $this->Html->link(__('match.meta.match'), '/'); ?>
+            <?= $this->Html->link(__('match.meta.match'), '/') ?>
           <?php endif; ?>
         </div>
 
@@ -111,7 +116,7 @@
               array(
                 'alt' => __('match.meta.logo')
               )
-            );
+            )
           ?>
         </div>
       </header>
@@ -120,7 +125,7 @@
         <?php if(!empty($vv_user && !empty($vv_cur_mg))): ?>
           <div id="navigation-drawer">
             <nav id="navigation" aria-label="main menu">
-              <?= $this->element('menuMain'); ?>
+              <?= $this->element('menuMain') ?>
             </nav>
           </div>
         <?php endif ?>
@@ -131,7 +136,7 @@
               <?php if(!($controller_stripped == 'matchgrids' && $action_stripped == 'select')): ?>
                 <!-- insert breadcrumbs on all but the front (select matchgrid) page -->
                 <div id="breadcrumbs">
-                  <?= $this->element('breadcrumbs'); ?>
+                  <?= $this->element('breadcrumbs') ?>
                 </div>
               <?php endif; ?>
 
@@ -139,14 +144,14 @@
               <a id="content-start"></a>
 
               <!-- insert the page internal content -->
-              <?= $this->fetch('content'); ?>
+              <?= $this->fetch('content') ?>
             </div>
           </div>
         </main>
       </div>
 
       <footer id="co-footer">
-        <?= $this->element('footer'); ?>
+        <?= $this->element('footer') ?>
       </footer>
       
     </div>
@@ -155,21 +160,21 @@
     <div id="co-loading"><span></span><span></span><span></span></div>
 
     <!-- modal dialog box -->
-    <?= $this->element('dialog'); ?>
+    <?= $this->element('dialog') ?>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'jquery/jquery.min.js',
       'bootstrap/bootstrap.bundle.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
       'jquery/noty/jquery.noty.js',
       'jquery/noty/layouts/topCenter.js',
       'jquery/noty/themes/comanage.js',
-      'comanage.js'
-    ]) . "\n"; ?>
+      'comanage/match-lib.js',
+      'comanage/match-onload.js'
+    ]) . "\n" ?>
     
-    <!-- COmanage JavaScript onload scripts -->
-    <?= $this->element('javascript'); ?>
+    <!-- Render Flash Messages when present -->
+    <?= $this->Flash->render() ?>
     
   </body>
 </html>

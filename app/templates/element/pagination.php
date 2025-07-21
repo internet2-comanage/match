@@ -43,39 +43,40 @@
   </span>
   <?php if($this->Paginator->hasPage(2)): ?>
     <!-- show the pagination elements if there is more than 1 page -->
-    <ul class="paginationFirst">
-      <?= $this->Paginator->first(__($product.'.op.first')) ?>
-    </ul>
-    <ul class="paginationPrev">
-      <?= $this->Paginator->prev(__($product.'.op.previous'), ['class' => 'disabled']) ?>
-    </ul>
-    <ul class="paginationNumbers">
+    <ul class="paginationLinks">
+      <?php if($this->Paginator->counter('{{page}}') != '1'): ?>
+        <?= $this->Paginator->first(__($product.'.op.first')) ?>
+        <?= $this->Paginator->prev(__($product.'.op.previous')) ?>
+      <?php endif; ?>
       <?= $this->Paginator->numbers(); ?>
-    </ul>
-    <ul class="paginationNext">
-      <?= $this->Paginator->next(__($product.'.op.next'), ['class' => 'disabled']) ?>
-    </ul>
-    <ul class="paginationLast">
-      <?= $this->Paginator->last(__($product.'.op.last')) ?>
+      <?php if($this->Paginator->hasNext()): ?>
+        <?= $this->Paginator->next(__($product.'.op.next')) ?>
+        <?= $this->Paginator->last(__($product.'.op.last')) ?>
+      <?php endif; ?>
     </ul>
 
     <form id="goto-page"
           class="pagination-form"
-          method="get"
-          onsubmit="gotoPage(this.pageNum.value,
-            <?= $this->Paginator->counter('{{pages}}') ?>,
-            '<?= __($product.'.er.pagenum.nan') ?>',
-            '<?= __($product.'.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]) ?>',
-            '<?= $this->Paginator->generateUrl() ?>');
-            return false;">
+          method="get">
       <label for="pageNum"><?= __($product.'.op.page.goto') ?></label>
       <input type="text" size="3" name="pageNum" id="pageNum"/>
       <input type="submit" value="<?= __($product.'.op.go') ?>"/>
     </form>
+
+    <script nonce="<?= $vv_js_nonce ?>">
+      $('#goto-page').submit(function() {
+        gotoPage(this.pageNum.value,
+          <?= $this->Paginator->counter('{{pages}}') ?>,
+          '<?= __('match.er.pagenum.nan') ?>',
+          '<?= __('match.er.pagenum.exceeded', [$this->Paginator->counter('{{pages}}')]) ?>',
+          '<?= $this->Paginator->generateUrl() ?>');
+        return false;
+      });
+    </script>
   <?php endif; ?>
 
-  <?php
-    if($this->Paginator->counter('{{pages}}') > 25) {
+  <?php if($this->Paginator->counter('{{count}}') > 25): ?>
+    <?php 
       // Provide a form for setting the page limit.
       // Default is 25 records, current maximum is 100.
       // For now we will simply hard-code the options from 25 - 100.
@@ -98,17 +99,25 @@
           print $this->Form->hidden($p, ['default' => $this->request->getQuery($p)]);
         }
       }
-      
+
       print $this->Form->control('limit', [
+        'id' => 'pagination-limit',
         'type' => 'select',
         'label' => __($product.'.op.page.display'),
         'value' => $this->request->getQuery('limit'),
-        'options' => [25 => 25, 50 => 50, 100 => 100],
-        'onChange' => 'this.form.submit()'
+        'options' => [25 => 25, 50 => 50, 100 => 100]
       ]);
       
       print $this->Form->end();
-    }
-  ?>
+    ?>
+    
+    <script nonce="<?= $vv_js_nonce ?>">
+      $('#pagination-limit').change(function() {
+        $(this).closest('form').submit();
+      });
+    </script>
+    
+  <?php endif; ?>
+  
 </div>
 

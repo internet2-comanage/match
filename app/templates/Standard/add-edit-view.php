@@ -33,26 +33,29 @@ $action = $this->request->getParam('action');
 // $this->name = Models
 $modelsName = $this->name;
 
-// Include subnavigation structures on add/edit/view pages
-// XXX: if fields.inc is made configuration only, move the contents of fields-nav.inc into fields.inc
-// Include subnav on all but the top-level object's Add view when subnav exists.
-if((!empty($vv_primary_link_model) && $vv_primary_link_model != 'Matchgrids') || $action != 'add') {
-  if(file_exists(ROOT . DS . "templates" . DS . $modelsName . DS . "fields-nav.inc")) {
-    include(ROOT . DS . "templates" . DS . $modelsName . DS . "fields-nav.inc");
-  }
-}
+// Include fields configuration for the form
+include(TEMPLATES . $modelsName . DS . "fields.inc");
   
 // $flashArgs pass banner messages to the flash element container
 $flashArgs = [];
 if(!empty($banners)) {
-  // XXX this doesn't work yet because we don't include fields.inc until later
-  //     either create a second file to include earlier, or use a function to emit
-  //     the fields (which would be more consistent with how Views render...)
   $flashArgs['vv_banners'] = $banners;
 }
 ?>
-
-<?php if(!empty($subnav)): ?>
+  
+<?php
+  // Include subnav on all but the top-level object's Add view when subnav exists.
+  // We need to test for this twice, so set a variable.
+  $showSubnav = (
+    !empty($subnav)
+    && (
+      (!empty($vv_primary_link_model) && $vv_primary_link_model != 'Matchgrids')
+      || $action != 'add'
+    )
+  );
+  
+  if($showSubnav): 
+?>
   <div id="subnavigation">
     <div class="supertitle">
       <h1>
@@ -78,10 +81,10 @@ if(!empty($banners)) {
   
 <div class="pageTitleContainer">
   <div class="pageTitle">
-    <?php if(empty($subnav)): ?>
-      <h1><?= $vv_title; ?></h1>
-    <?php else: ?>
+    <?php if($showSubnav): ?>
       <h2><?= $vv_title; ?></h2>
+    <?php else: ?>
+      <h1><?= $vv_title; ?></h1>
     <?php endif; ?>
   </div>
   
@@ -250,10 +253,56 @@ if(!empty($vv_primary_link)) {
 
 print $this->Field->startControlSet($vv_obj, $this->name, $action, ($action == 'add' || $action == 'edit'));
 
-include(TEMPLATES . $modelsName . DS . "fields.inc");
+if(!empty($fields)) {
+  // Output the visible fields from the fields.inc configuration
+  foreach($fields as $fieldName => $val) {
+    // Set the defaults. Note that $fieldName will be an integer if the field
+    // is a simple standalone string (not an associative array). In that case, 
+    // the $val itself will be the field name.
+    $name = is_int($fieldName) ? $val : $fieldName;
+    $options = [];
+    $required = true;
+    $labelText = null;
+    $childControls = [];
+    
+    if(isset($val)) {
+      // We have optional values. Assign them.
+
+      // Set the simple values
+      $required = $val['required'] ?? true;
+      $labelText = $val['labelText'] ?? null;
+      $childControls = $val['childControls'] ?? [];
+
+      // Set the field's options array used by CakePHP. 
+      // Currently accepted parameters are 'empty','default','readonly', 'value', 'type', and 'options' where
+      // 'type' and 'options' are for directly setting a select box (currently only in MatchgridRecords/fields.inc).
+      if(isset($val['empty'])) {
+        $options['empty'] = $val['empty'];
+      }
+      if(isset($val['default'])) {
+        $options['default'] = $val['default'];
+      }
+      if(isset($val['readonly'])) {
+        $options['readonly'] = $val['readonly'];
+      }
+      if(isset($val['value'])) {
+        $options['value'] = $val['value'];
+      }
+      if(isset($val['type'])) {
+        $options['type'] = $val['type'];
+      }
+      if(isset($val['options'])) {
+        // select options set explicitly
+        $options['options'] = $val['options'];
+      }
+    }
+    
+    print $this->Field->control($name, $options, $required, $labelText, $childControls);
+  }
+}
 
 if(!empty($hidden)) {
-  // Inject any hidden variables set by the include file
+  // Inject any hidden fields set by the fields.inc configuration
   foreach($hidden as $attr => $v) {
     print $this->Form->hidden($attr, ['value' => $v]);
   }
