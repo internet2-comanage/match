@@ -106,6 +106,44 @@ class ResultManager {
     
     $this->rawResults[$rowId] = $attributes;
   }
+
+  /**
+   * Remove a Matchgrid result.
+   *
+   * @since  COmanage Match v1.3.0
+   * @param  int $rowId Row ID to remove
+   * @return bool True if deleted, false if not found
+   */
+  public function remove(int $rowId): bool {
+    $found = false;
+
+    // Remove from $this->results
+    foreach ($this->results as $referenceId => $sorRow) {
+      if (isset($sorRow[$rowId])) {
+        unset($this->results[$referenceId][$rowId]);
+        // If no more results for this referenceId, remove the referenceId key
+        if (empty($this->results[$referenceId])) {
+          unset($this->results[$referenceId]);
+        }
+        $found = true;
+        break; // Assuming rowId is unique across referenceIds within $this->results structure
+      }
+    }
+
+    // Remove from $this->resultRules
+    if (isset($this->resultRules[$rowId])) {
+      unset($this->resultRules[$rowId]);
+      $found = true; // Mark as found even if only found here (though it should be in results too)
+    }
+
+    // Remove from $this->rawResults
+    if (isset($this->rawResults[$rowId])) {
+      unset($this->rawResults[$rowId]);
+      $found = true; // Mark as found even if only found here
+    }
+
+    return $found;
+  }
   
   /**
    * Obtain the number of results.
