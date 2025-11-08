@@ -109,11 +109,7 @@ abstract class AbstractControlStructureSpacing implements Sniff
 		return $this->getTokensToCheck();
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $controlStructurePointer
-	 */
-	public function process(File $phpcsFile, $controlStructurePointer): void
+	public function process(File $phpcsFile, int $controlStructurePointer): void
 	{
 		$this->checkLinesBefore($phpcsFile, $controlStructurePointer);
 
@@ -143,7 +139,7 @@ abstract class AbstractControlStructureSpacing implements Sniff
 
 		$pointerToCheckFirst = $pointerBefore;
 
-		if (in_array($tokens[$nonWhitespacePointerBefore]['code'], Tokens::$commentTokens, true)) {
+		if (in_array($tokens[$nonWhitespacePointerBefore]['code'], Tokens::COMMENT_TOKENS, true)) {
 			$effectivePointerBefore = TokenHelper::findPreviousEffective($phpcsFile, $pointerBefore - 1);
 
 			if ($tokens[$effectivePointerBefore]['line'] === $tokens[$nonWhitespacePointerBefore]['line']) {
@@ -166,7 +162,7 @@ abstract class AbstractControlStructureSpacing implements Sniff
 			$whitespaceBefore .= substr($tokens[$pointerBefore]['content'], strlen('<?php'));
 		}
 
-		$hasCommentWithLineEndBefore = in_array($tokens[$pointerBefore]['code'], TokenHelper::$inlineCommentTokenCodes, true)
+		$hasCommentWithLineEndBefore = in_array($tokens[$pointerBefore]['code'], TokenHelper::INLINE_COMMENT_TOKEN_CODES, true)
 			&& substr($tokens[$pointerBefore]['content'], -strlen($phpcsFile->eolChar)) === $phpcsFile->eolChar;
 		if ($hasCommentWithLineEndBefore) {
 			$whitespaceBefore .= $phpcsFile->eolChar;
@@ -213,11 +209,15 @@ abstract class AbstractControlStructureSpacing implements Sniff
 		$phpcsFile->fixer->beginChangeset();
 
 		if ($tokens[$pointerBefore]['code'] === T_OPEN_TAG) {
-			$phpcsFile->fixer->replaceToken($pointerBefore, '<?php');
+			FixerHelper::replace($phpcsFile, $pointerBefore, '<?php');
 		}
 
 		if ($endOfLineBeforePointer !== null) {
 			FixerHelper::removeBetweenIncluding($phpcsFile, $pointerBefore + 1, $endOfLineBeforePointer);
+		}
+
+		if ($tokens[$pointerBefore]['line'] === $tokens[$controlStructureStartPointer]['line']) {
+			FixerHelper::removeBetween($phpcsFile, $pointerBefore, $controlStructureStartPointer);
 		}
 
 		$linesToAdd = $hasCommentWithLineEndBefore ? $requiredLinesCountBefore - 1 : $requiredLinesCountBefore;
@@ -257,7 +257,7 @@ abstract class AbstractControlStructureSpacing implements Sniff
 			return;
 		}
 
-		$hasCommentAfter = in_array($tokens[$notWhitespacePointerAfter]['code'], Tokens::$commentTokens, true);
+		$hasCommentAfter = in_array($tokens[$notWhitespacePointerAfter]['code'], Tokens::COMMENT_TOKENS, true);
 		$isCommentAfterOnSameLine = false;
 		$pointerAfter = $notWhitespacePointerAfter;
 
@@ -462,7 +462,7 @@ abstract class AbstractControlStructureSpacing implements Sniff
 				if (TokenHelper::findPrevious($phpcsFile, T_SWITCH, $pointer - 1) === $switchPointer) {
 					$pointerBeforeCaseOrDefault = TokenHelper::findPreviousNonWhitespace($phpcsFile, $pointer - 1);
 					if (
-						in_array($tokens[$pointerBeforeCaseOrDefault]['code'], Tokens::$commentTokens, true)
+						in_array($tokens[$pointerBeforeCaseOrDefault]['code'], Tokens::COMMENT_TOKENS, true)
 						&& $tokens[$pointerBeforeCaseOrDefault]['line'] + 1 === $tokens[$pointer]['line']
 					) {
 						$pointerBeforeCaseOrDefault = TokenHelper::findPreviousExcluding(

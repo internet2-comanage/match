@@ -4,6 +4,7 @@ namespace SlevomatCodingStandard\Sniffs\Classes;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function strtolower;
 use const T_DOUBLE_COLON;
@@ -26,11 +27,7 @@ class DisallowLateStaticBindingForConstantsSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $staticPointer
-	 */
-	public function process(File $phpcsFile, $staticPointer): void
+	public function process(File $phpcsFile, int $staticPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -64,7 +61,7 @@ class DisallowLateStaticBindingForConstantsSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($staticPointer, 'self');
+		FixerHelper::replace($phpcsFile, $staticPointer, 'self');
 		$phpcsFile->fixer->endChangeset();
 	}
 

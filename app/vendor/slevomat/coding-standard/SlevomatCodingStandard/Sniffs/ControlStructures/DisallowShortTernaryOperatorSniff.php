@@ -4,6 +4,7 @@ namespace SlevomatCodingStandard\Sniffs\ControlStructures;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function sprintf;
 use const T_INLINE_ELSE;
@@ -27,11 +28,7 @@ class DisallowShortTernaryOperatorSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $inlineThenPointer
-	 */
-	public function process(File $phpcsFile, $inlineThenPointer): void
+	public function process(File $phpcsFile, int $inlineThenPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -63,7 +60,11 @@ class DisallowShortTernaryOperatorSniff implements Sniff
 
 		$phpcsFile->fixer->beginChangeset();
 
-		$phpcsFile->fixer->addContent($inlineThenPointer, sprintf(' %s ', $tokens[$previousPointer]['content']));
+		FixerHelper::add(
+			$phpcsFile,
+			$inlineThenPointer,
+			sprintf(' %s ', $tokens[$previousPointer]['content']),
+		);
 
 		$phpcsFile->fixer->endChangeset();
 	}

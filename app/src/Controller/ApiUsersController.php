@@ -29,11 +29,12 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
-use Cake\Routing\Router;
+use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\EventInterface;
+use Cake\Routing\Router;
 
 class ApiUsersController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'ApiUsers.username' => 'asc'
     ]
@@ -56,7 +57,35 @@ class ApiUsersController extends StandardController {
     
     $this->set('vv_api_uri', Router::url($fragment, true));
   }
+
+  /**
+   * Generate a redirect for a Standard Object operation.
+   *
+   * @since  COmanage Match v1.3.0
+   * @return \Cake\Http\Response
+   */
   
+  public function generateRedirect() {
+    try {
+      return parent::generateRedirect();
+    }
+    catch(RecordNotFoundException $e) {
+      // ApiUsers is a bit unusual in that it works at both the Matchgrid and Platform
+      // level, meaning there may or may not be a primary link. When a Platform level
+      // ApiUser is deleted, getPrimaryLink will attempt to find the primary link for
+      // the deleted record, but fail because the record has been deleted (and Match does
+      // not use ChangelogBehavior). This doesn't happen for other models because the
+      // Primary Link is cached before delete from a prior lookup, but in this case
+      // the value is null so it's not considered a valid cache value.
+
+      // As a workaround we simply catch the exception and issue our own redirect.
+
+      return $this->redirect(['action' => 'index']);
+    }
+
+    // We shouldn't get any other exceptions, so we'll let any others bubble up
+  }
+
   /**
    * Authorization for this Controller, called by Auth component
    * - postcondition: $vv_permissions set with calculated permissions for this Controller
@@ -69,9 +98,9 @@ class ApiUsersController extends StandardController {
   public function isAuthorized(Array $user) {
     $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
     
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $mgid);
+    $mgAdmin = $this->MatchAuth->isMatchAdmin($user['username'], $mgid);
     
     if(!$platformAdmin && !$mgid) {
       // Normally this is done in AppController::setMatchgrid, but since we

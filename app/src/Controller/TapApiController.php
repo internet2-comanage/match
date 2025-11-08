@@ -52,22 +52,11 @@ class TapApiController extends AppController {
   public function initialize(): void {
     // We have substantial differences from AppController::initialize(), so we
     // completely override here.
-    
-    $this->loadComponent('RequestHandler');
 
-    $this->loadComponent('Auth', [
-      'authorize' => 'Controller',
-      'authenticate' => [
-        'Basic' => [
-          'fields'    => ['username' => 'username', 'password' => 'password'],
-          'userModel' => 'ApiUsers',
-          // We pull SoR information for authz purposes (handled in isAuthorized)
-          'finder' => 'authorization'
-        ]
-      ],
-      'storage' => 'Memory',
-      'unauthorizedRedirect' => false
-    ]);
+    $this->LoadComponent('MatchAuth');
+
+    // We want API auth, not Web Auth
+    $this->MatchAuth->setConfig('apiUser', true);
   }
 
   /**
@@ -248,7 +237,7 @@ class TapApiController extends AppController {
                                   MatchgridActionEnum::UpdateMatchRequestAPI,
                                   __('match.en.MatchgridActionEnum.UPDA'),
                                   $this->request->getEnv('REMOTE_ADDR'),
-                                  $this->Auth->user()['username']);
+                                  $this->MatchAuth->getAuthenticatedUser());
         
         $MatchService->updateSorAttributes($curid, $AttributeManager);
         
@@ -306,7 +295,7 @@ class TapApiController extends AppController {
                                   MatchgridActionEnum::ForcedReconciliationRequestAPI,
                                   __('match.en.MatchgridActionEnum.FRRA'),
                                   $this->request->getEnv('REMOTE_ADDR'),
-                                  $this->Auth->user()['username']);
+                                  $this->MatchAuth->getAuthenticatedUser());
         
         $referenceId = $MatchService->attachReferenceId($sor, $sorid, $AttributeManager, $requestedReferenceId);
         
@@ -348,7 +337,7 @@ class TapApiController extends AppController {
                                       MatchgridActionEnum::NewMatchRequestAPI,
                                       __('match.en.MatchgridActionEnum.NEWA', $statusCode),
                                       $this->request->getEnv('REMOTE_ADDR'),
-                                      $this->Auth->user()['username']);
+                                      $this->MatchAuth->getAuthenticatedUser());
           }
         } elseif($results->getConfidenceMode() == ConfidenceModeEnum::Canonical) {
           // Exact match
@@ -363,7 +352,7 @@ class TapApiController extends AppController {
                                         MatchgridActionEnum::NewMatchRequestAPI,
                                         __('match.en.MatchgridActionEnum.NEWA', 200),
                                         $this->request->getEnv('REMOTE_ADDR'),
-                                        $this->Auth->user()['username']);
+                                        $this->MatchAuth->getAuthenticatedUser());
               
               // This should also correctly handle an update match attribute request
               // that did not originally have a referenceid
@@ -571,6 +560,9 @@ class TapApiController extends AppController {
       // Obtain SOR Records request
       
       $r = $MatchService->getRequestsForReferenceId($this->request->getQuery('referenceId'));
+    } else {
+      Log::write('error', "TapApiController::doViewMatchRequests received invalid request");
+      throw new \InvalidArgumentException(__('match.er.format'));
     }
     
     $this->result['matchRequests'] = $r->getResultsForJson('pending');
@@ -625,9 +617,9 @@ class TapApiController extends AppController {
     }
     
     if($sor && $mgid) {
-      $this->SystemsOfRecord = $this->fetchTable('SystemsOfRecord');
+      $SystemsOfRecord = $this->fetchTable('SystemsOfRecord');
       
-      $count = $this->SystemsOfRecord->find()->where(['matchgrid_id' => $mgid, 'label' => $sor])->count();
+      $count = $SystemsOfRecord->find()->where(['matchgrid_id' => $mgid, 'label' => $sor])->count();
       
       if($count == 0) {
         Log::write('debug', "TapApiController::isAuthorized() Requested SOR " . $sor . " not found");
@@ -667,7 +659,7 @@ class TapApiController extends AppController {
       return true;
     }
     
-    Log::write('debug', "TapApiController::isAuthorized() No authorization found for " . $user['username']);
+    Log::write('debug', "TapApiController::isAuthorized() No authorization found for " . $user['username']. ", sor=" . $sor . ", mgid=" . $mgid);
 
     // XXX These are both equivalent and generate giant stack traces in the error.log
     // Can we catch them somehow and prevent them from rendering?
@@ -727,7 +719,7 @@ class TapApiController extends AppController {
    * @throws \InvalidArgumentException
    */
   
-  protected function setMatchgrid() {
+  public function setMatchgrid() {
     // This overrides (and does not call) AppController::setMatchgrid since we
     // have more specific requirements here.
     
@@ -736,11 +728,11 @@ class TapApiController extends AppController {
     $mgid = $this->request->getParam('matchgrid_id');
     
     if($mgid) {
-      $this->Matchgrids = $this->fetchTable('Matchgrids');
+      $Matchgrids = $this->fetchTable('Matchgrids');
       
       // This throws Cake\Datasource\Exception\RecordNotFoundException which
       // we just let pass up the stack.
-      $this->cur_mg = $this->Matchgrids->findById($mgid)->firstOrFail();
+      $this->cur_mg = $Matchgrids->findById($mgid)->firstOrFail();
     }
   }
   

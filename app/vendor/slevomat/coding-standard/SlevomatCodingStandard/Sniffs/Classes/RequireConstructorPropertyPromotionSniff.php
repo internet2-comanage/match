@@ -39,7 +39,6 @@ use const T_INC;
 use const T_OBJECT_OPERATOR;
 use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_PARENTHESIS;
-use const T_READONLY;
 use const T_SEMICOLON;
 use const T_SWITCH;
 use const T_VARIABLE;
@@ -59,11 +58,7 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 		return [T_FUNCTION];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $functionPointer
-	 */
-	public function process(File $phpcsFile, $functionPointer): void
+	public function process(File $phpcsFile, int $functionPointer): void
 	{
 		$this->enable = SniffSettingsHelper::isEnabledByPhpVersion($this->enable, 80000);
 
@@ -93,9 +88,9 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 		foreach ($parameterPointers as $parameterPointer) {
 			$pointerBefore = TokenHelper::findPrevious($phpcsFile, [T_COMMA, T_OPEN_PARENTHESIS], $parameterPointer - 1);
 
-			$visibilityPointer = TokenHelper::findNextEffective($phpcsFile, $pointerBefore + 1);
+			$modifierPointer = TokenHelper::findNextEffective($phpcsFile, $pointerBefore + 1);
 
-			if (in_array($tokens[$visibilityPointer]['code'], Tokens::$scopeModifiers, true)) {
+			if (in_array($tokens[$modifierPointer]['code'], TokenHelper::PROPERTY_MODIFIERS_TOKEN_CODES, true)) {
 				continue;
 			}
 
@@ -139,6 +134,12 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 					continue;
 				}
 
+				$propertyEndPointer = PropertyHelper::getEndPointer($phpcsFile, $propertyPointer);
+				if ($tokens[$propertyEndPointer]['code'] === T_CLOSE_CURLY_BRACKET) {
+					// Ignore property with hooks
+					continue;
+				}
+
 				if ($this->isPropertyDocCommentUseful($phpcsFile, $propertyPointer)) {
 					continue;
 				}
@@ -177,18 +178,16 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 					$phpcsFile,
 					$propertyDocCommentOpenerPointer ?? $propertyPointer,
 				);
-				$propertyEndPointer = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $propertyPointer + 1);
+				$propertyStartPointer = PropertyHelper::getStartPointer($phpcsFile, $propertyPointer);
+				$propertyEndPointer = PropertyHelper::getEndPointer($phpcsFile, $propertyPointer);
 
-				$visibilityPointer = TokenHelper::findPrevious(
+				$modifiersPointers = TokenHelper::findNextAll(
 					$phpcsFile,
-					Tokens::$scopeModifiers,
-					$propertyPointer - 1,
-					$pointerBeforeProperty,
+					TokenHelper::PROPERTY_MODIFIERS_TOKEN_CODES,
+					$propertyStartPointer,
+					$propertyPointer,
 				);
-				$visibility = $tokens[$visibilityPointer]['content'];
-
-				$readonlyPointer = TokenHelper::findPrevious($phpcsFile, T_READONLY, $propertyPointer - 1, $pointerBeforeProperty);
-				$isReadonly = $readonlyPointer !== null;
+				$modifiers = TokenHelper::getContent($phpcsFile, $modifiersPointers[0], $modifiersPointers[count($modifiersPointers) - 1]);
 
 				$propertyEqualPointer = TokenHelper::findNext($phpcsFile, T_EQUAL, $propertyPointer + 1, $propertyEndPointer);
 				$propertyDefaultValue = $propertyEqualPointer !== null
@@ -201,7 +200,11 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 					TokenHelper::findNextNonWhitespace($phpcsFile, $propertyEndPointer + 1),
 				);
 
-				$pointerBeforeParameterStart = TokenHelper::findPrevious($phpcsFile, [T_COMMA, T_OPEN_PARENTHESIS], $parameterPointer - 1);
+				$pointerBeforeParameterStart = TokenHelper::findPrevious(
+					$phpcsFile,
+					[T_COMMA, T_OPEN_PARENTHESIS, T_ATTRIBUTE_END],
+					$parameterPointer - 1,
+				);
 				$parameterStartPointer = TokenHelper::findNextEffective($phpcsFile, $pointerBeforeParameterStart + 1);
 
 				$parameterEqualPointer = TokenHelper::findNextEffective($phpcsFile, $parameterPointer + 1);
@@ -214,14 +217,14 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 
 				FixerHelper::removeBetweenIncluding($phpcsFile, $pointerBeforeProperty, $pointerAfterProperty - 1);
 
-				if ($isReadonly) {
-					$phpcsFile->fixer->addContentBefore($parameterStartPointer, 'readonly ');
-				}
-
-				$phpcsFile->fixer->addContentBefore($parameterStartPointer, sprintf('%s ', $visibility));
+				FixerHelper::addBefore($phpcsFile, $parameterStartPointer, sprintf('%s ', $modifiers));
 
 				if (!$parameterHasDefaultValue && $propertyDefaultValue !== null) {
-					$phpcsFile->fixer->addContent($parameterPointer, sprintf(' = %s', $propertyDefaultValue));
+					FixerHelper::add(
+						$phpcsFile,
+						$parameterPointer,
+						sprintf(' = %s', $propertyDefaultValue),
+					);
 				}
 
 				FixerHelper::removeBetweenIncluding($phpcsFile, $pointerBeforeAssignment, $pointerAfterAssignment);
@@ -376,7 +379,7 @@ class RequireConstructorPropertyPromotionSniff implements Sniff
 			}
 
 			$nextPointer = TokenHelper::findNextEffective($phpcsFile, $i + 1);
-			if (in_array($tokens[$nextPointer]['code'], Tokens::$assignmentTokens, true)) {
+			if (in_array($tokens[$nextPointer]['code'], Tokens::ASSIGNMENT_TOKENS, true)) {
 				return true;
 			}
 

@@ -28,16 +28,6 @@ use PHP_CodeSniffer\Sniffs\Sniff;
 class BlankLineBeforeReturnSniff implements Sniff
 {
     /**
-     * A list of tokenizers this sniff supports.
-     *
-     * @var array
-     */
-    public $supportedTokenizers = [
-        'PHP',
-        'JS',
-    ];
-
-    /**
      * @inheritDoc
      */
     public function register()
@@ -82,7 +72,7 @@ class BlankLineBeforeReturnSniff implements Sniff
             $fix = $phpcsFile->addFixableError(
                 'Missing blank line before return statement',
                 $stackPtr,
-                'BlankLineBeforeReturn'
+                'BlankLineBeforeReturn',
             );
             if ($fix === true) {
                 $phpcsFile->fixer->beginChangeset();

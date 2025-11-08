@@ -2,16 +2,20 @@
 
 namespace SlevomatCodingStandard\Sniffs\Functions;
 
+use Exception;
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
+use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\SuppressHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use SlevomatCodingStandard\Helpers\VariableHelper;
 use function array_merge;
 use function in_array;
+use function preg_match;
 use function sprintf;
+use function substr;
 use const T_COMMA;
 use const T_VARIABLE;
 
@@ -23,19 +27,18 @@ class UnusedParameterSniff implements Sniff
 
 	private const NAME = 'SlevomatCodingStandard.Functions.UnusedParameter';
 
+	/** @var list<string> */
+	public array $allowedParameterPatterns = [];
+
 	/**
 	 * @return array<int, (int|string)>
 	 */
 	public function register(): array
 	{
-		return TokenHelper::$functionTokenCodes;
+		return TokenHelper::FUNCTION_TOKEN_CODES;
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $functionPointer
-	 */
-	public function process(File $phpcsFile, $functionPointer): void
+	public function process(File $phpcsFile, int $functionPointer): void
 	{
 		if (FunctionHelper::isAbstract($phpcsFile, $functionPointer)) {
 			return;
@@ -60,17 +63,20 @@ class UnusedParameterSniff implements Sniff
 
 			$previousPointer = TokenHelper::findPrevious(
 				$phpcsFile,
-				array_merge([T_COMMA], Tokens::$scopeModifiers),
+				array_merge([T_COMMA], Tokens::SCOPE_MODIFIERS),
 				$parameterPointer - 1,
 				$tokens[$functionPointer]['parenthesis_opener'],
 			);
 
-			if ($previousPointer !== null && in_array($tokens[$previousPointer]['code'], Tokens::$scopeModifiers, true)) {
+			if ($previousPointer !== null && in_array($tokens[$previousPointer]['code'], Tokens::SCOPE_MODIFIERS, true)) {
 				$currentPointer = $parameterPointer + 1;
 				continue;
 			}
 
-			if (VariableHelper::isUsedInScope($phpcsFile, $functionPointer, $parameterPointer)) {
+			if (
+				$this->variableIsSuppressedViaName($tokens[$parameterPointer]['content']) ||
+				VariableHelper::isUsedInScope($phpcsFile, $functionPointer, $parameterPointer)
+			) {
 				$currentPointer = $parameterPointer + 1;
 				continue;
 			}
@@ -102,6 +108,21 @@ class UnusedParameterSniff implements Sniff
 	private function getSniffName(string $sniffName): string
 	{
 		return sprintf('%s.%s', self::NAME, $sniffName);
+	}
+
+	private function variableIsSuppressedViaName(string $variableName): bool
+	{
+		foreach (SniffSettingsHelper::normalizeArray($this->allowedParameterPatterns) as $allowedParamPattern) {
+			if (!SniffSettingsHelper::isValidRegularExpression($allowedParamPattern)) {
+				throw new Exception(sprintf('%s is not valid PCRE pattern.', $allowedParamPattern));
+			}
+
+			if (preg_match($allowedParamPattern, substr($variableName, 1)) === 1) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }

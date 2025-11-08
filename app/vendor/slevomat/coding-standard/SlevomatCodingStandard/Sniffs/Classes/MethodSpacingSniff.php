@@ -36,11 +36,7 @@ class MethodSpacingSniff implements Sniff
 		return [T_FUNCTION];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $methodPointer
-	 */
-	public function process(File $phpcsFile, $methodPointer): void
+	public function process(File $phpcsFile, int $methodPointer): void
 	{
 		$this->minLinesCount = SniffSettingsHelper::normalizeInteger($this->minLinesCount);
 		$this->maxLinesCount = SniffSettingsHelper::normalizeInteger($this->maxLinesCount);
@@ -136,7 +132,8 @@ class MethodSpacingSniff implements Sniff
 		$phpcsFile->fixer->beginChangeset();
 
 		if ($linesBetween === null) {
-			$phpcsFile->fixer->addContent(
+			FixerHelper::add(
+				$phpcsFile,
 				$methodEndPointer,
 				$phpcsFile->eolChar . str_repeat($phpcsFile->eolChar, $this->minLinesCount) . IndentationHelper::getIndentation(
 					$phpcsFile,
@@ -147,13 +144,21 @@ class MethodSpacingSniff implements Sniff
 			FixerHelper::removeBetween($phpcsFile, $methodEndPointer, $nextMethodFirstLinePointer);
 
 		} elseif ($linesBetween > $this->maxLinesCount) {
-			$phpcsFile->fixer->addContent($methodEndPointer, str_repeat($phpcsFile->eolChar, $this->maxLinesCount + 1));
+			FixerHelper::add(
+				$phpcsFile,
+				$methodEndPointer,
+				str_repeat($phpcsFile->eolChar, $this->maxLinesCount + 1),
+			);
 
 			$firstPointerOnNextMethodLine = TokenHelper::findFirstTokenOnLine($phpcsFile, $nextMethodFirstLinePointer);
 
 			FixerHelper::removeBetween($phpcsFile, $methodEndPointer, $firstPointerOnNextMethodLine);
 		} else {
-			$phpcsFile->fixer->addContent($methodEndPointer, str_repeat($phpcsFile->eolChar, $this->minLinesCount - $linesBetween));
+			FixerHelper::add(
+				$phpcsFile,
+				$methodEndPointer,
+				str_repeat($phpcsFile->eolChar, $this->minLinesCount - $linesBetween),
+			);
 		}
 
 		$phpcsFile->fixer->endChangeset();

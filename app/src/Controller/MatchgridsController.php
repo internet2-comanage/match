@@ -36,7 +36,7 @@ use \App\Lib\Enum\PermissionEnum;
 use \App\Lib\Enum\MatchgridActionEnum;
 
 class MatchgridsController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'Matchgrids.table_name' => 'asc'
     ]
@@ -146,13 +146,13 @@ class MatchgridsController extends StandardController {
    */
   
   public function isAuthorized(Array $user) {
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
     $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
-    
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $mgid);
-    
-    $recMgr = $this->Authorization->isReconciliationManager($user['username'], $mgid);
+
+    $mgAdmin = $this->MatchAuth->isMatchAdmin($user['username'], $mgid);
+
+    $recMgr = $this->MatchAuth->isReconciliationManager($user['username'], $mgid);
     
     $p = [
       'add'       => $platformAdmin,

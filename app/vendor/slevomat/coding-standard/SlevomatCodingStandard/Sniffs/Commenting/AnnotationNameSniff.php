@@ -12,7 +12,6 @@ use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_combine;
 use function array_key_exists;
 use function array_map;
-use function array_merge;
 use function array_unique;
 use function implode;
 use function ltrim;
@@ -162,11 +161,7 @@ class AnnotationNameSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $docCommentOpenPointer
-	 */
-	public function process(File $phpcsFile, $docCommentOpenPointer): void
+	public function process(File $phpcsFile, int $docCommentOpenPointer): void
 	{
 		$annotations = AnnotationHelper::getAnnotations($phpcsFile, $docCommentOpenPointer);
 		$correctAnnotationNames = $this->getNormalizedAnnotationNames();
@@ -206,7 +201,7 @@ class AnnotationNameSniff implements Sniff
 
 			$phpcsFile->fixer->beginChangeset();
 
-			$phpcsFile->fixer->replaceToken($annotation->getStartPointer(), $correctAnnotationName);
+			FixerHelper::replace($phpcsFile, $annotation->getStartPointer(), $correctAnnotationName);
 
 			$phpcsFile->fixer->endChangeset();
 		}
@@ -273,7 +268,7 @@ class AnnotationNameSniff implements Sniff
 				SniffSettingsHelper::normalizeArray($this->annotations),
 			);
 		} else {
-			$annotationNames = array_merge(self::STANDARD_ANNOTATIONS, self::PHPUNIT_ANNOTATIONS, self::STATIC_ANALYSIS_ANNOTATIONS);
+			$annotationNames = [...self::STANDARD_ANNOTATIONS, ...self::PHPUNIT_ANNOTATIONS, ...self::STATIC_ANALYSIS_ANNOTATIONS];
 
 			foreach (self::STATIC_ANALYSIS_ANNOTATIONS as $annotationName) {
 				if (strpos($annotationName, 'psalm') === 0) {

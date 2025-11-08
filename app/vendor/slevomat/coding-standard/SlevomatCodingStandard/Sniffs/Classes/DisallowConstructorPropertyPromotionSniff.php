@@ -4,13 +4,12 @@ namespace SlevomatCodingStandard\Sniffs\Classes;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\TokenHelper;
+use function array_values;
 use function sprintf;
 use function strtolower;
 use const T_FUNCTION;
-use const T_PRIVATE;
-use const T_PROTECTED;
-use const T_PUBLIC;
 use const T_READONLY;
 use const T_VARIABLE;
 
@@ -27,11 +26,7 @@ class DisallowConstructorPropertyPromotionSniff implements Sniff
 		return [T_FUNCTION];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $functionPointer
-	 */
-	public function process(File $phpcsFile, $functionPointer): void
+	public function process(File $phpcsFile, int $functionPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -43,7 +38,7 @@ class DisallowConstructorPropertyPromotionSniff implements Sniff
 
 		$modifierPointers = TokenHelper::findNextAll(
 			$phpcsFile,
-			[T_PUBLIC, T_PROTECTED, T_PRIVATE, T_READONLY],
+			[...array_values(Tokens::SCOPE_MODIFIERS), T_READONLY],
 			$tokens[$functionPointer]['parenthesis_opener'] + 1,
 			$tokens[$functionPointer]['parenthesis_closer'],
 		);

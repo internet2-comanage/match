@@ -32,7 +32,7 @@ namespace App\Controller;
 use Cake\Event\EventInterface;
 
 class MatchgridSettingsController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'MatchgridSetting.matchgrid_id' => 'asc'
     ]
@@ -84,9 +84,9 @@ class MatchgridSettingsController extends StandardController {
   public function isAuthorized(Array $user) {
     $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
     
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $mgid);
+    $mgAdmin = $this->MatchAuth->isMatchAdmin($user['username'], $mgid);
     
     $p = [
       // No add or delete here

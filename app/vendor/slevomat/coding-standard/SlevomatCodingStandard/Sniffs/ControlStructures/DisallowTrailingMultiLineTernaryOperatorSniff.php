@@ -27,11 +27,7 @@ class DisallowTrailingMultiLineTernaryOperatorSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $inlineThenPointer
-	 */
-	public function process(File $phpcsFile, $inlineThenPointer): void
+	public function process(File $phpcsFile, int $inlineThenPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -62,6 +58,7 @@ class DisallowTrailingMultiLineTernaryOperatorSniff implements Sniff
 		$pointerAfterInlineElse = TokenHelper::findNextExcluding($phpcsFile, [T_WHITESPACE], $inlineElsePointer + 1);
 
 		$indentation = IndentationHelper::addIndentation(
+			$phpcsFile,
 			IndentationHelper::getIndentation(
 				$phpcsFile,
 				TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $inlineThenPointer),
@@ -73,14 +70,14 @@ class DisallowTrailingMultiLineTernaryOperatorSniff implements Sniff
 		FixerHelper::removeBetween($phpcsFile, $pointerBeforeInlineThen, $inlineThenPointer);
 		FixerHelper::removeBetween($phpcsFile, $inlineThenPointer, $pointerAfterInlineThen);
 
-		$phpcsFile->fixer->addContentBefore($inlineThenPointer, $phpcsFile->eolChar . $indentation);
-		$phpcsFile->fixer->addContentBefore($pointerAfterInlineThen, ' ');
+		FixerHelper::addBefore($phpcsFile, $inlineThenPointer, $phpcsFile->eolChar . $indentation);
+		FixerHelper::addBefore($phpcsFile, $pointerAfterInlineThen, ' ');
 
 		FixerHelper::removeBetween($phpcsFile, $pointerBeforeInlineElse, $inlineElsePointer);
 		FixerHelper::removeBetween($phpcsFile, $inlineElsePointer, $pointerAfterInlineElse);
 
-		$phpcsFile->fixer->addContentBefore($inlineElsePointer, $phpcsFile->eolChar . $indentation);
-		$phpcsFile->fixer->addContentBefore($pointerAfterInlineElse, ' ');
+		FixerHelper::addBefore($phpcsFile, $inlineElsePointer, $phpcsFile->eolChar . $indentation);
+		FixerHelper::addBefore($phpcsFile, $pointerAfterInlineElse, ' ');
 
 		$phpcsFile->fixer->endChangeset();
 	}

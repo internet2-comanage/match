@@ -16,6 +16,7 @@ use function in_array;
 use const T_ANON_CLASS;
 use const T_ARRAY_CAST;
 use const T_BITWISE_AND;
+use const T_BITWISE_NOT;
 use const T_BITWISE_OR;
 use const T_BITWISE_XOR;
 use const T_BOOL_CAST;
@@ -53,7 +54,9 @@ use const T_MINUS;
 use const T_MODULUS;
 use const T_MULTIPLY;
 use const T_NEW;
+use const T_NULLSAFE_OBJECT_OPERATOR;
 use const T_OBJECT_CAST;
+use const T_OBJECT_OPERATOR;
 use const T_OPEN_PARENTHESIS;
 use const T_PARENT;
 use const T_PLUS;
@@ -102,6 +105,8 @@ class UselessParenthesesSniff implements Sniff
 
 	public bool $ignoreComplexTernaryConditions = false;
 
+	public bool $enableCheckAroundNew = false;
+
 	/**
 	 * @return array<int, (int|string)>
 	 */
@@ -112,11 +117,7 @@ class UselessParenthesesSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $parenthesisOpenerPointer
-	 */
-	public function process(File $phpcsFile, $parenthesisOpenerPointer): void
+	public function process(File $phpcsFile, int $parenthesisOpenerPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -130,40 +131,38 @@ class UselessParenthesesSniff implements Sniff
 
 		/** @var int $pointerBeforeParenthesisOpener */
 		$pointerBeforeParenthesisOpener = TokenHelper::findPreviousEffective($phpcsFile, $parenthesisOpenerPointer - 1);
-		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], array_merge(
-			TokenHelper::getNameTokenCodes(),
-			[
-				T_VARIABLE,
-				T_ISSET,
-				T_UNSET,
-				T_EMPTY,
-				T_CLOSURE,
-				T_FN,
-				T_USE,
-				T_ANON_CLASS,
-				T_NEW,
-				T_SELF,
-				T_STATIC,
-				T_PARENT,
-				T_EXIT,
-				T_CLOSE_PARENTHESIS,
-				T_EVAL,
-				T_LIST,
-				T_INCLUDE,
-				T_INCLUDE_ONCE,
-				T_REQUIRE,
-				T_REQUIRE_ONCE,
-				T_INT_CAST,
-				T_DOUBLE_CAST,
-				T_STRING_CAST,
-				T_ARRAY_CAST,
-				T_OBJECT_CAST,
-				T_BOOL_CAST,
-				T_UNSET_CAST,
-				T_MATCH,
-			],
-		), true)
-		) {
+		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], [
+			...TokenHelper::NAME_TOKEN_CODES,
+			T_VARIABLE,
+			T_ISSET,
+			T_UNSET,
+			T_EMPTY,
+			T_CLOSURE,
+			T_FN,
+			T_USE,
+			T_ANON_CLASS,
+			T_NEW,
+			T_SELF,
+			T_STATIC,
+			T_PARENT,
+			T_EXIT,
+			T_CLOSE_PARENTHESIS,
+			T_EVAL,
+			T_LIST,
+			T_INCLUDE,
+			T_INCLUDE_ONCE,
+			T_REQUIRE,
+			T_REQUIRE_ONCE,
+			T_INT_CAST,
+			T_DOUBLE_CAST,
+			T_STRING_CAST,
+			T_ARRAY_CAST,
+			T_OBJECT_CAST,
+			T_BOOL_CAST,
+			T_UNSET_CAST,
+			T_MATCH,
+			T_BITWISE_NOT,
+		], true,)) {
 			return;
 		}
 
@@ -234,18 +233,18 @@ class UselessParenthesesSniff implements Sniff
 			return;
 		}
 
-		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::$comparisonTokens, true)) {
+		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::COMPARISON_TOKENS, true)) {
 			return;
 		}
 
-		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::$booleanOperators, true)) {
+		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::BOOLEAN_OPERATORS, true)) {
 			return;
 		}
 
 		if ($this->ignoreComplexTernaryConditions) {
 			if (TokenHelper::findNext(
 				$phpcsFile,
-				Tokens::$booleanOperators,
+				Tokens::BOOLEAN_OPERATORS,
 				$parenthesisOpenerPointer + 1,
 				$parenthesisCloserPointer,
 			) !== null) {
@@ -350,7 +349,7 @@ class UselessParenthesesSniff implements Sniff
 		}
 
 		$pointerBeforeParenthesisOpener = TokenHelper::findPreviousEffective($phpcsFile, $parenthesisOpenerPointer - 1);
-		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::$booleanOperators, true)) {
+		if (in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::BOOLEAN_OPERATORS, true)) {
 			return;
 		}
 
@@ -378,14 +377,14 @@ class UselessParenthesesSniff implements Sniff
 
 		if (in_array(
 			$tokens[$notBooleanNotOperatorPointer]['code'],
-			array_merge([T_SELF, T_STATIC, T_PARENT, T_VARIABLE, T_DOLLAR], TokenHelper::getNameTokenCodes()),
+			[T_SELF, T_STATIC, T_PARENT, T_VARIABLE, T_DOLLAR, ...TokenHelper::NAME_TOKEN_CODES],
 			true,
 		)) {
 			$contentEndPointer = IdentificatorHelper::findEndPointer($phpcsFile, $notBooleanNotOperatorPointer);
 
 			if (
 				$contentEndPointer === null
-				&& in_array($tokens[$notBooleanNotOperatorPointer]['code'], TokenHelper::getNameTokenCodes(), true)
+				&& in_array($tokens[$notBooleanNotOperatorPointer]['code'], TokenHelper::NAME_TOKEN_CODES, true)
 			) {
 				$nextPointer = TokenHelper::findNextEffective($phpcsFile, $contentStartPointer + 1);
 				if ($tokens[$nextPointer]['code'] === T_OPEN_PARENTHESIS) {
@@ -484,8 +483,8 @@ class UselessParenthesesSniff implements Sniff
 		}
 
 		if (
-			in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::$booleanOperators, true)
-			|| in_array($tokens[$pointerAfterParenthesisCloser]['code'], Tokens::$booleanOperators, true)
+			in_array($tokens[$pointerBeforeParenthesisOpener]['code'], Tokens::BOOLEAN_OPERATORS, true)
+			|| in_array($tokens[$pointerAfterParenthesisCloser]['code'], Tokens::BOOLEAN_OPERATORS, true)
 			|| $tokens[$pointerBeforeParenthesisOpener]['code'] === T_BOOLEAN_NOT
 		) {
 			return;
@@ -499,10 +498,12 @@ class UselessParenthesesSniff implements Sniff
 			$pointer = TokenHelper::findNext(
 				$phpcsFile,
 				array_merge(
-					self::OPERATORS,
-					[T_OPEN_PARENTHESIS],
-					$complicatedOperators,
-					Tokens::$comparisonTokens,
+					[
+						...self::OPERATORS,
+						T_OPEN_PARENTHESIS,
+						...$complicatedOperators,
+					],
+					Tokens::COMPARISON_TOKENS,
 				),
 				$actualStartPointer,
 				$tokens[$parenthesisOpenerPointer]['parenthesis_closer'],
@@ -516,7 +517,7 @@ class UselessParenthesesSniff implements Sniff
 				return;
 			}
 
-			if (in_array($tokens[$pointer]['code'], Tokens::$comparisonTokens, true)) {
+			if (in_array($tokens[$pointer]['code'], Tokens::COMPARISON_TOKENS, true)) {
 				return;
 			}
 
@@ -614,7 +615,19 @@ class UselessParenthesesSniff implements Sniff
 			$tokens[$parenthesisOpenerPointer]['parenthesis_closer'] + 1,
 		);
 		if (!in_array($tokens[$pointerAfterParenthesisCloser]['code'], [T_COMMA, T_SEMICOLON, T_CLOSE_SHORT_ARRAY], true)) {
-			return;
+			if (!in_array($tokens[$pointerAfterParenthesisCloser]['code'], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true)) {
+				return;
+			}
+			if (!$this->enableCheckAroundNew) {
+				return;
+			}
+			$pointerBeforeParenthesisCloser = TokenHelper::findPreviousEffective(
+				$phpcsFile,
+				$tokens[$parenthesisOpenerPointer]['parenthesis_closer'] - 1,
+			);
+			if ($tokens[$pointerBeforeParenthesisCloser]['type'] !== 'T_CLOSE_PARENTHESIS') {
+				return;
+			}
 		}
 
 		$fix = $phpcsFile->addFixableError('Useless parentheses.', $parenthesisOpenerPointer, self::CODE_USELESS_PARENTHESES);

@@ -3,3 +3,8 @@
     :caption: CakePHP Migrations
 
     /index
+    /writing-migrations
+    /using-the-query-builder
+    /executing-queries
+    /seeding
+    /upgrading-to-builtin-backend

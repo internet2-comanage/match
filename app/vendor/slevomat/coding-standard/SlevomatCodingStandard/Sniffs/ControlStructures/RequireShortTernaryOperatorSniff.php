@@ -29,11 +29,7 @@ class RequireShortTernaryOperatorSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $inlineThenPointer
-	 */
-	public function process(File $phpcsFile, $inlineThenPointer): void
+	public function process(File $phpcsFile, int $inlineThenPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -73,7 +69,7 @@ class RequireShortTernaryOperatorSniff implements Sniff
 		$phpcsFile->fixer->beginChangeset();
 
 		if ($tokens[$conditionStartPointer]['code'] === T_BOOLEAN_NOT) {
-			$phpcsFile->fixer->replaceToken($conditionStartPointer, '');
+			FixerHelper::replace($phpcsFile, $conditionStartPointer, '');
 
 			FixerHelper::change($phpcsFile, $inlineThenPointer, $inlineElseEndPointer, sprintf('?: %s', $thenContent));
 

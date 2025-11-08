@@ -98,6 +98,11 @@ class MatchgridsTable extends Table {
     ]);
     
     $this->setAllowLookupPrimaryLink(['build', 'manage', 'configure', 'pending', 'reconcile']);
+
+    $this->setRequiresMatchgrid(true);
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'add');
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'index');
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'select');
   }
 
   /**
@@ -214,10 +219,10 @@ class MatchgridsTable extends Table {
   
   public function getMatchgridConfig($id) {
     return $this->get($id, 
-                      ['contain' => [
+                      contain: [
                         'Attributes' => 'AttributeGroups',
                         'MatchgridSettings'
-                      ]]);
+                      ]);
   }
   
   /**

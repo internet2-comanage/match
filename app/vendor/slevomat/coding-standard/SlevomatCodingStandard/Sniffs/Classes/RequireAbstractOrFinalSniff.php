@@ -4,6 +4,7 @@ namespace SlevomatCodingStandard\Sniffs\Classes;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function in_array;
 use const T_ABSTRACT;
@@ -26,11 +27,7 @@ class RequireAbstractOrFinalSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $classPointer
-	 */
-	public function process(File $phpcsFile, $classPointer): void
+	public function process(File $phpcsFile, int $classPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -55,7 +52,7 @@ class RequireAbstractOrFinalSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->addContentBefore($classPointer, 'final ');
+		FixerHelper::addBefore($phpcsFile, $classPointer, 'final ');
 		$phpcsFile->fixer->endChangeset();
 	}
 

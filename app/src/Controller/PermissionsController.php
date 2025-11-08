@@ -30,7 +30,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 class PermissionsController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'Permissions.name' => 'asc'
     ]
@@ -46,7 +46,7 @@ class PermissionsController extends StandardController {
    */
 
   public function isAuthorized(Array $user) {
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
     $p = [
       'add'    => $platformAdmin,

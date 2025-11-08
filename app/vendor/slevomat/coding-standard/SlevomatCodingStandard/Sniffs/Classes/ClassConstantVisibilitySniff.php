@@ -6,6 +6,7 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\ClassHelper;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_keys;
 use function count;
@@ -35,11 +36,7 @@ class ClassConstantVisibilitySniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $constantPointer
-	 */
-	public function process(File $phpcsFile, $constantPointer): void
+	public function process(File $phpcsFile, int $constantPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -49,7 +46,7 @@ class ClassConstantVisibilitySniff implements Sniff
 
 		/** @var int $classPointer */
 		$classPointer = array_keys($tokens[$constantPointer]['conditions'])[count($tokens[$constantPointer]['conditions']) - 1];
-		if (!in_array($tokens[$classPointer]['code'], Tokens::$ooScopeTokens, true)) {
+		if (!in_array($tokens[$classPointer]['code'], Tokens::OO_SCOPE_TOKENS, true)) {
 			return;
 		}
 
@@ -75,7 +72,7 @@ class ClassConstantVisibilitySniff implements Sniff
 			$fix = $phpcsFile->addFixableError($message, $constantPointer, self::CODE_MISSING_CONSTANT_VISIBILITY);
 			if ($fix) {
 				$phpcsFile->fixer->beginChangeset();
-				$phpcsFile->fixer->addContentBefore($constantPointer, 'public ');
+				FixerHelper::addBefore($phpcsFile, $constantPointer, 'public ');
 				$phpcsFile->fixer->endChangeset();
 			}
 		} else {

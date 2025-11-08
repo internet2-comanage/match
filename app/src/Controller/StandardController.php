@@ -33,7 +33,7 @@ use InvalidArgumentException;
 
 class StandardController extends AppController {
   // Pagination defaults should be set in each controller
-  public $pagination = [];
+  public array $pagination = [];
   
   /**
    * Handle an add action for a Standard object.
@@ -302,7 +302,7 @@ class StandardController extends AppController {
     
     $link = $this->getPrimaryLink(true);
     
-    if(!empty($link)) {
+    if(!empty($link['linkvalue'])) {
       $redirect['?'] = [ $link['linkattr'] => $link['linkvalue'] ];
     }
     
@@ -423,7 +423,7 @@ class StandardController extends AppController {
    * @param  object $obj Current object (eg: from edit), if set
    */
 
-  protected function populateAutoViewVars(object $obj=null) {
+  protected function populateAutoViewVars(?object $obj=null) {
     // $this->name = Models
     $modelsName = $this->name;
     
@@ -446,19 +446,18 @@ class StandardController extends AppController {
           case 'list':
           case 'select':
             // We assume $modelName has a direct relationship to $avv['model']
-            $avvmodel = $avv['model'];
-            $this->$avvmodel = $this->fetchTable($avvmodel);
+            $AVVModel = $this->fetchTable($avv['model']);
             
             if($avv['type'] == 'auxiliary') {
-              $query = $this->$avvmodel->find();
+              $query = $AVVModel->find();
+            } elseif($avv['type'] == 'list') {
+              $query = $AVVModel->find(
+                'list',
+                keyField: $avv['fields']['keyField'],
+                valueField: $avv['fields']['valueField']
+              )->orderBy($avv['fields']['keyField'] . " ASC");
             } else {
-              $fields = [];
-              
-              if($avv['type'] == 'list') {
-                $fields = $avv['fields'];
-              }
-              
-              $query = $this->$avvmodel->find('list', $fields);
+              $query = $AVVModel->find('list');
             }
             
             if(!empty($avv['find'])) {
@@ -499,7 +498,7 @@ class StandardController extends AppController {
             
             // CO-1681 -- port to PE?
             if(!empty($avv['order'])) {
-              $query = $query->order($avv['order']);
+              $query = $query->orderBy($avv['order']);
             }
             
             $this->set($vvar, $query->toArray());

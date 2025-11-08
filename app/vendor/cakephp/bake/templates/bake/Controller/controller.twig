@@ -21,6 +21,8 @@
     namespace: "#{namespace}\\Controller#{prefix}",
     classImports: (plugin or prefix) ? ["#{baseNamespace}\\Controller\\AppController"] : [],
 }) }}
+{% set has_login = 'login' in actions and Bake.hasPlugin('Authentication') %}
+{% set include_initialize = components or helpers or has_login %}
 
 /**
  * {{ name }} Controller
@@ -30,17 +32,13 @@
 {% endif %}
 
 {%- for component in components %}
-{% set classInfo = Bake.classInfo(component, 'Controller/Component', 'Component') %}
+    {%~ set classInfo = Bake.classInfo(component, 'Controller/Component', 'Component') %}
  * @property {{ classInfo.fqn }} ${{ classInfo.name }}
 {% endfor %}
-
-{%- if 'index' in actions %}
- * @method \{{ namespace }}\Model\Entity\{{ entityClassName }}[]|\Cake\Datasource\ResultSetInterface paginate($object = null, array $settings = [])
-{% endif %}
  */
 class {{ name }}Controller extends AppController
 {
-{% if components or helpers %}
+{% if include_initialize %}
     /**
      * Initialize controller
      *
@@ -50,17 +48,20 @@ class {{ name }}Controller extends AppController
     {
         parent::initialize();
 
-{% for component in components %}
+    {%~ for component in components %}
         $this->loadComponent('{{ component }}');
-{% endfor %}
-{% if helpers %}
+    {%~ endfor %}
+    {%~ if helpers %}
         $this->viewBuilder()->setHelpers({{ Bake.exportArray(helpers)|raw }});
-{% endif %}
+    {%~ endif %}
+    {%~ if has_login %}
+        $this->Authentication->allowUnauthenticated(['login']);
+    {%~ endif %}
     }
-{% if actions|length %}{{ "\n" }}{% endif %}
+    {%~ if actions|length %}{{ "\n" }}{% endif %}
 {% endif %}
-{%- for action in actions %}
-{% if loop.index > 1 %}{{ "\n" }}{% endif %}
+{% for action in actions %}
+    {%~ if loop.index > 1 %}{{ "\n" }}{% endif %}
     {{- element('Bake.Controller/' ~ action) -}}
 {% endfor %}
 }

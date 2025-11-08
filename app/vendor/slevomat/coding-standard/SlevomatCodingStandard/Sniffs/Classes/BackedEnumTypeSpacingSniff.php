@@ -32,11 +32,7 @@ class BackedEnumTypeSpacingSniff implements Sniff
 		return [T_ENUM];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $enumPointer
-	 */
-	public function process(File $phpcsFile, $enumPointer): void
+	public function process(File $phpcsFile, int $enumPointer): void
 	{
 		$this->spacesCountBeforeColon = SniffSettingsHelper::normalizeInteger($this->spacesCountBeforeColon);
 		$this->spacesCountBeforeType = SniffSettingsHelper::normalizeInteger($this->spacesCountBeforeType);
@@ -76,7 +72,7 @@ class BackedEnumTypeSpacingSniff implements Sniff
 
 		FixerHelper::removeBetween($phpcsFile, $namePointer, $colonPointer);
 
-		$phpcsFile->fixer->addContentBefore($colonPointer, str_repeat(' ', $this->spacesCountBeforeColon));
+		FixerHelper::addBefore($phpcsFile, $colonPointer, str_repeat(' ', $this->spacesCountBeforeColon));
 
 		$phpcsFile->fixer->endChangeset();
 	}
@@ -104,7 +100,7 @@ class BackedEnumTypeSpacingSniff implements Sniff
 
 		FixerHelper::removeBetween($phpcsFile, $colonPointer, $typePointer);
 
-		$phpcsFile->fixer->addContentBefore($typePointer, str_repeat(' ', $this->spacesCountBeforeType));
+		FixerHelper::addBefore($phpcsFile, $typePointer, str_repeat(' ', $this->spacesCountBeforeType));
 
 		$phpcsFile->fixer->endChangeset();
 	}

@@ -10,7 +10,6 @@ use function array_key_exists;
 use function sprintf;
 use function strlen;
 use const T_NAMESPACE;
-use const T_NS_SEPARATOR;
 use const T_SEMICOLON;
 use const T_WHITESPACE;
 
@@ -31,19 +30,8 @@ class NamespaceDeclarationSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $namespacePointer
-	 */
-	public function process(File $phpcsFile, $namespacePointer): void
+	public function process(File $phpcsFile, int $namespacePointer): void
 	{
-		$tokens = $phpcsFile->getTokens();
-
-		$pointerAfterNamespace = TokenHelper::findNextEffective($phpcsFile, $namespacePointer + 1);
-		if ($tokens[$pointerAfterNamespace]['code'] === T_NS_SEPARATOR) {
-			return;
-		}
-
 		$this->checkWhitespaceAfterNamespace($phpcsFile, $namespacePointer);
 		$this->checkDisallowedContentBetweenNamespaceNameAndSemicolon($phpcsFile, $namespacePointer);
 		$this->checkDisallowedBracketedSyntax($phpcsFile, $namespacePointer);
@@ -68,9 +56,7 @@ class NamespaceDeclarationSniff implements Sniff
 			return;
 		}
 
-		$errorMessage = $tokens[$whitespacePointer]['content'][0] === "\t"
-			? 'Expected one space after namespace statement, found tab.'
-			: sprintf('Expected one space after namespace statement, found %d.', strlen($tokens[$whitespacePointer]['content']));
+		$errorMessage = sprintf('Expected one space after namespace statement, found %d.', strlen($tokens[$whitespacePointer]['content']));
 
 		$fix = $phpcsFile->addFixableError($errorMessage, $namespacePointer, self::CODE_INVALID_WHITESPACE_AFTER_NAMESPACE);
 
@@ -79,7 +65,7 @@ class NamespaceDeclarationSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($whitespacePointer, ' ');
+		FixerHelper::replace($phpcsFile, $whitespacePointer, ' ');
 		$phpcsFile->fixer->endChangeset();
 	}
 
@@ -92,7 +78,7 @@ class NamespaceDeclarationSniff implements Sniff
 		$namespaceNameStartPointer = TokenHelper::findNextEffective($phpcsFile, $namespacePointer + 1);
 		$namespaceNameEndPointer = TokenHelper::findNextExcluding(
 			$phpcsFile,
-			TokenHelper::getNameTokenCodes(),
+			TokenHelper::NAME_TOKEN_CODES,
 			$namespaceNameStartPointer + 1,
 		) - 1;
 
@@ -139,8 +125,8 @@ class NamespaceDeclarationSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($tokens[$namespacePointer]['scope_opener'], ';');
-		$phpcsFile->fixer->replaceToken($tokens[$namespacePointer]['scope_closer'], '');
+		FixerHelper::replace($phpcsFile, $tokens[$namespacePointer]['scope_opener'], ';');
+		FixerHelper::replace($phpcsFile, $tokens[$namespacePointer]['scope_closer'], '');
 		$phpcsFile->fixer->endChangeset();
 	}
 

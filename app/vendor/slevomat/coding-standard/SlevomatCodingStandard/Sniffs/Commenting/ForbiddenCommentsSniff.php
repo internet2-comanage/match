@@ -32,11 +32,7 @@ class ForbiddenCommentsSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $docCommentOpenPointer
-	 */
-	public function process(File $phpcsFile, $docCommentOpenPointer): void
+	public function process(File $phpcsFile, int $docCommentOpenPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -70,7 +66,7 @@ class ForbiddenCommentsSniff implements Sniff
 
 				$fixedDocComment = preg_replace($forbiddenCommentPattern, '', $comment->getContent());
 
-				$phpcsFile->fixer->replaceToken($comment->getPointer(), $fixedDocComment);
+				FixerHelper::replace($phpcsFile, $comment->getPointer(), $fixedDocComment);
 
 				for ($i = $comment->getPointer() - 1; $i > $docCommentOpenPointer; $i--) {
 					$contentWithoutSpaces = preg_replace('~ +$~', '', $tokens[$i]['content'], -1, $replacedCount);
@@ -79,7 +75,7 @@ class ForbiddenCommentsSniff implements Sniff
 						break;
 					}
 
-					$phpcsFile->fixer->replaceToken($i, $contentWithoutSpaces);
+					FixerHelper::replace($phpcsFile, $i, $contentWithoutSpaces);
 				}
 
 				$docCommentContent = '';
@@ -98,7 +94,7 @@ class ForbiddenCommentsSniff implements Sniff
 						$replacedCount,
 					);
 					if ($replacedCount !== 0) {
-						$phpcsFile->fixer->replaceToken($pointerBeforeDocComment, $contentBeforeWithoutSpaces);
+						FixerHelper::replace($phpcsFile, $pointerBeforeDocComment, $contentBeforeWithoutSpaces);
 					}
 
 					FixerHelper::removeBetweenIncluding(
@@ -117,7 +113,7 @@ class ForbiddenCommentsSniff implements Sniff
 							$replacedCount,
 						);
 						if ($replacedCount !== 0) {
-							$phpcsFile->fixer->replaceToken($pointerAfterDocComment, $contentAfterWithoutSpaces);
+							FixerHelper::replace($phpcsFile, $pointerAfterDocComment, $contentAfterWithoutSpaces);
 						}
 					}
 				}

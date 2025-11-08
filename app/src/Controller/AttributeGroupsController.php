@@ -30,7 +30,7 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 class AttributeGroupsController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'AttributeGroups.name' => 'asc'
     ]
@@ -46,9 +46,9 @@ class AttributeGroupsController extends StandardController {
    */
   
   public function isAuthorized(Array $user) {
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $this->cur_mg->id);
+    $mgAdmin = $this->MatchAuth->isMatchAdmin($user['username'], $this->cur_mg->id);
     
     $p = [
       'add'       => $platformAdmin || $mgAdmin,
