@@ -187,4 +187,10 @@ $(function() {
     }
 
   });
+
+  // Dismiss the loading animation on pagehide so that browser caching (specifically Chrome) 
+  // will not retain it in the DOM when a user hits the back-button.
+  $(window).on('pagehide', function() {
+    stopSpinner();
+  });
 });
