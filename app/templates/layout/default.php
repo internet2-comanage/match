@@ -71,11 +71,7 @@
     $bodyClasses = $controller_stripped . ' ' .$action_stripped;
 
     // add further body classes as needed
-    if($this->getRequest()->getSession()->check('Auth.User') != NULL) {
-      $bodyClasses .= ' logged-in';
-    } else {
-      $bodyClasses .= ' logged-out';
-    }
+    $bodyClasses .= !empty($vv_user) ? ' logged-in' : ' logged-out';
   ?>
   <body class="<?= $bodyClasses ?>">
     <div id="skip-to-content-box">
