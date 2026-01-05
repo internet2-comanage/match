@@ -274,11 +274,8 @@ class MatchgridsTable extends Table {
     // the table name is not changed
 
     if(!$entity->id || $entity->isDirty('table_name')) {
-      $c = $this->find('all', [
-                        'conditions' => [
-                          'LOWER(Matchgrids.table_name)' => strtolower($entity->table_name)
-                        ]
-                      ])
+      $c = $this->find()
+                ->where(['LOWER(Matchgrids.table_name)' => strtolower($entity->table_name)])
                 ->count();
       
       if($c > 0) {
