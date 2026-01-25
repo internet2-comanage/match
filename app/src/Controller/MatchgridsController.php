@@ -71,7 +71,7 @@ class MatchgridsController extends StandardController {
       $this->Matchgrids->build((int)$id);
       $this->Flash->success(__('match.rs.build'));
     }
-    catch(Exception $e) {
+    catch(\Exception $e) {
       $this->Flash->error(__('match.er.build', [$e->getMessage()]));
     }
     
