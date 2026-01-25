@@ -46,6 +46,7 @@ Sniff provides the following settings:
 
 * `groups`: order of groups. Use multiple groups in one `<element value="">` to not differentiate among them. You can use specific groups or shortcuts.
 * `methodGroups`: custom method groups. Define a custom group for special methods based on their name, annotation, or attribute.
+  * You can use a `*` as prefix or suffix to filter methods name as seen in the example below.
 
 **List of supported groups**:
 uses,
@@ -68,6 +69,7 @@ constants, properties, static properties, methods, all public methods, all prote
 			<element key="inject method" value="inject"/>
 			<element key="inject methods" value="inject*"/>
 			<element key="phpunit before" value="setUp, @before, #PHPUnit\Framework\Attributes\Before"/>
+			<element key="phpunit data provider" value="*DataProvider"/>
 		</property>
 
 		<property name="groups" type="array">
@@ -96,6 +98,9 @@ constants, properties, static properties, methods, all public methods, all prote
 			<element value="all public methods"/>
 			<element value="methods"/>
 
+			<!-- PHPUnit's data providers are placed after all other public methods using a custom method group -->
+			<element value="phpunit data provider"/>
+
 			<!-- Magic methods are last -->
 			<element value="magic methods"/>
 		</property>
@@ -113,6 +118,8 @@ Sniff provides the following settings:
 * `maxLinesCountBeforeWithComment`: maximum number of lines before constant with a documentation comment or attribute
 * `minLinesCountBeforeWithoutComment`: minimum number of lines before constant without a documentation comment or attribute
 * `maxLinesCountBeforeWithoutComment`: maximum number of lines before constant without a documentation comment or attribute
+* `minLinesCountBeforeMultiline` (default: `null`): minimum number of lines before multiline constant
+* `maxLinesCountBeforeMultiline` (default: `null`): maximum number of lines before multiline constant
 
 #### SlevomatCodingStandard.Classes.DisallowConstructorPropertyPromotion
 
@@ -162,6 +169,7 @@ This sniff provides the following setting:
 
 * `checkPromoted` (default: `false`): will check promoted properties too.
 * `allowReadonly` (default: `false`): will allow readonly properties.
+* `allowNonPublicSet` (default: `true`): will allow properties with `protected(set)` or `private(set)`.
 
 #### SlevomatCodingStandard.Classes.MethodSpacing 🔧
 
@@ -215,6 +223,8 @@ Sniff provides the following settings:
 * `maxLinesCountBeforeWithComment`: maximum number of lines before property with a documentation comment or attribute
 * `minLinesCountBeforeWithoutComment`: minimum number of lines before property without a documentation comment or attribute
 * `maxLinesCountBeforeWithoutComment`: maximum number of lines before property without a documentation comment or attribute
+* `minLinesCountBeforeMultiline` (default: `null`): minimum number of lines before multiline property
+* `maxLinesCountBeforeMultiline` (default: `null`): maximum number of lines before multiline property
 
 #### SlevomatCodingStandard.Classes.RequireAbstractOrFinal 🔧
 
@@ -240,6 +250,8 @@ Sniff provides the following settings:
 * `includedMethodPatterns`: allows to configure which methods are included in sniff detection. This is an array of regular expressions (PCRE) with delimiters. You should not use this with `excludedMethodPatterns`, as it will not work properly.
 
 * `excludedMethodPatterns`: allows to configure which methods are excluded from sniff detection. This is an array of regular expressions (PCRE) with delimiters. You should not use this with `includedMethodPatterns`, as it will not work properly.
+
+* `withPromotedProperties`: always require multiline signatures for methods with promoted properties.
 
 #### SlevomatCodingStandard.Classes.RequireSelfReference 🔧
 

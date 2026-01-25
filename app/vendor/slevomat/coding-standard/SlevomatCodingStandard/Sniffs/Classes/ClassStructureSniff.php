@@ -11,7 +11,6 @@ use SlevomatCodingStandard\Helpers\ClassHelper;
 use SlevomatCodingStandard\Helpers\DocCommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
-use SlevomatCodingStandard\Helpers\NamespaceHelper;
 use SlevomatCodingStandard\Helpers\PropertyHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\StringHelper;
@@ -36,15 +35,17 @@ use function strtolower;
 use function substr;
 use const PREG_SPLIT_NO_EMPTY;
 use const T_ABSTRACT;
-use const T_ATTRIBUTE_END;
 use const T_CLOSE_CURLY_BRACKET;
 use const T_CONST;
 use const T_ENUM_CASE;
 use const T_FINAL;
 use const T_FUNCTION;
 use const T_OPEN_CURLY_BRACKET;
+use const T_PRIVATE_SET;
 use const T_PROTECTED;
+use const T_PROTECTED_SET;
 use const T_PUBLIC;
+use const T_PUBLIC_SET;
 use const T_SEMICOLON;
 use const T_STATIC;
 use const T_USE;
@@ -207,14 +208,10 @@ class ClassStructureSniff implements Sniff
 	 */
 	public function register(): array
 	{
-		return array_values(Tokens::$ooScopeTokens);
+		return array_values(Tokens::OO_SCOPE_TOKENS);
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $pointer
-	 */
-	public function process(File $phpcsFile, $pointer): int
+	public function process(File $phpcsFile, int $pointer): int
 	{
 		$tokens = $phpcsFile->getTokens();
 		$rootScopeToken = $tokens[$pointer];
@@ -238,7 +235,7 @@ class ClassStructureSniff implements Sniff
 				$group = self::GROUP_MAGIC_METHODS;
 			}
 
-			if ($groupsOrder[$group] >= ($groupsOrder[$expectedGroup] ?? 0)) {
+			if ($groupsOrder[$group] >= ($expectedGroup !== null ? $groupsOrder[$expectedGroup] : 0)) {
 				$groupsFirstMembers[$group] = $groupFirstMemberPointer;
 				$expectedGroup = $group;
 
@@ -285,14 +282,13 @@ class ClassStructureSniff implements Sniff
 	private function findNextGroup(File $phpcsFile, int $pointer, array $rootScopeToken): ?array
 	{
 		$tokens = $phpcsFile->getTokens();
-		$groupTokenTypes = [T_USE, T_ENUM_CASE, T_CONST, T_VARIABLE, T_FUNCTION];
 
 		$currentTokenPointer = $pointer;
 		while (true) {
 			$currentTokenPointer = TokenHelper::findNext(
 				$phpcsFile,
-				$groupTokenTypes,
-				($currentToken['scope_closer'] ?? $currentTokenPointer) + 1,
+				[T_USE, T_ENUM_CASE, T_CONST, T_VARIABLE, T_FUNCTION],
+				$currentTokenPointer + 1,
 				$rootScopeToken['scope_closer'],
 			);
 			if ($currentTokenPointer === null) {
@@ -321,6 +317,11 @@ class ClassStructureSniff implements Sniff
 			}
 
 			$groupLastMemberPointer = $currentTokenPointer;
+
+			$currentTokenPointer = $currentToken['code'] === T_VARIABLE
+				// Skip to the end of the property definition
+				? PropertyHelper::getEndPointer($phpcsFile, $currentTokenPointer)
+				: ($currentToken['scope_closer'] ?? $currentTokenPointer);
 		}
 
 		if (!isset($currentGroup)) {
@@ -401,6 +402,7 @@ class ClassStructureSniff implements Sniff
 
 				switch ($visibility) {
 					case T_PUBLIC:
+					case T_PUBLIC_SET:
 						return $isStatic ? self::GROUP_PUBLIC_STATIC_PROPERTIES : self::GROUP_PUBLIC_PROPERTIES;
 					case T_PROTECTED:
 						return $isStatic
@@ -423,6 +425,12 @@ class ClassStructureSniff implements Sniff
 						$methodNamePrefix = substr($requiredName, 0, -1);
 
 						if ($method === $methodNamePrefix || !StringHelper::startsWith($method, $methodNamePrefix)) {
+							continue;
+						}
+					} elseif (StringHelper::startsWith($requiredName, '*')) {
+						$methodNameSuffix = substr($requiredName, 1);
+
+						if ($method === $methodNameSuffix || !StringHelper::endsWith($method, $methodNameSuffix)) {
 							continue;
 						}
 					} elseif ($method !== $requiredName) {
@@ -491,55 +499,42 @@ class ClassStructureSniff implements Sniff
 	 */
 	private function getAttributeClassNamesForToken(File $phpcsFile, int $pointer): array
 	{
-		$tokens = $phpcsFile->getTokens();
-		$attributePointer = null;
 		$attributes = [];
 
-		while (true) {
-			$attributeEndPointerCandidate = TokenHelper::findPrevious(
-				$phpcsFile,
-				[T_ATTRIBUTE_END, T_SEMICOLON, T_CLOSE_CURLY_BRACKET, T_OPEN_CURLY_BRACKET],
-				$attributePointer ?? $pointer - 1,
-			);
-
-			if (
-				$attributeEndPointerCandidate === null
-				|| $tokens[$attributeEndPointerCandidate]['code'] !== T_ATTRIBUTE_END
-			) {
-				break;
-			}
-
-			$attributePointer = $tokens[$attributeEndPointerCandidate]['attribute_opener'];
-
-			foreach (AttributeHelper::getAttributes($phpcsFile, $attributePointer) as $attribute) {
-				$attributeClass = NamespaceHelper::resolveClassName(
-					$phpcsFile,
-					$attribute->getName(),
-					$attribute->getStartPointer(),
-				);
-				$attributeClass = ltrim($attributeClass, '\\');
-				$attributes[strtolower($attributeClass)] = $attributeClass;
-			}
+		foreach (AttributeHelper::getAttributes($phpcsFile, $pointer) as $attribute) {
+			$attributes[strtolower(ltrim($attribute->getFullyQualifiedName(), '\\'))] = $attribute->getFullyQualifiedName();
 		}
 
 		return $attributes;
 	}
 
-	private function getVisibilityForToken(File $phpcsFile, int $pointer): int
+	/**
+	 * @return int|string
+	 */
+	private function getVisibilityForToken(File $phpcsFile, int $pointer)
 	{
 		$tokens = $phpcsFile->getTokens();
 
-		$previousPointer = TokenHelper::findPrevious(
-			$phpcsFile,
-			array_merge(Tokens::$scopeModifiers, [T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON]),
-			$pointer - 1,
-		);
+		$previousPointer = $pointer - 1;
 
-		/** @var int $visibilityPointer */
-		$visibilityPointer = in_array($tokens[$previousPointer]['code'], Tokens::$scopeModifiers, true)
-			? $tokens[$previousPointer]['code']
-			: T_PUBLIC;
-		return $visibilityPointer;
+		$endTokenCodes = [T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON];
+		$tokenCodesToSearch = [...array_values(Tokens::SCOPE_MODIFIERS), ...$endTokenCodes];
+
+		do {
+			$previousPointer = TokenHelper::findPrevious($phpcsFile, $tokenCodesToSearch, $previousPointer - 1);
+
+			if (in_array($tokens[$previousPointer]['code'], $endTokenCodes, true)) {
+				// No visibility modifier found -> public
+				return T_PUBLIC;
+			}
+
+			if (in_array($tokens[$previousPointer]['code'], [T_PROTECTED_SET, T_PRIVATE_SET], true)) {
+				continue;
+			}
+
+			return $tokens[$previousPointer]['code'];
+
+		} while (true);
 	}
 
 	private function isMemberStatic(File $phpcsFile, int $pointer): bool
@@ -591,7 +586,7 @@ class ClassStructureSniff implements Sniff
 
 	private function getParentClassName(File $phpcsFile, int $pointer): string
 	{
-		$classPointer = TokenHelper::findPrevious($phpcsFile, Tokens::$ooScopeTokens, $pointer - 1);
+		$classPointer = TokenHelper::findPrevious($phpcsFile, Tokens::OO_SCOPE_TOKENS, $pointer - 1);
 		assert($classPointer !== null);
 
 		return ClassHelper::getName($phpcsFile, $classPointer);
@@ -619,7 +614,8 @@ class ClassStructureSniff implements Sniff
 		$linesBetween = $this->removeBlankLinesAfterMember($file, $previousMemberEndPointer, $groupStartPointer);
 
 		$newLines = str_repeat($file->eolChar, $linesBetween);
-		$file->fixer->addContentBefore($nextGroupMemberStartPointer, $groupContent . $newLines);
+
+		FixerHelper::addBefore($file, $nextGroupMemberStartPointer, $groupContent . $newLines);
 
 		$file->fixer->endChangeset();
 	}
@@ -637,9 +633,7 @@ class ClassStructureSniff implements Sniff
 	{
 		$startPointer = DocCommentHelper::findDocCommentOpenPointer($phpcsFile, $memberPointer - 1);
 		if ($startPointer === null) {
-			if ($previousMemberEndPointer === null) {
-				$previousMemberEndPointer = $this->findPreviousMemberEndPointer($phpcsFile, $memberPointer);
-			}
+			$previousMemberEndPointer ??= $this->findPreviousMemberEndPointer($phpcsFile, $memberPointer);
 
 			$startPointer = TokenHelper::findNextEffective($phpcsFile, $previousMemberEndPointer + 1);
 			assert($startPointer !== null);
@@ -655,15 +649,18 @@ class ClassStructureSniff implements Sniff
 		$tokens = $phpcsFile->getTokens();
 
 		if ($tokens[$memberPointer]['code'] === T_FUNCTION && !FunctionHelper::isAbstract($phpcsFile, $memberPointer)) {
-			$endPointer = $tokens[$memberPointer]['scope_closer'];
-		} elseif ($tokens[$memberPointer]['code'] === T_USE && array_key_exists('scope_closer', $tokens[$memberPointer])) {
-			$endPointer = $tokens[$memberPointer]['scope_closer'];
-		} else {
-			$endPointer = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $memberPointer + 1);
-			assert($endPointer !== null);
+			return $tokens[$memberPointer]['scope_closer'];
 		}
 
-		return $endPointer;
+		if ($tokens[$memberPointer]['code'] === T_USE && array_key_exists('scope_closer', $tokens[$memberPointer])) {
+			return $tokens[$memberPointer]['scope_closer'];
+		}
+
+		$endPointer = TokenHelper::findNext($phpcsFile, [T_SEMICOLON, T_OPEN_CURLY_BRACKET], $memberPointer + 1);
+
+		return $tokens[$endPointer]['code'] === T_OPEN_CURLY_BRACKET
+			? $tokens[$endPointer]['bracket_closer']
+			: $endPointer;
 	}
 
 	private function removeBlankLinesAfterMember(File $phpcsFile, int $memberEndPointer, int $endPointer): int
@@ -678,7 +675,7 @@ class ClassStructureSniff implements Sniff
 			}
 
 			$linesToRemove++;
-			$phpcsFile->fixer->replaceToken($whitespacePointer, '');
+			FixerHelper::replace($phpcsFile, $whitespacePointer, '');
 			$whitespacePointer++;
 		}
 
@@ -698,10 +695,10 @@ class ClassStructureSniff implements Sniff
 				$group = strtolower((string) $group);
 				$this->normalizedMethodGroups[$group] = [];
 				$methodDefinitions = preg_split('~\\s*,\\s*~', (string) $groupDefinition, -1, PREG_SPLIT_NO_EMPTY);
-				/** @var list<string> $methodDefinitions */
+				/** @var list<non-empty-string> $methodDefinitions */
 				foreach ($methodDefinitions as $methodDefinition) {
 					$tokens = preg_split('~(?=[#@])~', $methodDefinition);
-					/** @var list<string> $tokens */
+					/** @var non-empty-list<string> $tokens */
 					$method = array_shift($tokens);
 					$methodRequirement = [
 						'name' => $method !== '' ? $method : null,
@@ -764,7 +761,7 @@ class ClassStructureSniff implements Sniff
 			$normalizedGroupsWithShortcuts = [];
 			$order = 1;
 			foreach (SniffSettingsHelper::normalizeArray($this->groups) as $groupsString) {
-				/** @var list<string> $groups */
+				/** @var list<non-empty-string> $groups */
 				$groups = preg_split('~\\s*,\\s*~', strtolower($groupsString), -1, PREG_SPLIT_NO_EMPTY);
 				foreach ($groups as $groupOrShortcut) {
 					$groupOrShortcut = preg_replace('~\\s+~', ' ', $groupOrShortcut);

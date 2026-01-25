@@ -51,8 +51,6 @@ class PagesController extends AppController
           'plugin'     => false
         ]);
       }
-      
-      $this->Auth->allow(['display']);
     }
   }
   

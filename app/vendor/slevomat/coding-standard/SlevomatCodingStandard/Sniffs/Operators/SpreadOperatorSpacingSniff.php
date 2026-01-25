@@ -29,11 +29,7 @@ class SpreadOperatorSpacingSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $spreadOperatorPointer
-	 */
-	public function process(File $phpcsFile, $spreadOperatorPointer): void
+	public function process(File $phpcsFile, int $spreadOperatorPointer): void
 	{
 		$this->spacesCountAfterOperator = SniffSettingsHelper::normalizeInteger($this->spacesCountAfterOperator);
 
@@ -61,7 +57,11 @@ class SpreadOperatorSpacingSniff implements Sniff
 
 		$phpcsFile->fixer->beginChangeset();
 
-		$phpcsFile->fixer->addContent($spreadOperatorPointer, str_repeat(' ', $this->spacesCountAfterOperator));
+		FixerHelper::add(
+			$phpcsFile,
+			$spreadOperatorPointer,
+			str_repeat(' ', $this->spacesCountAfterOperator),
+		);
 		FixerHelper::removeBetween($phpcsFile, $spreadOperatorPointer, $pointerAfterWhitespace);
 
 		$phpcsFile->fixer->endChangeset();

@@ -98,6 +98,11 @@ class MatchgridsTable extends Table {
     ]);
     
     $this->setAllowLookupPrimaryLink(['build', 'manage', 'configure', 'pending', 'reconcile']);
+
+    $this->setRequiresMatchgrid(true);
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'add');
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'index');
+    $this->setAllowEmptyMatchgrid(allowEmpty: true, action: 'select');
   }
 
   /**
@@ -214,10 +219,10 @@ class MatchgridsTable extends Table {
   
   public function getMatchgridConfig($id) {
     return $this->get($id, 
-                      ['contain' => [
+                      contain: [
                         'Attributes' => 'AttributeGroups',
                         'MatchgridSettings'
-                      ]]);
+                      ]);
   }
   
   /**
@@ -269,11 +274,8 @@ class MatchgridsTable extends Table {
     // the table name is not changed
 
     if(!$entity->id || $entity->isDirty('table_name')) {
-      $c = $this->find('all', [
-                        'conditions' => [
-                          'LOWER(Matchgrids.table_name)' => strtolower($entity->table_name)
-                        ]
-                      ])
+      $c = $this->find()
+                ->where(['LOWER(Matchgrids.table_name)' => strtolower($entity->table_name)])
                 ->count();
       
       if($c > 0) {

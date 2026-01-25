@@ -377,6 +377,12 @@ if(!empty($banners)) {
                 }
               }
 
+              // If we end up with a numeric label cast it to a string so we don't
+              // run into type errors
+              if(is_numeric($label)) {
+                $label = (string)$label;
+              }
+
               $linked = false;
 
               if($cfg['type'] == 'link') {

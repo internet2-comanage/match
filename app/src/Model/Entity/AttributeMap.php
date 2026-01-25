@@ -1,6 +1,5 @@
 <?php
 /**
-CO-1759
  * COmanage Match Attribute Map Entity
  *
  * Portions licensed to the University Corporation for Advanced Internet
@@ -33,7 +32,7 @@ namespace App\Model\Entity;
 use Cake\ORM\Entity;
 
 class AttributeMap extends Entity {
-  protected $_accessible = [
+  protected array $_accessible = [
     '*' => true,
     'id' => false,
     'slug' => false, 

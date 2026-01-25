@@ -88,13 +88,14 @@ class MatchgridHistoryRecordsTable extends Table {
    * @param  string $actorIdentifier  Actor Identifier
    */
 
-  public function record(int    $matchgridId,
-                         string $sorLabel,
-                         string $sorid,
-                         string $action,
-                         string $comment,
-                         string $remoteIp=null,
-                         string $actorIdentifier=null) {
+  public function record(int     $matchgridId,
+                         string  $sorLabel,
+                         string  $sorid,
+                         string  $action,
+                         string  $comment,
+                         ?string $remoteIp=null,
+                         ?string $actorIdentifier=null
+  ) {
     $obj = $this->newEntity([
       "matchgrid_id"      => $matchgridId,
       "sor"               => $sorLabel,

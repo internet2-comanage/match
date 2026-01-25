@@ -146,6 +146,10 @@ class MatchgridBuilder {
       }
     }
 
+    if(empty($Matchgrid->matchgrid_setting->referenceid_method)) {
+      throw new \InvalidArgumentException("Reference ID Method not set for Matchgrid");
+    }
+
     // If the Matchgrid uses Sequence for the referenceid_method, create the sequence
     if($Matchgrid->matchgrid_setting->referenceid_method == ReferenceIdEnum::Sequence) {
       $schema->createSequence($Matchgrid->matchgrid_setting->ref_id_sequence_name,

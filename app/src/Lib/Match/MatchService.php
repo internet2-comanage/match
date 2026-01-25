@@ -39,7 +39,7 @@ use \App\Lib\Enum\SearchTypeEnum;
 use \App\Lib\Enum\StatusEnum;
 use \App\Lib\Enum\TrustModeEnum;
 
-class MatchService { //extends PostgresService {
+class MatchService {
   use \App\Lib\Traits\DatabaseTrait;
 
   protected $mgConfig = null;
@@ -430,7 +430,12 @@ class MatchService { //extends PostgresService {
    * @throws RuntimeException
    */
 
-  protected function insert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
+  protected function insert(
+    string $sor,
+    string $sorid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
     // For most cases, code will either call upsert() or do other sanity checking
     // such that insert shouldn't typically fail if there is a row for $sor+$sorid
     // already in the matchgrid.
@@ -1034,7 +1039,11 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @throws RuntimeException
    */
   
-  protected function update(int $rowid, AttributeManager $attributes, string $referenceId=null) {
+  protected function update(
+    int $rowid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
 // XXX create a history record
     // We don't update request time
     $resolutionTime = ($referenceId ? gmdate('Y-m-d H:i:s') : null);
@@ -1126,7 +1135,12 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @throws RuntimeException
    */
 
-  protected function upsert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
+  protected function upsert(
+    string $sor,
+    string $sorid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
     // Dispatch to insert() or update()
     
     $rowid = null;

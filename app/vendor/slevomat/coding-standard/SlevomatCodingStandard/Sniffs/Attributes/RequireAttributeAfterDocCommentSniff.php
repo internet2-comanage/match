@@ -25,11 +25,7 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 		return [T_ATTRIBUTE];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $attributeOpenerPointer
-	 */
-	public function process(File $phpcsFile, $attributeOpenerPointer): void
+	public function process(File $phpcsFile, int $attributeOpenerPointer): void
 	{
 		if (!AttributeHelper::isValidAttribute($phpcsFile, $attributeOpenerPointer)) {
 			return;
@@ -76,7 +72,7 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 
 		$phpcsFile->fixer->beginChangeset();
 
-		$phpcsFile->fixer->addContentBefore($attributeStartPointer, $docComment);
+		FixerHelper::addBefore($phpcsFile, $attributeStartPointer, $docComment);
 
 		FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
 

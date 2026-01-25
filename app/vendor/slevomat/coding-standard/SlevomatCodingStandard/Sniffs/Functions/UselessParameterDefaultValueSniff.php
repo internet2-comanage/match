@@ -4,6 +4,7 @@ namespace SlevomatCodingStandard\Sniffs\Functions;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_key_exists;
 use function count;
@@ -21,14 +22,10 @@ class UselessParameterDefaultValueSniff implements Sniff
 	 */
 	public function register(): array
 	{
-		return TokenHelper::$functionTokenCodes;
+		return TokenHelper::FUNCTION_TOKEN_CODES;
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $functionPointer
-	 */
-	public function process(File $phpcsFile, $functionPointer): void
+	public function process(File $phpcsFile, int $functionPointer): void
 	{
 		$parameters = $phpcsFile->getMethodParameters($functionPointer);
 		$parametersCount = count($parameters);
@@ -76,7 +73,7 @@ class UselessParameterDefaultValueSniff implements Sniff
 
 				$phpcsFile->fixer->beginChangeset();
 				for ($k = $parameterPointer + 1; $k < $commaPointer; $k++) {
-					$phpcsFile->fixer->replaceToken($k, '');
+					FixerHelper::replace($phpcsFile, $k, '');
 				}
 				$phpcsFile->fixer->endChangeset();
 

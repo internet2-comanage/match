@@ -39,11 +39,7 @@ class RequireTernaryOperatorSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $ifPointer
-	 */
-	public function process(File $phpcsFile, $ifPointer): void
+	public function process(File $phpcsFile, int $ifPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -114,12 +110,12 @@ class RequireTernaryOperatorSniff implements Sniff
 		$semicolonAfterReturnInElse = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $pointerAfterReturnInElse + 1);
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($ifPointer, 'return');
+		FixerHelper::replace($phpcsFile, $ifPointer, 'return');
 		if ($ifPointer + 1 === $tokens[$ifPointer]['parenthesis_opener']) {
-			$phpcsFile->fixer->addContent($ifPointer, ' ');
+			FixerHelper::add($phpcsFile, $ifPointer, ' ');
 		}
-		$phpcsFile->fixer->replaceToken($tokens[$ifPointer]['parenthesis_opener'], '');
-		$phpcsFile->fixer->replaceToken($tokens[$ifPointer]['parenthesis_closer'], ' ? ');
+		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_opener'], '');
+		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], ' ? ');
 
 		FixerHelper::removeBetween($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], $pointerAfterReturnInIf);
 
@@ -245,7 +241,7 @@ class RequireTernaryOperatorSniff implements Sniff
 		$tokens = $phpcsFile->getTokens();
 		return TokenHelper::findNext(
 			$phpcsFile,
-			Tokens::$commentTokens,
+			Tokens::COMMENT_TOKENS,
 			$tokens[$scopeOwnerPointer]['scope_opener'] + 1,
 			$tokens[$scopeOwnerPointer]['scope_closer'],
 		) !== null;

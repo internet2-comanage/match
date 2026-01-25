@@ -61,7 +61,7 @@ class ResultManager {
    * @throws RuntimeException
    */
   
-  public function add(array $attributes, string $rule=null) {
+  public function add(array $attributes, ?string $rule=null) {
     if($rule) {
       $this->successfulRules[] = $rule;
     }

@@ -58,14 +58,10 @@ class TypeNameMatchesFileNameSniff implements Sniff
 	 */
 	public function register(): array
 	{
-		return TokenHelper::$typeKeywordTokenCodes;
+		return TokenHelper::CLASS_TYPE_TOKEN_CODES;
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $typePointer
-	 */
-	public function process(File $phpcsFile, $typePointer): void
+	public function process(File $phpcsFile, int $typePointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -140,9 +136,7 @@ class TypeNameMatchesFileNameSniff implements Sniff
 	 */
 	private function getSkipDirs(): array
 	{
-		if ($this->normalizedSkipDirs === null) {
-			$this->normalizedSkipDirs = SniffSettingsHelper::normalizeArray($this->skipDirs);
-		}
+		$this->normalizedSkipDirs ??= SniffSettingsHelper::normalizeArray($this->skipDirs);
 
 		return $this->normalizedSkipDirs;
 	}
@@ -152,9 +146,7 @@ class TypeNameMatchesFileNameSniff implements Sniff
 	 */
 	private function getIgnoredNamespaces(): array
 	{
-		if ($this->normalizedIgnoredNamespaces === null) {
-			$this->normalizedIgnoredNamespaces = SniffSettingsHelper::normalizeArray($this->ignoredNamespaces);
-		}
+		$this->normalizedIgnoredNamespaces ??= SniffSettingsHelper::normalizeArray($this->ignoredNamespaces);
 
 		return $this->normalizedIgnoredNamespaces;
 	}
@@ -164,22 +156,18 @@ class TypeNameMatchesFileNameSniff implements Sniff
 	 */
 	private function getExtensions(): array
 	{
-		if ($this->normalizedExtensions === null) {
-			$this->normalizedExtensions = SniffSettingsHelper::normalizeArray($this->extensions);
-		}
+		$this->normalizedExtensions ??= SniffSettingsHelper::normalizeArray($this->extensions);
 
 		return $this->normalizedExtensions;
 	}
 
 	private function getNamespaceExtractor(): FilepathNamespaceExtractor
 	{
-		if ($this->namespaceExtractor === null) {
-			$this->namespaceExtractor = new FilepathNamespaceExtractor(
-				$this->getRootNamespaces(),
-				$this->getSkipDirs(),
-				$this->getExtensions(),
-			);
-		}
+		$this->namespaceExtractor ??= new FilepathNamespaceExtractor(
+			$this->getRootNamespaces(),
+			$this->getSkipDirs(),
+			$this->getExtensions(),
+		);
 
 		return $this->namespaceExtractor;
 	}

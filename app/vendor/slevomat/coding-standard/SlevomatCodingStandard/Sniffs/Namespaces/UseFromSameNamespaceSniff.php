@@ -31,20 +31,14 @@ class UseFromSameNamespaceSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $usePointer
-	 */
-	public function process(File $phpcsFile, $usePointer): void
+	public function process(File $phpcsFile, int $usePointer): void
 	{
 		if (!UseStatementHelper::isImportUse($phpcsFile, $usePointer)) {
 			return;
 		}
 
 		$namespaceName = NamespaceHelper::findCurrentNamespaceName($phpcsFile, $usePointer);
-		if ($namespaceName === null) {
-			$namespaceName = '';
-		}
+		$namespaceName ??= '';
 
 		$usedTypeName = UseStatementHelper::getFullyQualifiedTypeNameFromUse($phpcsFile, $usePointer);
 		if (!StringHelper::startsWith($usedTypeName, $namespaceName)) {

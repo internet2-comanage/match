@@ -33,21 +33,27 @@ use Cake\ORM\TableRegistry;
 
 trait MatchgridLinkTrait {
   // Does the associated model require a matchgrid ID?
-  private $requiresMatchgrid = false;
+  private bool $requiresMatchgrid = false;
   
   // If we normally require a matchgrid, can we proceed without one?
-  private $allowEmptyMatchgrid = false;
+  // If so, for which actions? (* = all actions)
+  private array $allowEmptyMatchgrid = ['*' => false];
   
   /**
    * If the associated controller normally requires a Matchgrid ID, whether the
    * Matchgrid ID can be empty.
    * 
    * @since  COmanage Match v1.0.0
-   * @return boolean true if empty Matchgrid IDs are permitted
+   * @param  string  $action  Action to allow an empty Matchgrid ID
+   * @return boolean          true if empty Matchgrid IDs are permitted for the requested action, false otherwise
    */
   
-  public function allowEmptyMatchgrid() {
-    return $this->allowEmptyMatchgrid;
+  public function allowEmptyMatchgrid(string $action) {
+    if(isset($this->allowEmptyMatchgrid[$action])) {
+      return $this->allowEmptyMatchgrid[$action];
+    }
+
+    return $this->allowEmptyMatchgrid['*'];
   }
 
   /**
@@ -109,10 +115,15 @@ trait MatchgridLinkTrait {
    * 
    * @since  COmanage Match v1.0.0
    * @param  boolean $allowEmpty True if the Matchgrid ID is permitted to be empty
+   * @param  string  $action     Action to allow empty Matchgrids for, or null for all
    */
   
-  public function setAllowEmptyMatchgrid(bool $allowEmpty) {
-    $this->allowEmptyMatchgrid = $allowEmpty;
+  public function setAllowEmptyMatchgrid(bool $allowEmpty, ?string $action=null) {
+    if($action) {
+      $this->allowEmptyMatchgrid[$action] = $allowEmpty;
+    } else {
+      $this->allowEmptyMatchgrid['*'] = $allowEmpty;
+    }
   }
   
   /**

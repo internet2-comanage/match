@@ -16,7 +16,6 @@ use function strtolower;
 use const T_CLASS_C;
 use const T_DOUBLE_COLON;
 use const T_FUNCTION;
-use const T_NS_SEPARATOR;
 use const T_OBJECT_OPERATOR;
 use const T_OPEN_PARENTHESIS;
 use const T_VARIABLE;
@@ -34,17 +33,13 @@ class ModernClassNameReferenceSniff implements Sniff
 	 */
 	public function register(): array
 	{
-		$tokens = TokenHelper::getOnlyNameTokenCodes();
-		$tokens[] = T_CLASS_C;
-
-		return $tokens;
+		return [
+			T_CLASS_C,
+			...TokenHelper::NAME_TOKEN_CODES,
+		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $pointer
-	 */
-	public function process(File $phpcsFile, $pointer): void
+	public function process(File $phpcsFile, int $pointer): void
 	{
 		$this->enableOnObjects = SniffSettingsHelper::isEnabledByPhpVersion($this->enableOnObjects, 80000);
 
@@ -71,7 +66,7 @@ class ModernClassNameReferenceSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($pointer, 'self::class');
+		FixerHelper::replace($phpcsFile, $pointer, 'self::class');
 		$phpcsFile->fixer->endChangeset();
 	}
 
@@ -142,9 +137,8 @@ class ModernClassNameReferenceSniff implements Sniff
 					return;
 				}
 
-				/** @var int $classPointer */
 				$classPointer = FunctionHelper::findClassPointer($phpcsFile, $functionPointer);
-				if (!ClassHelper::isFinal($phpcsFile, $classPointer)) {
+				if ($classPointer === null || !ClassHelper::isFinal($phpcsFile, $classPointer)) {
 					return;
 				}
 			}
@@ -165,9 +159,6 @@ class ModernClassNameReferenceSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		if ($tokens[$functionPointer - 1]['code'] === T_NS_SEPARATOR) {
-			$phpcsFile->fixer->replaceToken($functionPointer - 1, '');
-		}
 
 		FixerHelper::change($phpcsFile, $functionPointer, $tokens[$openParenthesisPointer]['parenthesis_closer'], $fixedContent);
 

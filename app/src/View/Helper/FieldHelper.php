@@ -34,7 +34,7 @@ use \Cake\Utility\Inflector;
 use \Cake\View\Helper;
 
 class FieldHelper extends Helper {
-  public $helpers = ['Form', 'Time'];
+  public array $helpers = ['Form', 'Time'];
   
   // Is this read-only or read-write?
   protected $editable = true;
@@ -58,11 +58,11 @@ class FieldHelper extends Helper {
    * @return string  HTML for control
    */
   
-  public function control(string $fieldName,
-                          array  $options=[],
-                          bool   $required=true,
-                          string $labelText=null,
-                          array  $childControls=[]) {
+  public function control(string  $fieldName,
+                          array   $options=[],
+                          bool    $required=true,
+                          ?string $labelText=null,
+                          array   $childControls=[]) {
     $coptions = $options;
     $coptions['label'] = false;
     $isRequired = $required; // We might override this below

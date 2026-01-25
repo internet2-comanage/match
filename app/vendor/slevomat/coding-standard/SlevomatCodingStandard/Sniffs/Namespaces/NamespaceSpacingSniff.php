@@ -38,11 +38,7 @@ class NamespaceSpacingSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $namespacePointer
-	 */
-	public function process(File $phpcsFile, $namespacePointer): void
+	public function process(File $phpcsFile, int $namespacePointer): void
 	{
 		$this->linesCountBeforeNamespace = SniffSettingsHelper::normalizeInteger($this->linesCountBeforeNamespace);
 		$this->linesCountAfterNamespace = SniffSettingsHelper::normalizeInteger($this->linesCountAfterNamespace);
@@ -96,9 +92,10 @@ class NamespaceSpacingSniff implements Sniff
 		$phpcsFile->fixer->beginChangeset();
 
 		if ($tokens[$pointerBeforeNamespace]['code'] === T_OPEN_TAG) {
-			$phpcsFile->fixer->replaceToken($pointerBeforeNamespace, '<?php');
+			FixerHelper::replace($phpcsFile, $pointerBeforeNamespace, '<?php');
 		} elseif ($isInlineCommentBefore) {
-			$phpcsFile->fixer->replaceToken(
+			FixerHelper::replace(
+				$phpcsFile,
 				$pointerBeforeNamespace,
 				rtrim($tokens[$pointerBeforeNamespace]['content'], $phpcsFile->eolChar),
 			);

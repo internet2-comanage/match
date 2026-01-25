@@ -45,11 +45,7 @@ class FullyQualifiedExceptionsSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $openTagPointer
-	 */
-	public function process(File $phpcsFile, $openTagPointer): void
+	public function process(File $phpcsFile, int $openTagPointer): void
 	{
 		if (TokenHelper::findPrevious($phpcsFile, T_OPEN_TAG, $openTagPointer - 1) !== null) {
 			return;
@@ -140,9 +136,7 @@ class FullyQualifiedExceptionsSniff implements Sniff
 	 */
 	private function getSpecialExceptionNames(): array
 	{
-		if ($this->normalizedSpecialExceptionNames === null) {
-			$this->normalizedSpecialExceptionNames = SniffSettingsHelper::normalizeArray($this->specialExceptionNames);
-		}
+		$this->normalizedSpecialExceptionNames ??= SniffSettingsHelper::normalizeArray($this->specialExceptionNames);
 
 		return $this->normalizedSpecialExceptionNames;
 	}
@@ -152,9 +146,7 @@ class FullyQualifiedExceptionsSniff implements Sniff
 	 */
 	private function getIgnoredNames(): array
 	{
-		if ($this->normalizedIgnoredNames === null) {
-			$this->normalizedIgnoredNames = SniffSettingsHelper::normalizeArray($this->ignoredNames);
-		}
+		$this->normalizedIgnoredNames ??= SniffSettingsHelper::normalizeArray($this->ignoredNames);
 
 		return $this->normalizedIgnoredNames;
 	}

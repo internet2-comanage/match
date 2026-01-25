@@ -201,7 +201,7 @@
             <td class="<?= $matchClass ?>">
               <?php if($atr == 'id'): ?>
                 <?= $this->Html->link(
-                  $val[0], 
+                  (string)$val[0], 
                   ['controller' => 'matchgrid-records', 
                    'action' => 'edit', 
                    $val[0], 

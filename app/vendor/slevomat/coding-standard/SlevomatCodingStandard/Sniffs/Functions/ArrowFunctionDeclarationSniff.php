@@ -40,11 +40,7 @@ class ArrowFunctionDeclarationSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $arrowFunctionPointer
-	 */
-	public function process(File $phpcsFile, $arrowFunctionPointer): void
+	public function process(File $phpcsFile, int $arrowFunctionPointer): void
 	{
 		$this->spacesCountAfterKeyword = SniffSettingsHelper::normalizeInteger($this->spacesCountAfterKeyword);
 		$this->spacesCountBeforeArrow = SniffSettingsHelper::normalizeInteger($this->spacesCountBeforeArrow);
@@ -166,7 +162,7 @@ class ArrowFunctionDeclarationSniff implements Sniff
 		$phpcsFile->fixer->beginChangeset();
 
 		if ($requiredSpaces > 0) {
-			$phpcsFile->fixer->addContent($pointerBefore, str_repeat(' ', $requiredSpaces));
+			FixerHelper::add($phpcsFile, $pointerBefore, str_repeat(' ', $requiredSpaces));
 		}
 
 		FixerHelper::removeBetween($phpcsFile, $pointerBefore, $pointerAfter);
