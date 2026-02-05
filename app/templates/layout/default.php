@@ -162,9 +162,6 @@
     <?= $this->Html->script([
       'bootstrap/bootstrap.bundle.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
-      'jquery/noty/jquery.noty.js',
-      'jquery/noty/layouts/topCenter.js',
-      'jquery/noty/themes/comanage.js',
       'comanage/match-lib.js',
       'comanage/match-onload.js'
     ]) . "\n" ?>
