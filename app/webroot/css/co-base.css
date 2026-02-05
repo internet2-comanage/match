@@ -328,17 +328,6 @@ body.logged-in #top-menu {
   clear: both;
   padding: 1em 0;
 }
-/* NOTICES */
-.noty_text {
-  letter-spacing: 0.3px;
-  font-size: 14px;
-}
-.noty_text .material-icons {
-  font-size: 20px !important;
-  padding: 0;
-  margin: 0 4px 0 -10px;
-  vertical-align: text-bottom;
-}
 /* ALERT MESSAGES */
 #flash-messages {
   margin: 0;
