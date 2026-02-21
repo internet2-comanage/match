@@ -122,7 +122,7 @@ class SetupCommand extends BaseCommand {
 
     $targetVersion = rtrim(file_get_contents($versionFile));
     
-    $metaTable = $this->getTableLocator()->get('Meta');
+    $metaTable = TableRegistry::getTableLocator()->get('Meta');
     $metaTable->setUpgradeVersion($targetVersion, true);
     
     // Write out the salt file
