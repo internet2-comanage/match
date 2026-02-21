@@ -24,7 +24,6 @@ use Cake\Database\ValueBinder;
 use Cake\ORM\Association;
 use Cake\ORM\Query\SelectQuery;
 use Closure;
-use InvalidArgumentException;
 
 /**
  * Implements the logic for loading an association using a SELECT query
@@ -174,11 +173,15 @@ class SelectLoader
         /** @var \Cake\ORM\Query\SelectQuery $selectQuery */
         $selectQuery = $options['query'];
 
+        // Disable hydration for external queries when parent has DTO projection
+        // The DTO's setFromArray() expects arrays, not entities
+        $shouldHydrate = $selectQuery->isHydrationEnabled() && !$selectQuery->isDtoProjectionEnabled();
+
         $fetchQuery = $query
             ->select($options['fields'])
             ->where($options['conditions'])
             ->eagerLoaded(true)
-            ->enableHydration($selectQuery->isHydrationEnabled())
+            ->enableHydration($shouldHydrate)
             ->setConnectionRole($selectQuery->getConnectionRole());
         if ($selectQuery->isResultsCastingEnabled()) {
             $fetchQuery->enableResultsCasting();
@@ -202,6 +205,8 @@ class SelectLoader
         }
 
         if (!empty($options['queryBuilder'])) {
+            assert(is_callable($options['queryBuilder']));
+            /** @var \Cake\ORM\Query\SelectQuery $fetchQuery */
             $fetchQuery = $options['queryBuilder']($fetchQuery);
         }
 
@@ -240,7 +245,8 @@ class SelectLoader
     /**
      * Checks that the fetching query either has auto fields on or
      * has the foreignKey fields selected.
-     * If the required fields are missing, throws an exception.
+     * If the required fields are missing, automatically adds them to ensure
+     * entities can be properly identified and loaded.
      *
      * @param \Cake\ORM\Query\SelectQuery $fetchQuery The association fetching query
      * @param array<string> $key The foreign key fields to check
@@ -257,30 +263,21 @@ class SelectLoader
         if (!$select) {
             return;
         }
-        $missingKey = function ($fieldList, $key): bool {
-            foreach ($key as $keyField) {
-                if (!in_array($keyField, $fieldList, true)) {
-                    return true;
+
+        $missingFields = [];
+        foreach ($key as $keyField) {
+            if (!in_array($keyField, $select, true)) {
+                $driver = $fetchQuery->getDriver();
+                $quoted = $driver->quoteIdentifier($keyField);
+                if (!in_array($quoted, $select, true)) {
+                    $missingFields[] = $keyField;
                 }
             }
-
-            return false;
-        };
-
-        $missingFields = $missingKey($select, $key);
-        if ($missingFields) {
-            $driver = $fetchQuery->getConnection()->getDriver();
-            $quoted = array_map($driver->quoteIdentifier(...), $key);
-            $missingFields = $missingKey($select, $quoted);
         }
 
+        // Automatically add missing primary key fields to the query
         if ($missingFields) {
-            throw new InvalidArgumentException(
-                sprintf(
-                    'You are required to select the "%s" field(s)',
-                    implode(', ', $key),
-                ),
-            );
+            $fetchQuery->select($missingFields);
         }
     }
 
@@ -312,7 +309,7 @@ class SelectLoader
             $conditions = $this->_createTupleCondition($query, $key, $filter, '=');
         } else {
             $filter = current($filter);
-            $conditions = $query->newExpr([$key => $filter]);
+            $conditions = $query->expr([$key => $filter]);
         }
 
         return $query->innerJoin(

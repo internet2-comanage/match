@@ -31,8 +31,7 @@ namespace App\Command;
 
 use App\Application;
 use Cake\Console\Arguments;
-use Cake\Console\Command;
-use Cake\Console\CommandRunner;
+use Cake\Console\BaseCommand;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
@@ -43,7 +42,7 @@ use Cake\Utility\Security;
 //use \App\Lib\Enum\PermissionEnum;
 use \App\Lib\Enum\ConfidenceModeEnum;
 
-class BulkLoadCommand extends Command {
+class BulkLoadCommand extends BaseCommand {
   /**
    * Register command specific options.
    *

@@ -228,6 +228,7 @@ class HasMany extends Association
             }
 
             if ($foreignKeyReference !== $entity->extract($foreignKey)) {
+                // @phpstan-ignore function.alreadyNarrowedType (patch method available on EntityInterface)
                 if (method_exists($entity, 'patch')) {
                     $entity->patch($foreignKeyReference, ['guard' => false]);
                 } else {
@@ -277,7 +278,7 @@ class HasMany extends Association
      *
      * @param \Cake\Datasource\EntityInterface $sourceEntity the row belonging to the `source` side
      * of this association
-     * @param array $targetEntities list of entities belonging to the `target` side
+     * @param array<\Cake\Datasource\EntityInterface> $targetEntities list of entities belonging to the `target` side
      * of this association
      * @param array<string, mixed> $options list of options to be passed to the internal `save` call
      * @return bool true on success, false otherwise
@@ -288,11 +289,13 @@ class HasMany extends Association
         $this->setSaveStrategy(self::SAVE_APPEND);
         $property = $this->getProperty();
 
+        /** @var array<\Cake\Datasource\EntityInterface> $currentEntities */
         $currentEntities = (array)$sourceEntity->get($property);
         if ($currentEntities === []) {
             $currentEntities = $targetEntities;
         } else {
             $pkFields = (array)$this->getTarget()->getPrimaryKey();
+            /** @var array<\Cake\Datasource\EntityInterface> $currentEntities */
             $targetEntities = (new Collection($targetEntities))
                 ->reject(
                     function (EntityInterface $entity) use ($currentEntities, $pkFields) {
@@ -405,7 +408,7 @@ class HasMany extends Association
                 (new Collection($sourceEntity->get($property)))
                 ->reject(
                     function ($assoc) use ($targetEntities) {
-                        return in_array($assoc, $targetEntities);
+                        return in_array($assoc, $targetEntities, true);
                     },
                 )
                 ->toList(),
@@ -582,11 +585,10 @@ class HasMany extends Association
         return !in_array(
             false,
             array_map(
-                function ($prop) use ($table) {
-                    return $table->getSchema()->isNullable($prop);
-                },
+                $table->getSchema()->isNullable(...),
                 $properties,
             ),
+            true,
         );
     }
 

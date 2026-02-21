@@ -7,6 +7,8 @@ namespace League\Container;
 use League\Container\Definition\{DefinitionAggregate, DefinitionInterface, DefinitionAggregateInterface};
 use League\Container\Exception\{NotFoundException, ContainerException};
 use League\Container\Inflector\{InflectorAggregate, InflectorInterface, InflectorAggregateInterface};
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use League\Container\ServiceProvider\{ServiceProviderAggregate,
     ServiceProviderAggregateInterface,
     ServiceProviderInterface};
@@ -15,72 +17,50 @@ use Psr\Container\ContainerInterface;
 class Container implements DefinitionContainerInterface
 {
     /**
-     * @var boolean
-     */
-    protected $defaultToShared = false;
-
-    /**
-     * @var DefinitionAggregateInterface
-     */
-    protected $definitions;
-
-    /**
-     * @var ServiceProviderAggregateInterface
-     */
-    protected $providers;
-
-    /**
-     * @var InflectorAggregateInterface
-     */
-    protected $inflectors;
-
-    /**
      * @var ContainerInterface[]
      */
-    protected $delegates = [];
+    protected array $delegates = [];
 
     public function __construct(
-        ?DefinitionAggregateInterface $definitions = null,
-        ?ServiceProviderAggregateInterface $providers = null,
-        ?InflectorAggregateInterface $inflectors = null
+        protected DefinitionAggregateInterface $definitions = new DefinitionAggregate(),
+        protected ServiceProviderAggregateInterface $providers = new ServiceProviderAggregate(),
+        protected InflectorAggregateInterface $inflectors = new InflectorAggregate(),
+        protected bool $defaultToShared = false,
+        protected bool $defaultToOverwrite = false,
     ) {
-        $this->definitions = $definitions ?? new DefinitionAggregate();
-        $this->providers   = $providers   ?? new ServiceProviderAggregate();
-        $this->inflectors  = $inflectors  ?? new InflectorAggregate();
-
-        if ($this->definitions instanceof ContainerAwareInterface) {
-            $this->definitions->setContainer($this);
-        }
-
-        if ($this->providers instanceof ContainerAwareInterface) {
-            $this->providers->setContainer($this);
-        }
-
-        if ($this->inflectors instanceof ContainerAwareInterface) {
-            $this->inflectors->setContainer($this);
-        }
+        $this->definitions->setContainer($this);
+        $this->providers->setContainer($this);
+        $this->inflectors->setContainer($this);
     }
 
-    public function add(string $id, $concrete = null): DefinitionInterface
+    public function add(string $id, mixed $concrete = null, bool $overwrite = false): DefinitionInterface
     {
+        $toOverwrite = $this->defaultToOverwrite || $overwrite;
         $concrete = $concrete ?? $id;
 
         if (true === $this->defaultToShared) {
-            return $this->addShared($id, $concrete);
+            return $this->addShared($id, $concrete, $toOverwrite);
         }
 
-        return $this->definitions->add($id, $concrete);
+        return $this->definitions->add($id, $concrete, $toOverwrite);
     }
 
-    public function addShared(string $id, $concrete = null): DefinitionInterface
+    public function addShared(string $id, mixed $concrete = null, bool $overwrite = false): DefinitionInterface
     {
+        $toOverwrite = $this->defaultToOverwrite || $overwrite;
         $concrete = $concrete ?? $id;
-        return $this->definitions->addShared($id, $concrete);
+        return $this->definitions->addShared($id, $concrete, $toOverwrite);
     }
 
     public function defaultToShared(bool $shared = true): ContainerInterface
     {
         $this->defaultToShared = $shared;
+        return $this;
+    }
+
+    public function defaultToOverwrite(bool $overwrite = true): ContainerInterface
+    {
+        $this->defaultToOverwrite = $overwrite;
         return $this;
     }
 
@@ -106,31 +86,21 @@ class Container implements DefinitionContainerInterface
         return $this;
     }
 
-    /**
-     * @template RequestedType
-     *
-     * @param class-string<RequestedType>|string $id
-     *
-     * @return RequestedType|mixed
-     */
-    public function get($id)
+    public function get(string $id)
     {
         return $this->resolve($id);
     }
 
     /**
-     * @template RequestedType
-     *
-     * @param class-string<RequestedType>|string $id
-     *
-     * @return RequestedType|mixed
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      */
-    public function getNew($id)
+    public function getNew(string $id): mixed
     {
         return $this->resolve($id, true);
     }
 
-    public function has($id): bool
+    public function has(string $id): bool
     {
         if ($this->definitions->has($id)) {
             return true;
@@ -169,7 +139,11 @@ class Container implements DefinitionContainerInterface
         return $this;
     }
 
-    protected function resolve($id, bool $new = false)
+    /**
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
+     */
+    protected function resolve(string $id, bool $new = false): mixed
     {
         if ($this->definitions->has($id)) {
             $resolved = (true === $new) ? $this->definitions->resolveNew($id) : $this->definitions->resolve($id);
@@ -191,11 +165,11 @@ class Container implements DefinitionContainerInterface
         if ($this->providers->provides($id)) {
             $this->providers->register($id);
 
-            if (!$this->definitions->has($id) && !$this->definitions->hasTag($id)) {
+            if (false === $this->definitions->has($id) && false === $this->definitions->hasTag($id)) { // @phpstan-ignore-line
                 throw new ContainerException(sprintf('Service provider lied about providing (%s) service', $id));
             }
 
-            return $this->resolve($id, $new);
+            return $this->resolve($id, $new); // @phpstan-ignore-line
         }
 
         foreach ($this->delegates as $delegate) {

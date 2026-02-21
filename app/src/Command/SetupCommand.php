@@ -31,14 +31,13 @@ namespace App\Command;
 
 use App\Application;
 use Cake\Console\Arguments;
-use Cake\Console\Command;
-use Cake\Console\CommandRunner;
+use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Utility\Security;
 use \App\Lib\Enum\PermissionEnum;
 
-class SetupCommand extends Command {
+class SetupCommand extends BaseCommand {
   /**
    * Register command specific options.
    *

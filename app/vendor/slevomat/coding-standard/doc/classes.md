@@ -22,6 +22,12 @@ const FOO = 1; // visibility missing!
 public const BAR = 2; // correct
 ```
 
+#### SlevomatCodingStandard.Classes.ClassKeywordOrder 🔧
+
+Enforces the correct order of class modifiers (e.g., `final`, `abstract`, `readonly`).
+
+Required order is (final | abstract) readonly class. That is, use either `final` or `abstract` (never both), then `readonly` if present, then `class`.
+
 #### SlevomatCodingStandard.Classes.ClassLength
 
 Disallows long classes. This sniff provides the following settings:
@@ -251,7 +257,8 @@ Sniff provides the following settings:
 
 * `excludedMethodPatterns`: allows to configure which methods are excluded from sniff detection. This is an array of regular expressions (PCRE) with delimiters. You should not use this with `includedMethodPatterns`, as it will not work properly.
 
-* `withPromotedProperties`: always require multiline signatures for methods with promoted properties.
+* `withPromotedProperties` (default: `false`): always require multiline signatures for methods with promoted properties.
+* `withParametersWithAttributes` (default: `false`): always require multiline signatures for methods with parameters with attributes.
 
 #### SlevomatCodingStandard.Classes.RequireSelfReference 🔧
 

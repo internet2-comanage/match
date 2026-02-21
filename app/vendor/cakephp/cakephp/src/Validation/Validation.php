@@ -839,7 +839,7 @@ class Validation
     }
 
     /**
-     * Checks that the value is a valid backed enum instance or value.
+     * Checks that the value is backed enum instance or value of one of the provided enum cases.
      *
      * @param mixed $check Value to check
      * @param array<\BackedEnum> $cases Array of enum cases that are valid.
@@ -862,7 +862,7 @@ class Validation
     }
 
     /**
-     * Checks that the value is a valid backed enum instance or value.
+     * Checks that the value is a valid backed enum instance or value except the cases provided.
      *
      * @param mixed $check Value to check
      * @param array<\BackedEnum> $cases Array of enum cases that are not valid.
@@ -932,7 +932,7 @@ class Validation
             $check = (int)$check;
         }
 
-        if (get_debug_type($check) !== (string)$backingType) {
+        if (get_debug_type($check) !== $backingType) {
             return false;
         }
 
@@ -1053,6 +1053,35 @@ class Validation
         }
 
         return (bool)filter_var($check, FILTER_VALIDATE_IP, ['flags' => $flags]);
+    }
+
+    /**
+     * Validation of an IP address or range (subnet).
+     *
+     * @param mixed $check The string to test.
+     * @param string $type The IP Protocol version to validate against
+     * @return bool Success
+     */
+    public static function ipOrRange(mixed $check, string $type = 'both'): bool
+    {
+        if (!is_string($check)) {
+            return false;
+        }
+
+        if (!str_contains($check, '/')) {
+            return static::ip($check, $type);
+        }
+
+        [$ip, $mask] = explode('/', $check, 2);
+
+        if (in_array($type, ['both', 'ipv4', true]) && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return is_numeric($mask) && $mask >= 0 && $mask <= 32;
+        }
+        if (in_array($type, ['both', 'ipv6', true]) && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            return is_numeric($mask) && $mask >= 0 && $mask <= 128;
+        }
+
+        return false;
     }
 
     /**
@@ -1442,7 +1471,7 @@ class Validation
      *
      * @param mixed $check Value to check.
      * @param string $operator See `Validation::comparison()`.
-     * @param string|int $size Size in bytes or human readable string like '5MB'.
+     * @param string|int $size Size in bytes or human-readable string like '5MB'.
      * @return bool Success
      */
     public static function fileSize(mixed $check, string $operator, string|int $size): bool

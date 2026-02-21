@@ -271,6 +271,7 @@ class ExceptionTrap
             E_USER_ERROR,
             E_ERROR,
             E_PARSE,
+            E_COMPILE_ERROR,
         ];
         if (!in_array($error['type'], $fatals, true)) {
             return;
@@ -293,7 +294,7 @@ class ExceptionTrap
     public function increaseMemoryLimit(int $additionalKb): void
     {
         $limit = ini_get('memory_limit');
-        if ($limit === false || $limit === '' || $limit === '-1') {
+        if (in_array($limit, [false, '', '-1'], true)) {
             return;
         }
         $limit = trim($limit);
