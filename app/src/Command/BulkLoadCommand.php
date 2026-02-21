@@ -32,7 +32,7 @@ namespace App\Command;
 use App\Application;
 use Cake\Console\Arguments;
 use Cake\Console\BaseCommand;
-use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\TableRegistry;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Datasource\Exception\RecordNotFoundException;
@@ -73,7 +73,7 @@ class BulkLoadCommand extends BaseCommand {
   
   public function execute(Arguments $args, ConsoleIo $io) {
     // Verify that we have a valid matchgrid
-    $Matchgrids = $this->getTableLocator()->get('Matchgrids');
+    $Matchgrids = TableRegistry::getTableLocator()->get('Matchgrids');
     
     try {
       $mg = $Matchgrids->getMatchgridConfig($args->getOption('matchgrid-id'));
@@ -84,7 +84,7 @@ class BulkLoadCommand extends BaseCommand {
     }
     
     // Pull the list of Systems of Record so we can validate the inbound records
-    $SoR = $this->getTableLocator()->get('SystemsOfRecord');
+    $SoR = TableRegistry::getTableLocator()->get('SystemsOfRecord');
     
     $sors = $SoR->find('list', ['keyField' => 'label', 'valueField' => 'id'])
                 ->where(['matchgrid_id' => $mg->id])

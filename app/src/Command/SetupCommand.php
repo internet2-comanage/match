@@ -32,8 +32,10 @@ namespace App\Command;
 use App\Application;
 use Cake\Console\Arguments;
 use Cake\Console\BaseCommand;
+use Cake\Console\CommandRunner;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
+use Cake\ORM\TableRegistry;
 use Cake\Utility\Security;
 use \App\Lib\Enum\PermissionEnum;
 
@@ -103,7 +105,7 @@ class SetupCommand extends BaseCommand {
     // Create the initial admin permission
     $io->out(__('match.cmd.se.admin'));
     
-    $permissionsTable = $this->getTableLocator()->get('Permissions');
+    $permissionsTable = TableRegistry::getTableLocator()->get('Permissions');
     $permission = $permissionsTable->newEmptyEntity();
     
     $permission->username = $user;
