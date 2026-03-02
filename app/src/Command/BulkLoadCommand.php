@@ -86,7 +86,7 @@ class BulkLoadCommand extends BaseCommand {
     // Pull the list of Systems of Record so we can validate the inbound records
     $SoR = TableRegistry::getTableLocator()->get('SystemsOfRecord');
     
-    $sors = $SoR->find('list', ['keyField' => 'label', 'valueField' => 'id'])
+    $sors = $SoR->find('list', keyField: 'label', valueField: 'id')
                 ->where(['matchgrid_id' => $mg->id])
                 ->toArray();
     
@@ -97,7 +97,12 @@ class BulkLoadCommand extends BaseCommand {
       return;
    
     // Read the header
-    $attrIndex = fgetcsv($handle);
+    // As of PHP 8.4.0, the default escape value is deprecated, and in PHP 9
+    // will be switched to disable escaping. We don't actually document that
+    // we support escaping (which is a proprietary PHP thing), but for now
+    // we'll maintain existing functionality. (It's unlikely but not impossible
+    // that quotation marks would show up in inbound match data.)
+    $attrIndex = fgetcsv($handle, escape: "\\");
    
     // And flip the array so we know the positions
     $attrs = array_flip($attrIndex);
@@ -155,7 +160,7 @@ class BulkLoadCommand extends BaseCommand {
         $MatchgridBuilder->build($mg, $mg->attributes, false);
       }
       
-      while(($data = fgetcsv($handle)) != false) {
+      while(($data = fgetcsv($handle, escape: "\\")) != false) {
         $cnt++;
         
         $AttributeManager = null;
