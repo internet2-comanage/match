@@ -28,7 +28,9 @@ use Cake\Datasource\EntityInterface;
 use Cake\ORM\Table;
 use Cake\Utility\Inflector;
 use Cake\View\Exception\MissingTemplateException;
+use Exception;
 use RuntimeException;
+use function Cake\Core\namespaceSplit;
 
 /**
  * Task class for creating view template files.
@@ -40,56 +42,56 @@ class TemplateCommand extends BakeCommand
      *
      * @var string
      */
-    public $controllerName;
+    public string $controllerName;
 
     /**
      * Classname of the controller being used
      *
      * @var string
      */
-    public $controllerClass;
+    public string $controllerClass;
 
     /**
      * Name with plugin of the model being used
      *
      * @var string
      */
-    public $modelName = null;
+    public string $modelName;
 
     /**
      * Actions to use for scaffolding
      *
-     * @var string[]
+     * @var array<string>
      */
-    public $scaffoldActions = ['index', 'view', 'add', 'edit'];
+    public array $scaffoldActions = ['index', 'view', 'add', 'edit'];
 
     /**
      * Actions that exclude hidden fields
      *
-     * @var string[]
+     * @var array<string>
      */
-    public $excludeHiddenActions = ['index', 'view'];
+    public array $excludeHiddenActions = ['index', 'view'];
 
     /**
      * AssociationFilter utility
      *
      * @var \Bake\Utility\Model\AssociationFilter|null
      */
-    protected $_associationFilter;
+    protected ?AssociationFilter $_associationFilter = null;
 
     /**
      * Template path.
      *
      * @var string
      */
-    public $path;
+    public string $path;
 
     /**
      * Output extension
      *
      * @var string
      */
-    public $ext = 'php';
+    public string $ext = 'php';
 
     /**
      * Override initialize
@@ -98,6 +100,8 @@ class TemplateCommand extends BakeCommand
      */
     public function initialize(): void
     {
+        parent::initialize();
+
         $this->path = current(App::path('templates'));
     }
 
@@ -219,7 +223,7 @@ class TemplateCommand extends BakeCommand
     /**
      * Get a list of actions that can / should have view templates baked for them.
      *
-     * @return string[] Array of action names that should be baked
+     * @return array<string> Array of action names that should be baked
      */
     protected function _methodsToBake(): array
     {
@@ -230,12 +234,12 @@ class TemplateCommand extends BakeCommand
             $methods = array_diff(
                 array_map(
                     'Cake\Utility\Inflector::underscore',
-                    get_class_methods($this->controllerClass)
+                    get_class_methods($this->controllerClass),
                 ),
                 array_map(
                     'Cake\Utility\Inflector::underscore',
-                    get_class_methods($base . '\Controller\AppController')
-                )
+                    get_class_methods($base . '\Controller\AppController'),
+                ),
             );
         }
         if (empty($methods)) {
@@ -293,7 +297,7 @@ class TemplateCommand extends BakeCommand
             $fields = $schema->columns();
             $hidden = $modelObject->newEmptyEntity()->getHidden() ?: ['token', 'password', 'passwd'];
             $modelClass = $this->modelName;
-        } catch (\Exception $exception) {
+        } catch (Exception $exception) {
             $io->error($exception->getMessage());
             $this->abort();
         }
@@ -329,7 +333,7 @@ class TemplateCommand extends BakeCommand
             'hidden',
             'associations',
             'keyFields',
-            'namespace'
+            'namespace',
         );
     }
 
@@ -347,8 +351,8 @@ class TemplateCommand extends BakeCommand
         Arguments $args,
         ConsoleIo $io,
         string $template,
-        $content = '',
-        ?string $outputFile = null
+        string|bool $content = '',
+        ?string $outputFile = null,
     ): void {
         if ($outputFile === null) {
             $outputFile = $template;
@@ -358,14 +362,14 @@ class TemplateCommand extends BakeCommand
         }
         if (empty($content)) {
             // phpcs:ignore Generic.Files.LineLength
-            $io->err("<warning>No generated content for '{$template}.{$this->ext}', not generating template.</warning>");
+            $io->warning("No generated content for '{$template}.{$this->ext}', not generating template.");
 
             return;
         }
         $path = $this->getTemplatePath($args);
         $filename = $path . Inflector::underscore($outputFile) . '.' . $this->ext;
 
-        $io->out("\n" . sprintf('Baking `%s` view template file...', $outputFile), 1, ConsoleIo::NORMAL);
+        $io->out("\n" . sprintf('Baking `%s` view template file...', $outputFile));
         $io->createFile($filename, $content, $this->force);
     }
 
@@ -418,7 +422,7 @@ class TemplateCommand extends BakeCommand
         $parser = $this->_setCommonOptions($parser);
 
         $parser->setDescription(
-            'Bake views for a controller, using built-in or custom templates. '
+            'Bake views for a controller, using built-in or custom templates. ',
         )->addArgument('name', [
             'help' => 'Name of the controller views to bake. You can use Plugin.name as a shortcut for plugin baking.',
         ])->addArgument('template', [
@@ -431,7 +435,7 @@ class TemplateCommand extends BakeCommand
             'help' => 'The routing prefix to generate views for.',
         ])->addOption('index-columns', [
             'help' => 'Limit for the number of index columns',
-            'default' => 0,
+            'default' => '0',
         ]);
 
         return $parser;

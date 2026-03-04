@@ -18,36 +18,18 @@ namespace Cake\Datasource;
 
 use Cake\Collection\Collection;
 use Cake\Core\Configure;
-use Countable;
 
 /**
  * Generic ResultSet decorator. This will make any traversable object appear to
  * be a database result
  *
- * @template T of \Cake\Datasource\EntityInterface|array
- * @implements \Cake\Datasource\ResultSetInterface<T>
+ * @template TKey
+ * @template TValue
+ * @extends \Cake\Collection\Collection<TKey, TValue>
+ * @implements \Cake\Datasource\ResultSetInterface<TKey, TValue>
  */
 class ResultSetDecorator extends Collection implements ResultSetInterface
 {
-    /**
-     * Make this object countable.
-     *
-     * Part of the Countable interface. Calling this method
-     * will convert the underlying traversable object into an array and
-     * get the count of the underlying data.
-     *
-     * @return int
-     */
-    public function count(): int
-    {
-        $iterator = $this->getInnerIterator();
-        if ($iterator instanceof Countable) {
-            return $iterator->count();
-        }
-
-        return count($this->toArray());
-    }
-
     /**
      * @inheritDoc
      */

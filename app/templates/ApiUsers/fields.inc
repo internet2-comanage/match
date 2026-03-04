@@ -26,18 +26,22 @@
  */
 
 $def = "";
-
 if(!empty($vv_cur_mg->table_name)) {
   // This prefix requirement is enforced in ApiUsersTable
   $def = $vv_cur_mg->table_name . ".";
 }
 
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('username', ['default' => $def]);
-  print $this->Field->control('password');
-  if(isset($vv_cur_mg)) {
-    // Don't require a system of record ID if we're not in a matchgrid context
-    print $this->Field->control('system_of_record_id', ['empty' => true], false);
-  }
+$fields = [
+  'username'  => [
+    'default' => $def
+  ],
+  'password'
+];
+
+if(isset($vv_cur_mg)) {
+  // Only include a system of record ID in a matchgrid context
+  $fields['system_of_record_id'] = [
+    'empty' => true, 
+    'required' => false
+  ];
 }

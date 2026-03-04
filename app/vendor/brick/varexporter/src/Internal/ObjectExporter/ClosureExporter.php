@@ -7,6 +7,7 @@ namespace Brick\VarExporter\Internal\ObjectExporter;
 use Brick\VarExporter\ExportException;
 use Brick\VarExporter\Internal\ObjectExporter;
 use Closure;
+use Override;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\NodeTraverser;
@@ -15,35 +16,41 @@ use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use ReflectionFunction;
+use ReflectionObject;
+
+use function array_keys;
+use function array_merge;
+use function assert;
+use function count;
+use function file_get_contents;
+use function implode;
+use function is_string;
+use function sprintf;
+use function str_ends_with;
+
+use const PHP_EOL;
 
 /**
  * Handles closures.
  *
  * @internal This class is for internal use, and not part of the public API. It may change at any time without warning.
  */
-class ClosureExporter extends ObjectExporter
+final class ClosureExporter extends ObjectExporter
 {
-    /**
-     * @var Parser|null
-     */
-    private $parser;
+    private ?Parser $parser = null;
 
-    /**
-     * {@inheritDoc}
-     */
-    public function supports(\ReflectionObject $reflectionObject) : bool
+    #[Override]
+    public function supports(ReflectionObject $reflectionObject): bool
     {
-        return $reflectionObject->getName() === \Closure::class;
+        return $reflectionObject->getName() === Closure::class;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function export(object $object, \ReflectionObject $reflectionObject, array $path, array $parentIds) : array
+    #[Override]
+    public function export(object $object, ReflectionObject $reflectionObject, array $path, array $parentIds): array
     {
         assert($object instanceof Closure);
 
-        $reflectionFunction = new \ReflectionFunction($object);
+        $reflectionFunction = new ReflectionFunction($object);
 
         $file = $reflectionFunction->getFileName();
         $line = $reflectionFunction->getStartLine();
@@ -64,13 +71,10 @@ class ClosureExporter extends ObjectExporter
         return [$code];
     }
 
-    /**
-     * @return Parser
-     */
-    private function getParser()
+    private function getParser(): Parser
     {
         if ($this->parser === null) {
-            $this->parser = (new ParserFactory)->create(ParserFactory::ONLY_PHP7);
+            $this->parser = (new ParserFactory())->createForHostVersion();
         }
 
         return $this->parser;
@@ -86,13 +90,13 @@ class ClosureExporter extends ObjectExporter
      *
      * @throws ExportException
      */
-    private function parseFile(string $filename, array $path) : array
+    private function parseFile(string $filename, array $path): array
     {
-        if (substr($filename, -16) === " : eval()'d code") {
+        if (str_ends_with($filename, " : eval()'d code")) {
             throw new ExportException("Closure defined in eval()'d code cannot be exported.", $path);
         }
 
-        $source = @ file_get_contents($filename);
+        $source = @file_get_contents($filename);
 
         if ($source === false) {
             // @codeCoverageIgnoreStart
@@ -121,7 +125,7 @@ class ClosureExporter extends ObjectExporter
      *
      * @return Node[]
      */
-    private function resolveNames(array $ast) : array
+    private function resolveNames(array $ast): array
     {
         $nameResolver = new NameResolver();
         $nodeTraverser = new NodeTraverser();
@@ -139,8 +143,6 @@ class ClosureExporter extends ObjectExporter
      * @param int                $line               The line number where the closure is located in the source file.
      * @param string[]           $path               The path to the closure in the array/object graph.
      *
-     * @return Node\Expr\Closure
-     *
      * @throws ExportException
      */
     private function getClosure(
@@ -148,12 +150,12 @@ class ClosureExporter extends ObjectExporter
         array $ast,
         string $file,
         int $line,
-        array $path
-    ) : Node\Expr\Closure {
-        $finder = new FindingVisitor(function(Node $node) use ($line) : bool {
-            return ($node instanceof Node\Expr\Closure || $node instanceof Node\Expr\ArrowFunction)
-                && $node->getStartLine() === $line;
-        });
+        array $path,
+    ): Node\Expr\Closure {
+        $finder = new FindingVisitor(
+            fn (Node $node): bool => ($node instanceof Node\Expr\Closure || $node instanceof Node\Expr\ArrowFunction)
+            && $node->getStartLine() === $line,
+        );
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($finder);
@@ -167,11 +169,11 @@ class ClosureExporter extends ObjectExporter
                 'Expected exactly 1 closure in %s on line %d, found %d.',
                 $file,
                 $line,
-                $count
+                $count,
             ), $path);
         }
 
-        /** @var Node\Expr\Closure|Node\Expr\ArrowFunction $closure */
+        /** @var Node\Expr\ArrowFunction|Node\Expr\Closure $closure */
         $closure = $closures[0];
 
         if ($closure instanceof Node\Expr\ArrowFunction) {
@@ -188,15 +190,13 @@ class ClosureExporter extends ObjectExporter
     /**
      * Convert a parsed arrow function to a closure.
      *
-     * @param ReflectionFunction       $reflectionFunction  Reflection of the closure.
-     * @param Node\Expr\ArrowFunction  $arrowFunction       Parsed arrow function.
-     *
-     * @return Node\Expr\Closure
+     * @param ReflectionFunction      $reflectionFunction Reflection of the closure.
+     * @param Node\Expr\ArrowFunction $arrowFunction      Parsed arrow function.
      */
     private function convertArrowFunction(
         ReflectionFunction $reflectionFunction,
-        Node\Expr\ArrowFunction $arrowFunction
-    ) : Node\Expr\Closure {
+        Node\Expr\ArrowFunction $arrowFunction,
+    ): Node\Expr\Closure {
         $closure = new Node\Expr\Closure([], ['arrow_function' => true]);
 
         $closure->static = false;
@@ -210,8 +210,8 @@ class ClosureExporter extends ObjectExporter
         foreach (array_keys($static) as $var) {
             assert(is_string($var));
 
-            $closure->uses[] = new Node\Expr\ClosureUse(
-                new Node\Expr\Variable($var)
+            $closure->uses[] = new Node\ClosureUse(
+                new Node\Expr\Variable($var),
             );
         }
 
@@ -230,11 +230,11 @@ class ClosureExporter extends ObjectExporter
     private function closureHandleUses(
         ReflectionFunction $reflectionFunction,
         Node\Expr\Closure $closure,
-        array $path
-    ) : void {
+        array $path,
+    ): void {
         if (! $this->exporter->closureSnapshotUses) {
             $message = $closure->hasAttribute('arrow_function')
-                ? "The arrow function uses variables in the parent scope, this is not supported by default"
+                ? 'The arrow function uses variables in the parent scope, this is not supported by default'
                 : "The closure has bound variables through 'use', this is not supported by default";
 
             throw new ExportException("$message. Use the CLOSURE_SNAPSHOT_USE option to export them.", $path);
@@ -261,7 +261,7 @@ class ClosureExporter extends ObjectExporter
 
             $assign = new Node\Expr\Assign(
                 new Node\Expr\Variable($var),
-                $expr->expr
+                $expr->expr,
             );
             $stmts[] = new Node\Stmt\Expression($assign);
         }

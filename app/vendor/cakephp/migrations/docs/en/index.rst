@@ -1,22 +1,20 @@
 Migrations
 ##########
 
-Migrations is a plugin supported by the core team that helps you do schema
-changes in your database by writing PHP files that can be tracked using your
-version control system.
+Migrations is a plugin that lets you track changes to your database schema over
+time as PHP code that accompanies your application. This lets you ensure each
+environment your application runs in can has the appropriate schema by applying
+migrations.
 
-It allows you to evolve your database tables over time. Instead of writing
-schema modifications in SQL, this plugin allows you to use an intuitive set of
-methods to implement your database changes.
-
-This plugin is a wrapper for the database migrations library `Phinx <https://phinx.org/>`_.
+Instead of writing schema modifications in SQL, this plugin allows you to
+define schema changes with a high-level database portable API.
 
 Installation
 ============
 
-By default Migrations is installed with the default application skeleton. If
+By default Migrations is installed with the application skeleton. If
 you've removed it and want to re-install it, you can do so by running the
-following from your application's ROOT directory (where composer.json file is
+following from your application's ROOT directory (where **composer.json** file is
 located):
 
 .. code-block:: bash
@@ -28,7 +26,7 @@ located):
 
 To use the plugin you'll need to load it in your application's
 **config/bootstrap.php** file. You can use `CakePHP's Plugin shell
-<https://book.cakephp.org/3.0/en/console-and-shells/plugin-shell.html>`__ to
+<https://book.cakephp.org/5/en/console-and-shells/plugin-shell.html>`__ to
 load and unload plugins from your **config/bootstrap.php**:
 
 .. code-block:: bash
@@ -40,35 +38,25 @@ adding the following statement::
 
     $this->addPlugin('Migrations');
 
-    // Prior to 3.6.0 you need to use Plugin::load()
-
 Additionally, you will need to configure the default database configuration for
 your application in your **config/app.php** file as explained in the `Database
 Configuration section
-<https://book.cakephp.org/3.0/en/orm/database-basics.html#database-configuration>`__.
+<https://book.cakephp.org/5/en/orm/database-basics.html#database-configuration>`__.
 
 Overview
 ========
 
-A migration is basically a single PHP file that describes the changes to operate
-to the database. A migration file can create or drop tables, add or remove
-columns, create indexes and even insert data into your database.
+A migration is a PHP file that describes the changes to apply to your database.
+A migration file can add, change or remove tables, columns, indexes and foreign keys.
 
-Here's an example of a migration::
+If we wanted to create a table, we could use a migration similar to this::
 
     <?php
-    use Migrations\AbstractMigration;
+    use Migrations\BaseMigration;
 
-    class CreateProducts extends AbstractMigration
+    class CreateProducts extends BaseMigration
     {
-        /**
-         * Change Method.
-         *
-         * More information on this method is available here:
-         * https://book.cakephp.org/phinx/0/en/migrations.html#the-change-method
-         * @return void
-         */
-        public function change()
+        public function change(): void
         {
             $table = $this->table('products');
             $table->addColumn('name', 'string', [
@@ -92,41 +80,27 @@ Here's an example of a migration::
         }
     }
 
-This migration will add a table to your database named ``products`` with the
-following column definitions:
+When applied, this migration will add a table to your database named
+``products`` with the following column definitions:
 
-- ``id`` column of type ``integer`` as primary key
+- ``id`` column of type ``integer`` as primary key. This column is added
+  implicitly, but you can customize the name and type if necessary.
 - ``name`` column of type ``string``
 - ``description`` column of type ``text``
 - ``created`` column of type ``datetime``
 - ``modified`` column of type ``datetime``
 
-.. tip::
-
-    The primary key column named ``id`` will be added **implicitly**.
-
 .. note::
 
-    Note that this file describes how the database will look **after**
-    applying the migration. At this point no ``products`` table exists in
-    your database, we have merely created a file that is able to both create
-    the ``products`` table with the specified columns as well as drop it
-    when a ``rollback`` operation of the migration is performed.
+    Migrations are not automatically applied, you can apply and rollback
+    migrations with CLI commands.
 
-Once the file has been created in the **config/Migrations** folder, you will be
-able to execute the following ``migrations`` command to create the table in
-your database:
+Once the file has been created in the **config/Migrations** folder, you can
+apply it:
 
 .. code-block:: bash
 
     bin/cake migrations migrate
-
-The following ``migrations`` command will perform a ``rollback`` and drop the
-table from your database:
-
-.. code-block:: bash
-
-    bin/cake migrations rollback
 
 Creating Migrations
 ===================
@@ -136,88 +110,113 @@ application. The name of the migration files are prefixed with the date in
 which they were created, in the format **YYYYMMDDHHMMSS_MigrationName.php**.
 Here are examples of migration filenames:
 
-* 20160121163850_CreateProducts.php
-* 20160210133047_AddRatingToProducts.php
+* **20160121163850_CreateProducts.php**
+* **20160210133047_AddRatingToProducts.php**
 
 The easiest way to create a migrations file is by using ``bin/cake bake
-migration`` CLI command.
+migration`` CLI command:
 
-Please make sure you read the official
-`Phinx documentation <https://book.cakephp.org/phinx/0/en/migrations.html>`_
-in order to know the complete list of methods you can use for writing migration
-files.
+.. code-block:: bash
+
+   bin/cake bake migration CreateProducts
+
+This will create an empty migration that you can edit to add any columns,
+indexes and foreign keys you need. See the :ref:`creating-a-table` section to
+learn more about using migrations to define tables.
 
 .. note::
 
-    When using the ``bake`` option, you can still modify the migration before
-    running them if so desired.
+    Migrations need to be applied using ``bin/cake migrations migrate`` after
+    they have been created.
 
-Syntax
-------
+Migration file names
+--------------------
 
-The ``bake`` command syntax follows the form below:
+When generating a migration, you can follow one of the following patterns
+to have additional skeleton code generated:
+
+* ``/^(Create)(.*)/`` Creates the specified table.
+* ``/^(Drop)(.*)/`` Drops the specified table.
+  Ignores specified field arguments
+* ``/^(Add).*(?:To)(.*)/`` Adds fields to the specified
+  table
+* ``/^(Remove).*(?:From)(.*)/`` Removes fields from the
+  specified table
+* ``/^(Alter)(.*)/`` Alters the specified table. An alias
+  for CreateTable and AddField.
+* ``/^(Alter).*(?:On)(.*)/`` Alters fields from the specified table.
+
+You can also use the ``underscore_form`` as the name for your migrations i.e.
+``create_products``.
+
+.. warning::
+
+    Migration names are used as class names, and thus may collide with
+    other migrations if the class names are not unique. In this case, it may be
+    necessary to manually override the name at a later date, or simply change
+    the name you are specifying.
+
+Creating a table
+----------------
+
+You can use ``bake migration`` to create a table:
 
 .. code-block:: bash
 
     bin/cake bake migration CreateProducts name:string description:text created modified
 
-When using ``bake`` to create tables, add columns and so on, to your
-database, you will usually provide two things:
+The command line above will generate a migration file that resembles::
 
-* the name of the migration you will generate (``CreateProducts`` in our
-  example)
-* the columns of the table that will be added or removed in the migration
-  (``name:string description:text created modified`` in our example)
+    <?php
+    use Migrations\BaseMigration;
 
-Due to the conventions, not all schema changes can be performed via these shell
-commands.
+    class CreateProducts extends BaseMigration
+    {
+        /**
+         * Change Method.
+         *
+         * More information on this method is available here:
+         * https://book.cakephp.org/migrations/3/en/writing-migrations.html#the-change-method
+         * @return void
+         */
+        public function change(): void
+        {
+            $table = $this->table('products');
+            $table->addColumn('name', 'string', [
+                'default' => null,
+                'limit' => 255,
+                'null' => false,
+            ]);
+            $table->addColumn('description', 'text', [
+                'default' => null,
+                'null' => false,
+            ]);
+            $table->addColumn('created', 'datetime', [
+                'default' => null,
+                'null' => false,
+            ]);
+            $table->addColumn('modified', 'datetime', [
+                'default' => null,
+                'null' => false,
+            ]);
+            $table->create();
+        }
+    }
 
-Additionally you can create an empty migrations file if you want full control
-over what needs to be executed, by omitting to specify a columns definition:
+Column syntax
+-------------
+
+The ``bake migration`` command provides a compact syntax to define columns when
+generating a migration:
 
 .. code-block:: bash
 
-    bin/cake migrations create MyCustomMigration
+    bin/cake bake migration CreateProducts name:string description:text created modified
 
-Migrations file name
-~~~~~~~~~~~~~~~~~~~~
+You can use the column syntax when creating tables and adding columns. You can
+also edit the migration after generation to add or customize the columns
 
-Migration names can follow any of the following patterns:
-
-* (``/^(Create)(.*)/``) Creates the specified table.
-* (``/^(Drop)(.*)/``) Drops the specified table.
-  Ignores specified field arguments
-* (``/^(Add).*(?:To)(.*)/``) Adds fields to the specified
-  table
-* (``/^(Remove).*(?:From)(.*)/``) Removes fields from the
-  specified table
-* (``/^(Alter)(.*)/``) Alters the specified table. An alias
-  for CreateTable and AddField.
-* (``/^(Alter).*(?:On)(.*)/``) Alters fields from the specified table.
-
-You can also use the ``underscore_form`` as the name for your migrations i.e.
-``create_products``.
-
-.. versionadded:: cakephp/migrations 1.5.2
-
-    As of v1.5.2 of the `migrations plugin <https://github.com/cakephp/migrations/>`_,
-    the migration filename will be automatically camelized. This version of the
-    plugin is only available with a release of CakePHP >= to 3.1. Prior to this
-    version of the plugin the migration name would be in the underscore form,
-    i.e. ``20160121164955_create_products.php``.
-
-.. warning::
-
-    Migration names are used as migration class names, and thus may collide with
-    other migrations if the class names are not unique. In this case, it may be
-    necessary to manually override the name at a later date, or simply change
-    the name you are specifying.
-
-Columns definition
-~~~~~~~~~~~~~~~~~~
-
-When using columns in the command line, it may be handy to remember that they
-follow the following pattern::
+Columns on the command line follow the following pattern::
 
     fieldName:fieldType?[length]:indexType:indexName
 
@@ -229,35 +228,18 @@ For instance, the following are all valid ways of specifying an email field:
 * ``email:string:unique:EMAIL_INDEX``
 * ``email:string[120]:unique:EMAIL_INDEX``
 
-While defining decimal, the ``length`` can be defined to have precision and scale, separated by a comma.
+While defining decimal columns, the ``length`` can be defined to have precision
+and scale, separated by a comma.
 
 * ``amount:decimal[5,2]``
 * ``amount:decimal?[5,2]``
 
-The question mark following the fieldType will make the column nullable.
+Columns with a question mark after the fieldType will make the column nullable.
 
-The ``length`` parameter for the ``fieldType`` is optional and should always be
-written between bracket.
+The ``length`` part is optional and should always be written between bracket.
 
 Fields named ``created`` and ``modified``, as well as any field with a ``_at``
 suffix, will automatically be set to the type ``datetime``.
-
-Field types are those generically made available by the ``Phinx`` library. Those
-can be:
-
-* string
-* text
-* integer
-* biginteger
-* float
-* decimal
-* datetime
-* timestamp
-* time
-* date
-* binary
-* boolean
-* uuid
 
 There are some heuristics to choosing fieldtypes when left unspecified or set to
 an invalid value. Default field type is ``string``:
@@ -266,52 +248,16 @@ an invalid value. Default field type is ``string``:
 * created, modified, updated: datetime
 * latitude, longitude (or short forms lat, lng): decimal
 
-Creating a table
-----------------
-
-You can use ``bake`` to create a table:
+Additionally you can create an empty migrations file if you want full control
+over what needs to be executed, by omitting to specify a columns definition:
 
 .. code-block:: bash
 
-    bin/cake bake migration CreateProducts name:string description:text created modified
+    bin/cake migrations create MyCustomMigration
 
-The command line above will generate a migration file that resembles::
 
-    <?php
-    use Migrations\AbstractMigration;
-
-    class CreateProducts extends AbstractMigration
-    {
-        /**
-         * Change Method.
-         *
-         * More information on this method is available here:
-         * https://book.cakephp.org/phinx/0/en/migrations.html#the-change-method
-         * @return void
-         */
-        public function change()
-        {
-            $table = $this->table('products');
-            $table->addColumn('name', 'string', [
-                'default' => null,
-                'limit' => 255,
-                'null' => false,
-            ]);
-            $table->addColumn('description', 'text', [
-                'default' => null,
-                'null' => false,
-            ]);
-            $table->addColumn('created', 'datetime', [
-                'default' => null,
-                'null' => false,
-            ]);
-            $table->addColumn('modified', 'datetime', [
-                'default' => null,
-                'null' => false,
-            ]);
-            $table->create();
-        }
-    }
+See :doc:`writing-migrations` for more information on how to use ``Table``
+objects to interact with tables and define schema changes.
 
 Adding columns to an existing table
 -----------------------------------
@@ -327,11 +273,11 @@ the code for creating the columns will be generated:
 Executing the command line above will generate::
 
     <?php
-    use Migrations\AbstractMigration;
+    use Migrations\BaseMigration;
 
-    class AddPriceToProducts extends AbstractMigration
+    class AddPriceToProducts extends BaseMigration
     {
-        public function change()
+        public function change(): void
         {
             $table = $this->table('products');
             $table->addColumn('price', 'decimal', [
@@ -344,8 +290,8 @@ Executing the command line above will generate::
         }
     }
 
-Adding a column as index to a table
------------------------------------
+Adding a column with an index
+-----------------------------
 
 It is also possible to add indexes to columns:
 
@@ -356,11 +302,11 @@ It is also possible to add indexes to columns:
 will generate::
 
     <?php
-    use Migrations\AbstractMigration;
+    use Migrations\BaseMigration;
 
-    class AddNameIndexToProducts extends AbstractMigration
+    class AddNameIndexToProducts extends BaseMigration
     {
-        public function change()
+        public function change(): void
         {
             $table = $this->table('products');
             $table->addColumn('name', 'string')
@@ -372,45 +318,8 @@ will generate::
         }
     }
 
-Specifying field length
------------------------
-
-.. versionadded:: cakephp/migrations 1.4
-
-If you need to specify a field length, you can do it within brackets in the
-field type, ie:
-
-.. code-block:: bash
-
-    bin/cake bake migration AddFullDescriptionToProducts full_description:string[60]
-
-Executing the command line above will generate::
-
-    <?php
-    use Migrations\AbstractMigration;
-
-    class AddFullDescriptionToProducts extends AbstractMigration
-    {
-        public function change()
-        {
-            $table = $this->table('products');
-            $table->addColumn('full_description', 'string', [
-                'default' => null,
-                'limit' => 60,
-                'null' => false,
-            ])
-            ->update();
-        }
-    }
-
-If no length is specified, lengths for certain type of columns are defaulted:
-
-* string: 255
-* integer: 11
-* biginteger: 20
-
-Alter a column from a table
------------------------------------
+Altering a column
+-----------------
 
 In the same way, you can generate a migration to alter a column by using the
 command line, if the migration name is of the form "AlterXXXOnYYY":
@@ -422,11 +331,11 @@ command line, if the migration name is of the form "AlterXXXOnYYY":
 will generate::
 
     <?php
-    use Migrations\AbstractMigration;
+    use Migrations\BaseMigration;
 
-    class AlterPriceOnProducts extends AbstractMigration
+    class AlterPriceOnProducts extends BaseMigration
     {
-        public function change()
+        public function change(): void
         {
             $table = $this->table('products');
             $table->changeColumn('name', 'float');
@@ -434,8 +343,14 @@ will generate::
         }
     }
 
-Removing a column from a table
-------------------------------
+.. warning::
+
+    Changing the type of a column can result in data loss if the
+    current and target column type are not compatible. For example converting
+    a varchar to float.
+
+Removing a column
+-----------------
 
 In the same way, you can generate a migration to remove a column by using the
 command line, if the migration name is of the form "RemoveXXXFromYYY":
@@ -447,11 +362,11 @@ command line, if the migration name is of the form "RemoveXXXFromYYY":
 creates the file::
 
     <?php
-    use Migrations\AbstractMigration;
+    use Migrations\BaseMigration;
 
-    class RemovePriceFromProducts extends AbstractMigration
+    class RemovePriceFromProducts extends BaseMigration
     {
-        public function up()
+        public function up(): void
         {
             $table = $this->table('products');
             $table->removeColumn('price')
@@ -465,12 +380,12 @@ creates the file::
     `up` method. A corresponding `addColumn` call should be added to the
     `down` method.
 
-Generating migrations from an existing database
-===============================================
+Generating migration snapshots from an existing database
+========================================================
 
-If you are dealing with a pre-existing database and want to start using
+If you have a pre-existing database and want to start using
 migrations, or to version control the initial schema of your application's
-database, you can run the ``migration_snapshot`` command:
+database, you can run the ``bake migration_snapshot`` command:
 
 .. code-block:: bash
 
@@ -480,9 +395,8 @@ It will generate a migration file called **YYYYMMDDHHMMSS_Initial.php**
 containing all the create statements for all tables in your database.
 
 By default, the snapshot will be created by connecting to the database defined
-in the ``default`` connection configuration.
-If you need to bake a snapshot from a different datasource, you can use the
-``--connection`` option:
+in the ``default`` connection configuration. If you need to bake a snapshot from
+a different datasource, you can use the ``--connection`` option:
 
 .. code-block:: bash
 
@@ -496,8 +410,18 @@ defined the corresponding model classes by using the ``--require-table`` flag:
     bin/cake bake migration_snapshot Initial --require-table
 
 When using the ``--require-table`` flag, the shell will look through your
-application ``Table`` classes and will only add the model tables in the snapshot
-.
+application ``Table`` classes and will only add the model tables in the snapshot.
+
+If you want to generate a snapshot without marking it as migrated (for example,
+for use in unit tests), you can use the ``--generate-only`` flag:
+
+.. code-block:: bash
+
+    bin/cake bake migration_snapshot Initial --generate-only
+
+This will create the migration file but will not add an entry to the phinxlog
+table, allowing you to move the file to a different location without causing
+"MISSING" status issues.
 
 The same logic will be applied implicitly if you wish to bake a snapshot for a
 plugin. To do so, you need to use the ``--plugin`` option:
@@ -514,30 +438,21 @@ to the snapshot of your plugin.
     When baking a snapshot for a plugin, the migration files will be created
     in your plugin's **config/Migrations** directory.
 
-Be aware that when you bake a snapshot, it is automatically added to the phinx
-log table as migrated.
+Be aware that when you bake a snapshot, it is automatically added to the
+migrations log table as migrated.
 
-Generating a diff between two database states
-=============================================
+Generating a diff
+=================
 
-.. versionadded:: cakephp/migrations 1.6.0
-
-You can generate a migrations file that will group all the differences between
-two database states using the ``migration_diff`` bake template. To do so, you
-can use the following command:
+As migrations are applied and rolled back, the migrations plugin will generate
+a 'dump' file of your schema. If you make manual changes to your database schema
+outside of migrations, you can use ``bake migration_diff`` to generate
+a migration file that captures the difference between the current schema dump
+file and database schema. To do so, you can use the following command:
 
 .. code-block:: bash
 
     bin/cake bake migration_diff NameOfTheMigrations
-
-In order to have a point of comparison from your current database state, the
-migrations shell will generate a "dump" file after each ``migrate`` or
-``rollback`` call. The dump file is a file containing the full schema state of
-your database at a given point in time.
-
-Once a dump file is generated, every modifications you do directly in your
-database management system will be added to the migration file generated when
-you call the ``bake migration_diff`` command.
 
 By default, the diff will be created by connecting to the database defined
 in the ``default`` connection configuration.
@@ -563,13 +478,10 @@ and use the ``bake migration_diff`` command whenever you see fit.
 
 .. note::
 
-    The migrations shell can not detect column renamings.
+    Migration diff generation can not detect column renamings.
 
-The commands
-============
-
-``migrate`` : Applying Migrations
----------------------------------
+Applying Migrations
+===================
 
 Once you have generated or written your migration file, you need to execute the
 following command to apply the changes to your database:
@@ -599,10 +511,10 @@ following command to apply the changes to your database:
     # or ``-p`` for short
     bin/cake migrations migrate -p MyAwesomePlugin
 
-``rollback`` : Reverting Migrations
------------------------------------
+Reverting Migrations
+====================
 
-The Rollback command is used to undo previous migrations executed by this
+The rollback command is used to undo previous migrations executed by this
 plugin. It is the reverse action of the ``migrate`` command:
 
 .. code-block:: bash
@@ -618,8 +530,8 @@ plugin. It is the reverse action of the ``migrate`` command:
 You can also use the ``--source``, ``--connection`` and ``--plugin`` options
 just like for the ``migrate`` command.
 
-``status`` : Migrations Status
-------------------------------
+View Migrations Status
+======================
 
 The Status command prints a list of all migrations, along with their current
 status. You can use this command to determine which migrations have been run:
@@ -638,15 +550,27 @@ You can also output the results as a JSON formatted string using the
 You can also use the ``--source``, ``--connection`` and ``--plugin`` options
 just like for the ``migrate`` command.
 
-``mark_migrated`` : Marking a migration as migrated
----------------------------------------------------
+Cleaning up missing migrations
+-------------------------------
 
-.. versionadded:: 1.4.0
+Sometimes migration files may be deleted from the filesystem but still exist
+in the phinxlog table. These migrations will be marked as **MISSING** in the
+status output. You can remove these entries from the phinxlog table using the
+``--cleanup`` option:
+
+.. code-block:: bash
+
+    bin/cake migrations status --cleanup
+
+This will remove all migration entries from the phinxlog table that no longer
+have corresponding migration files in the filesystem.
+
+Marking a migration as migrated
+===============================
 
 It can sometimes be useful to mark a set of migrations as migrated without
-actually running them.
-In order to do this, you can use the ``mark_migrated`` command.
-The command works seamlessly as the other commands.
+actually running them. In order to do this, you can use the ``mark_migrated``
+command. The command works seamlessly as the other commands.
 
 You can mark all migrations as migrated using this command:
 
@@ -682,11 +606,8 @@ just like for the ``migrate`` command.
 
     When you bake a snapshot with the ``cake bake migration_snapshot``
     command, the created migration will automatically be marked as migrated.
-
-.. deprecated:: 1.4.0
-
-    The following way of using the command has been deprecated. Use it only
-    if you are using a version of the plugin < 1.4.0.
+    To prevent this behavior (e.g., for unit test migrations), use the
+    ``--generate-only`` flag.
 
 This command expects the migration version number as argument:
 
@@ -701,124 +622,20 @@ value. If you use it, it will mark all found migrations as migrated:
 
     bin/cake migrations mark_migrated all
 
-``seed`` : Seeding your database
---------------------------------
+Seeding your database
+=====================
 
-As of 1.5.5, you can use the ``migrations`` shell to seed your database. This
-leverages the `Phinx library seed feature <https://book.cakephp.org/phinx/0/en/seeding.html>`_.
-By default, seed files will be looked for in the ``config/Seeds`` directory of
-your application. Please make sure you follow
-`Phinx instructions to build your seed files <https://book.cakephp.org/phinx/0/en/seeding.html#creating-a-new-seed-class>`_.
+Seed classes are a good way to populate your database with default or starter
+data. They are also a great way to generate data for development environments.
 
-As for migrations, a ``bake`` interface is provided for seed files:
+By default, seeds will be looked for in the ``config/Seeds/`` directory of
+your application. See the :doc:`seeding` for how to build and use seed classes.
 
-.. code-block:: bash
+Generating a dump file
+======================
 
-    # This will create a ArticlesSeed.php file in the directory config/Seeds of your application
-    # By default, the table the seed will try to alter is the "tableized" version of the seed filename
-    bin/cake bake seed Articles
-
-    # You specify the name of the table the seed files will alter by using the ``--table`` option
-    bin/cake bake seed Articles --table my_articles_table
-
-    # You can specify a plugin to bake into
-    bin/cake bake seed Articles --plugin PluginName
-
-    # You can specify an alternative connection when generating a seeder.
-    bin/cake bake seed Articles --connection connection
-
-.. versionadded:: cakephp/migrations 1.6.4
-
-    Options ``--data``, ``--limit`` and ``--fields`` were added to export
-    data from your database.
-
-As of 1.6.4, the ``bake seed`` command allows you to create a seed file with
-data exported from your database by using the ``--data`` flag:
-
-.. code-block:: bash
-
-    bin/cake bake seed --data Articles
-
-By default, it will export all the rows found in your table. You can limit the
-number of rows exported by using the ``--limit`` option:
-
-.. code-block:: bash
-
-    # Will only export the first 10 rows found
-    bin/cake bake seed --data --limit 10 Articles
-
-If you only want to include a selection of fields from the table in your seed
-file, you can use the ``--fields`` option. It takes the list of fields to
-include as a comma separated value string:
-
-.. code-block:: bash
-
-    # Will only export the fields `id`, `title` and `excerpt`
-    bin/cake bake seed --data --fields id,title,excerpt Articles
-
-.. tip::
-
-    Of course you can use both the ``--limit`` and ``--fields`` options in the
-    same command call.
-
-To seed your database, you can use the ``seed`` subcommand:
-
-.. code-block:: bash
-
-    # Without parameters, the seed subcommand will run all available seeders
-    # in the target directory, in alphabetical order.
-    bin/cake migrations seed
-
-    # You can specify only one seeder to be run using the `--seed` option
-    bin/cake migrations seed --seed ArticlesSeed
-
-    # You can run seeders from an alternative directory, relative to config
-    bin/cake migrations seed --source AlternativeSeeds
-
-    # You can run seeders from a plugin
-    bin/cake migrations seed --plugin PluginName
-
-    # You can run seeders from a specific connection
-    bin/cake migrations seed --connection connection
-
-Be aware that, as opposed to migrations, seeders are not tracked, which means
-that the same seeder can be applied multiple times.
-
-Calling a Seeder from another Seeder
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. versionadded:: cakephp/migrations 1.6.2
-
-Usually when seeding, the order in which to insert the data must be respected
-to not encounter constraints violations. Since Seeders are executed in the
-alphabetical order by default, you can use the ``\Migrations\AbstractSeed::call()``
-method to define your own sequence of seeders execution::
-
-    use Migrations\AbstractSeed;
-
-    class DatabaseSeed extends AbstractSeed
-    {
-        public function run(): void
-        {
-            $this->call('AnotherSeed');
-            $this->call('YetAnotherSeed');
-
-            // You can use the plugin dot syntax to call seeders from a plugin
-            $this->call('PluginName.FromPluginSeed');
-        }
-    }
-
-.. note::
-
-    Make sure to extend the Migrations plugin ``AbstractSeed`` class if you want
-    to be able to use the ``call()`` method. This class was added with release
-    1.6.2.
-
-``dump`` : Generating a dump file for the diff baking feature
--------------------------------------------------------------
-
-The Dump command creates a file to be used with the ``migration_diff`` bake
-template:
+The dump command creates a file to be used with the ``bake migration_diff``
+command:
 
 .. code-block:: bash
 
@@ -884,9 +701,6 @@ from drop & truncate operations.
 If you need to see additional debugging output from migrations are being run,
 you can enable a ``debug`` level logger.
 
-.. versionadded: 3.2.0
-    Migrator was added to complement the new fixtures in CakePHP 4.3.0.
-
 Using Migrations In Plugins
 ===========================
 
@@ -904,14 +718,11 @@ execution to the migrations relative to that plugin:
 Running Migrations in a non-shell environment
 =============================================
 
-.. versionadded:: cakephp/migrations 1.2.0
-
-Since the release of version 1.2 of the migrations plugin, you can run
-migrations from a non-shell environment, directly from an app, by using the new
-``Migrations`` class. This can be handy in case you are developing a plugin
-installer for a CMS for instance.
-The ``Migrations`` class allows you to run the following commands from the
-migrations shell:
+While typical usage of migrations is from the command line, you can also run
+migrations from a non-shell environment, by using
+``Migrations\Migrations`` class. This can be handy in case you are developing a plugin
+installer for a CMS for instance. The ``Migrations`` class allows you to run the
+following commands from the migrations shell:
 
 * migrate
 * rollback
@@ -984,11 +795,12 @@ pass them to the method::
 Feature Flags
 =============
 
-Migrations uses Phinx, which has some feature flags that are disabled by default for now, but
-can enabled if you want them to:
+Migrations offers a few feature flags to compatibility with phinx. These features are disabled by default but can be enabled if required:
 
-* ``unsigned_primary_keys``: Should Phinx create primary keys as unsigned integers? (default: ``false``)
-* ``column_null_default``: Should Phinx create columns as null by default? (default: ``false``)
+* ``unsigned_primary_keys``: Should Migrations create primary keys as unsigned integers? (default: ``false``)
+* ``column_null_default``: Should Migrations create columns as null by default? (default: ``false``)
+* ``add_timestamps_use_datetime``: Should Migrations use ``DATETIME`` type
+  columns for the columns added by ``addTimestamps()``.
 
 Set them via Configure to enable (e.g. in ``config/app.php``)::
 
@@ -997,169 +809,8 @@ Set them via Configure to enable (e.g. in ``config/app.php``)::
         'column_null_default' => true,
     ],
 
-For details see `Phinx docs<https://book.cakephp.org/phinx/0/en/configuration.html#feature-flags>`__.
-
-Tips and tricks
-===============
-
-Creating Custom Primary Keys
-----------------------------
-
-If you need to avoid the automatic creation of the ``id`` primary key when
-adding new tables to the database, you can use the second argument of the
-``table()`` method::
-
-    <?php
-    use Migrations\AbstractMigration;
-
-    class CreateProductsTable extends AbstractMigration
-    {
-        public function change()
-        {
-            $table = $this->table('products', ['id' => false, 'primary_key' => ['id']]);
-            $table
-                  ->addColumn('id', 'uuid')
-                  ->addColumn('name', 'string')
-                  ->addColumn('description', 'text')
-                  ->create();
-        }
-    }
-
-The above will create a ``CHAR(36)`` ``id`` column that is also the primary key.
-
-.. note::
-
-    When specifying a custom primary key on the command line, you must note
-    it as the primary key in the id field, otherwise you may get an error
-    regarding duplicate id fields, i.e.:
-
-    .. code-block:: bash
-
-        bin/cake bake migration CreateProducts id:uuid:primary name:string description:text created modified
-
-Additionally, since Migrations 1.3, a new way to deal with primary key was
-introduced. To do so, your migration class should extend the new
-``Migrations\AbstractMigration`` class.
-You can specify a ``autoId`` property in the Migration class and set it to
-``false``, which will turn off the automatic ``id`` column creation. You will
-need to manually create the column that will be used as a primary key and add
-it to the table declaration::
-
-    <?php
-    use Migrations\AbstractMigration;
-
-    class CreateProductsTable extends AbstractMigration
-    {
-
-        public $autoId = false;
-
-        public function up()
-        {
-            $table = $this->table('products');
-            $table
-                ->addColumn('id', 'integer', [
-                    'autoIncrement' => true,
-                    'limit' => 11
-                ])
-                ->addPrimaryKey('id')
-                ->addColumn('name', 'string')
-                ->addColumn('description', 'text')
-                ->create();
-        }
-    }
-
-Compared to the previous way of dealing with primary key, this method gives you
-the ability to have more control over the primary key column definition:
-unsigned or not, limit, comment, etc.
-
-All baked migrations and snapshot will use this new way when necessary.
-
-.. warning::
-
-    Dealing with primary key can only be done on table creation operations.
-    This is due to limitations for some database servers the plugin supports.
-
-Collations
-----------
-
-If you need to create a table with a different collation than the database
-default one, you can define it with the ``table()`` method, as an option::
-
-    <?php
-    use Migrations\AbstractMigration;
-
-    class CreateCategoriesTable extends AbstractMigration
-    {
-        public function change()
-        {
-            $table = $this
-                ->table('categories', [
-                    'collation' => 'latin1_german1_ci'
-                ])
-                ->addColumn('title', 'string', [
-                    'default' => null,
-                    'limit' => 255,
-                    'null' => false,
-                ])
-                ->create();
-        }
-    }
-
-Note however this can only be done on table creation : there is currently
-no way of adding a column to an existing table with a different collation than
-the table or the database.
-Only ``MySQL`` and ``SqlServer`` supports this configuration key for the time
-being.
-
-Updating columns name and using Table objects
----------------------------------------------
-
-If you use a CakePHP ORM Table object to manipulate values from your database
-along with renaming or removing a column, make sure you create a new instance of
-your Table object after the ``update()`` call. The Table object registry is
-cleared after an ``update()`` call in order to refresh the schema that is
-reflected and stored in the Table object upon instantiation.
-
-Migrations and Deployment
--------------------------
-
-If you use the plugin when deploying your application, be sure to clear the ORM
-cache so it renews the column metadata of your tables.  Otherwise, you might end
-up having errors about columns not existing when performing operations on those
-new columns.  The CakePHP Core includes a `Schema Cache Shell
-<https://book.cakephp.org/3.0/en/console-and-shells/schema-cache.html>`__ that
-you can use to perform this operation:
-
-.. code-block:: bash
-
-    // Prior to 3.6 use orm_cache
-    bin/cake schema_cache clear
-
-Renaming a table
-----------------
-
-The plugin gives you the ability to rename a table, using the ``rename()``
-method. In your migration file, you can do the following::
-
-    public function up()
-    {
-        $this->table('old_table_name')
-            ->rename('new_table_name')
-            ->update();
-    }
-
-    public function down()
-    {
-        $this->table('new_table_name')
-            ->rename('old_table_name')
-            ->update();
-    }
-
-
 Skipping the ``schema.lock`` file generation
---------------------------------------------
-
-.. versionadded:: cakephp/migrations 1.6.5
+============================================
 
 In order for the diff feature to work, a **.lock** file is generated everytime
 you migrate, rollback or bake a snapshot, to keep track of the state of your
@@ -1175,8 +826,52 @@ for instance when deploying on your production environment, by using the
 
     bin/cake bake migration_snapshot MyMigration --no-lock
 
+Deployment
+==========
+
+You should update your deployment scripts to run migrations when new code is
+deployed. Ideally you want to run migrations after the code is on your servers,
+but before the application code becomes active.
+
+After running migrations remember to clear the ORM cache so it renews the column
+metadata of your tables. Otherwise, you might end up having errors about
+columns not existing when performing operations on those new columns. The
+CakePHP Core includes a `Schema Cache Shell
+<https://book.cakephp.org/5/en/console-and-shells/schema-cache.html>`__ that you
+can use to perform this operation:
+
+.. code-block:: bash
+
+    bin/cake migration migrate
+    bin/cake schema_cache clear
+
+Alert of missing migrations
+===========================
+
+You can use the ``Migrations.PendingMigrations`` middleware in local development
+to alert developers about new migrations that have not been applied::
+
+    use Migrations\Middleware\PendingMigrationsMiddleware;
+
+    $config = [
+        'plugins' => [
+            ... // Optionally include a list of plugins with migrations to check.
+        ],
+    ];
+
+    $middlewareQueue
+        ... // ErrorHandler middleware
+        ->add(new PendingMigrationsMiddleware($config))
+        ... // rest
+
+You can add ``'app'`` config key set to ``false`` if you are only interested in
+checking plugin migrations.
+
+You can temporarily disable the migration check by adding
+``skip-migration-check=1`` to the URL query string
+
 IDE autocomplete support
-------------------------
+========================
 
 The `IdeHelper plugin
 <https://github.com/dereuromark/cakephp-ide-helper>`__ can help

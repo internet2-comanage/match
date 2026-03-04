@@ -34,7 +34,7 @@ declare(strict_types = 1);
 namespace App\Command;
 
 use Cake\Console\Arguments;
-use Cake\Console\Command;
+use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Datasource\ConnectionInterface;
@@ -45,7 +45,7 @@ use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\SchemaDiff;
 
-class DatabaseCommand extends Command {
+class DatabaseCommand extends BaseCommand {
   use \App\Lib\Traits\DatabaseTrait;
 
   /**

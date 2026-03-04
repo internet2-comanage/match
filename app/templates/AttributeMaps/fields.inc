@@ -24,9 +24,16 @@
  * @since         COmanage Match v1.0.0
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
-  
-// This view does not support read-only
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('name');
-  print $this->Field->control('description', [], false);
-}
+
+$fields = [
+  'name',
+  'description' => [
+    'required' => false
+  ] 
+];
+
+// Subnavigation tabs
+$subnav = [
+  'name' => 'attribute_map',
+  'active' => 'properties'
+];

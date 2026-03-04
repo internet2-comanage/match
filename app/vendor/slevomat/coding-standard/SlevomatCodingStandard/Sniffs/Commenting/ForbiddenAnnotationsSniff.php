@@ -38,11 +38,7 @@ class ForbiddenAnnotationsSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $docCommentOpenPointer
-	 */
-	public function process(File $phpcsFile, $docCommentOpenPointer): void
+	public function process(File $phpcsFile, int $docCommentOpenPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -123,9 +119,7 @@ class ForbiddenAnnotationsSniff implements Sniff
 	 */
 	private function getNormalizedForbiddenAnnotations(): array
 	{
-		if ($this->normalizedForbiddenAnnotations === null) {
-			$this->normalizedForbiddenAnnotations = SniffSettingsHelper::normalizeArray($this->forbiddenAnnotations);
-		}
+		$this->normalizedForbiddenAnnotations ??= SniffSettingsHelper::normalizeArray($this->forbiddenAnnotations);
 		return $this->normalizedForbiddenAnnotations;
 	}
 

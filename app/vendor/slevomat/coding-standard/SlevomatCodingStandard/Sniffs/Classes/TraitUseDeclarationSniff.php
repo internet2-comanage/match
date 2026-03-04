@@ -7,6 +7,7 @@ use PHP_CodeSniffer\Sniffs\Sniff;
 use SlevomatCodingStandard\Helpers\ClassHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
+use function sprintf;
 use const T_ANON_CLASS;
 use const T_CLASS;
 use const T_COMMA;
@@ -34,11 +35,7 @@ class TraitUseDeclarationSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $classPointer
-	 */
-	public function process(File $phpcsFile, $classPointer): void
+	public function process(File $phpcsFile, int $classPointer): void
 	{
 		$usePointers = ClassHelper::getTraitUsePointers($phpcsFile, $classPointer);
 
@@ -92,7 +89,12 @@ class TraitUseDeclarationSniff implements Sniff
 		foreach ($otherCommaPointers as $otherCommaPointer) {
 			$pointerAfterComma = TokenHelper::findNextEffective($phpcsFile, $otherCommaPointer + 1);
 
-			FixerHelper::change($phpcsFile, $otherCommaPointer, $pointerAfterComma - 1, ';' . $phpcsFile->eolChar . $indentation . 'use ');
+			FixerHelper::change(
+				$phpcsFile,
+				$otherCommaPointer,
+				$pointerAfterComma - 1,
+				sprintf(';%s%suse ', $phpcsFile->eolChar, $indentation),
+			);
 		}
 
 		$phpcsFile->fixer->endChangeset();

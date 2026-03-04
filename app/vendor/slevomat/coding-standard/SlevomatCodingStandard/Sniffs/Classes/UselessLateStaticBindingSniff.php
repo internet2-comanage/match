@@ -6,6 +6,7 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\ClassHelper;
+use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_reverse;
 use function in_array;
@@ -27,11 +28,7 @@ class UselessLateStaticBindingSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $staticPointer
-	 */
-	public function process(File $phpcsFile, $staticPointer): void
+	public function process(File $phpcsFile, int $staticPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -42,7 +39,7 @@ class UselessLateStaticBindingSniff implements Sniff
 
 		$classPointer = null;
 		foreach (array_reverse($tokens[$staticPointer]['conditions'], true) as $conditionPointer => $conditionTokenCode) {
-			if (!in_array($conditionTokenCode, Tokens::$ooScopeTokens, true)) {
+			if (!in_array($conditionTokenCode, Tokens::OO_SCOPE_TOKENS, true)) {
 				continue;
 			}
 
@@ -50,7 +47,7 @@ class UselessLateStaticBindingSniff implements Sniff
 			break;
 		}
 
-		if (!ClassHelper::isFinal($phpcsFile, $classPointer)) {
+		if ($classPointer === null || !ClassHelper::isFinal($phpcsFile, $classPointer)) {
 			return;
 		}
 
@@ -65,7 +62,7 @@ class UselessLateStaticBindingSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->replaceToken($staticPointer, 'self');
+		FixerHelper::replace($phpcsFile, $staticPointer, 'self');
 		$phpcsFile->fixer->endChangeset();
 	}
 

@@ -24,7 +24,10 @@ use RecursiveIterator;
  * a RecursiveIterator but do not want children. This iterator will
  * always behave as having no nested items.
  *
- * @template-implements \RecursiveIterator<mixed, mixed>
+ * @template TKey
+ * @template TValue
+ * @extends \Cake\Collection\Collection<TKey, TValue>
+ * @implements \RecursiveIterator<TKey, TValue>
  */
 class NoChildrenIterator extends Collection implements RecursiveIterator
 {
@@ -41,7 +44,7 @@ class NoChildrenIterator extends Collection implements RecursiveIterator
     /**
      * Returns a self instance without any elements.
      *
-     * @return \RecursiveIterator
+     * @return \RecursiveIterator<mixed, mixed>
      */
     public function getChildren(): RecursiveIterator
     {

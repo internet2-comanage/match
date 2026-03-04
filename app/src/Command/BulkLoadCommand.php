@@ -31,9 +31,8 @@ namespace App\Command;
 
 use App\Application;
 use Cake\Console\Arguments;
-use Cake\Console\Command;
-use Cake\Console\CommandRunner;
-use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\Console\BaseCommand;
+use Cake\ORM\TableRegistry;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Datasource\Exception\RecordNotFoundException;
@@ -43,7 +42,7 @@ use Cake\Utility\Security;
 //use \App\Lib\Enum\PermissionEnum;
 use \App\Lib\Enum\ConfidenceModeEnum;
 
-class BulkLoadCommand extends Command {
+class BulkLoadCommand extends BaseCommand {
   /**
    * Register command specific options.
    *
@@ -74,7 +73,7 @@ class BulkLoadCommand extends Command {
   
   public function execute(Arguments $args, ConsoleIo $io) {
     // Verify that we have a valid matchgrid
-    $Matchgrids = $this->getTableLocator()->get('Matchgrids');
+    $Matchgrids = TableRegistry::getTableLocator()->get('Matchgrids');
     
     try {
       $mg = $Matchgrids->getMatchgridConfig($args->getOption('matchgrid-id'));
@@ -85,9 +84,9 @@ class BulkLoadCommand extends Command {
     }
     
     // Pull the list of Systems of Record so we can validate the inbound records
-    $SoR = $this->getTableLocator()->get('SystemsOfRecord');
+    $SoR = TableRegistry::getTableLocator()->get('SystemsOfRecord');
     
-    $sors = $SoR->find('list', ['keyField' => 'label', 'valueField' => 'id'])
+    $sors = $SoR->find('list', keyField: 'label', valueField: 'id')
                 ->where(['matchgrid_id' => $mg->id])
                 ->toArray();
     
@@ -98,7 +97,12 @@ class BulkLoadCommand extends Command {
       return;
    
     // Read the header
-    $attrIndex = fgetcsv($handle);
+    // As of PHP 8.4.0, the default escape value is deprecated, and in PHP 9
+    // will be switched to disable escaping. We don't actually document that
+    // we support escaping (which is a proprietary PHP thing), but for now
+    // we'll maintain existing functionality. (It's unlikely but not impossible
+    // that quotation marks would show up in inbound match data.)
+    $attrIndex = fgetcsv($handle, escape: "\\");
    
     // And flip the array so we know the positions
     $attrs = array_flip($attrIndex);
@@ -156,7 +160,7 @@ class BulkLoadCommand extends Command {
         $MatchgridBuilder->build($mg, $mg->attributes, false);
       }
       
-      while(($data = fgetcsv($handle)) != false) {
+      while(($data = fgetcsv($handle, escape: "\\")) != false) {
         $cnt++;
         
         $AttributeManager = null;

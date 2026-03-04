@@ -4,15 +4,19 @@ namespace SlevomatCodingStandard\Sniffs\TypeHints;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
+use SlevomatCodingStandard\Helpers\Annotation;
 use SlevomatCodingStandard\Helpers\AnnotationHelper;
 use SlevomatCodingStandard\Helpers\ClassHelper;
 use SlevomatCodingStandard\Helpers\DocCommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
+use SlevomatCodingStandard\Helpers\TypeHint;
 use function array_key_exists;
 use function count;
 use function sprintf;
+use const T_CLOSE_CURLY_BRACKET;
 use const T_CONST;
 use const T_CONSTANT_ENCAPSED_STRING;
 use const T_DNUMBER;
@@ -22,7 +26,10 @@ use const T_FALSE;
 use const T_LNUMBER;
 use const T_MINUS;
 use const T_NULL;
+use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_SHORT_ARRAY;
+use const T_PRIVATE;
+use const T_SEMICOLON;
 use const T_START_HEREDOC;
 use const T_START_NOWDOC;
 use const T_TRUE;
@@ -34,7 +41,13 @@ class ClassConstantTypeHintSniff implements Sniff
 	public const CODE_USELESS_DOC_COMMENT = 'UselessDocComment';
 	public const CODE_USELESS_VAR_ANNOTATION = 'UselessVarAnnotation';
 
+	private const YES = 'yes';
+	private const NO = 'no';
+	private const PRIVATE = 'private';
+
 	public ?bool $enableNativeTypeHint = null;
+
+	public string $fixableNativeTypeHint = self::YES;
 
 	/** @var array<int|string, string> */
 	private static array $tokenToTypeHintMapping = [
@@ -59,11 +72,7 @@ class ClassConstantTypeHintSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $constantPointer
-	 */
-	public function process(File $phpcsFile, $constantPointer): void
+	public function process(File $phpcsFile, int $constantPointer): void
 	{
 		if (ClassHelper::getClassPointer($phpcsFile, $constantPointer) === null) {
 			// Constant in namespace
@@ -113,7 +122,14 @@ class ClassConstantTypeHintSniff implements Sniff
 			self::CODE_MISSING_NATIVE_TYPE_HINT,
 		];
 
-		if ($typeHint === null) {
+		if (
+			$typeHint === null
+			|| $this->fixableNativeTypeHint === self::NO
+			|| (
+				$this->fixableNativeTypeHint === self::PRIVATE
+				&& !$this->isConstantPrivate($phpcsFile, $constantPointer)
+			)
+		) {
 			$phpcsFile->addError(...$errorParameters);
 			return;
 		}
@@ -125,7 +141,7 @@ class ClassConstantTypeHintSniff implements Sniff
 		}
 
 		$phpcsFile->fixer->beginChangeset();
-		$phpcsFile->fixer->addContent($constantPointer, ' ' . $typeHint);
+		FixerHelper::add($phpcsFile, $constantPointer, ' ' . $typeHint);
 		$phpcsFile->fixer->endChangeset();
 	}
 
@@ -147,6 +163,25 @@ class ClassConstantTypeHintSniff implements Sniff
 		$namePointer = $this->getConstantNamePointer($phpcsFile, $constantPointer);
 		$constantName = $tokens[$namePointer]['content'];
 
+		$typeHintPointer = TokenHelper::findPreviousEffective($phpcsFile, $namePointer - 1);
+		$hasTypeHint = $typeHintPointer !== $constantPointer;
+
+		/** @var Annotation<VarTagValueNode> $annotation */
+		$annotation = $annotations[0];
+
+		if (
+			$hasTypeHint
+			&& !AnnotationHelper::isAnnotationUseless(
+				$phpcsFile,
+				$constantPointer,
+				new TypeHint($tokens[$typeHintPointer]['content'], false, $typeHintPointer, $typeHintPointer),
+				$annotation,
+				[],
+			)
+		) {
+			return;
+		}
+
 		$uselessDocComment = !DocCommentHelper::hasDocCommentDescription($phpcsFile, $constantPointer) && count($annotations) === 1;
 		if ($uselessDocComment) {
 			$fix = $phpcsFile->addFixableError(
@@ -159,8 +194,6 @@ class ClassConstantTypeHintSniff implements Sniff
 			$fixerStart = TokenHelper::findLastTokenOnPreviousLine($phpcsFile, $docCommentOpenPointer);
 			$fixerEnd = $tokens[$docCommentOpenPointer]['comment_closer'];
 		} else {
-			$annotation = $annotations[0];
-
 			$fix = $phpcsFile->addFixableError(
 				sprintf('Useless @var annotation for constant %s.', $constantName),
 				$annotation->getStartPointer(),
@@ -191,6 +224,18 @@ class ClassConstantTypeHintSniff implements Sniff
 		$equalPointer = TokenHelper::findNext($phpcsFile, T_EQUAL, $constantPointer + 1);
 
 		return TokenHelper::findPreviousEffective($phpcsFile, $equalPointer - 1);
+	}
+
+	private function isConstantPrivate(File $phpcsFile, int $constantPointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+		$previousPointer = TokenHelper::findPrevious(
+			$phpcsFile,
+			[T_PRIVATE, T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON],
+			$constantPointer - 1,
+		);
+
+		return $previousPointer !== null && $tokens[$previousPointer]['code'] === T_PRIVATE;
 	}
 
 }

@@ -45,15 +45,14 @@ use phpDocumentor\Reflection\Types\Boolean;
  * @since  COmanage Registry v5.0.0
  */
 class AlertHelper extends Helper {
-  
-  public $helpers = ['Html'];
+  public array $helpers = ['Html'];
   
   public function alert(
     string $message,
     string $type = 'warning',
     bool $dismissable = false,
-    string $title = null ) {
-    
+    ?string $title = null
+  ) {   
     $closeButton = '';
     $dismissableClass = '';
     if($dismissable) {

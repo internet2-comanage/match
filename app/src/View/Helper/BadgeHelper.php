@@ -31,8 +31,7 @@ namespace App\View\Helper;
 use \Cake\View\Helper;
 
 class BadgeHelper extends Helper {
-
-  public $helpers = ['Html'];
+  public array $helpers = ['Html'];
 
   /**
    * Helper which will produce Bootstrap based Badge
@@ -55,7 +54,7 @@ class BadgeHelper extends Helper {
     bool $badge_pill = false,
     bool $badge_outline = false,
     array $class_list = [],
-    string $fa_class = null,
+    ?string $fa_class = null,
     bool $dis_text_dark = false
   ) {
     $fa_element = '';

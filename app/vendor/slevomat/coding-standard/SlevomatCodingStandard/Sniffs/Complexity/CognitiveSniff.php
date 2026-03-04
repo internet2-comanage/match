@@ -6,6 +6,7 @@ use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
+use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_filter;
 use function array_pop;
 use function array_splice;
@@ -28,6 +29,7 @@ use const T_GOTO;
 use const T_IF;
 use const T_INLINE_ELSE;
 use const T_INLINE_THEN;
+use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_PARENTHESIS;
 use const T_SEMICOLON;
 use const T_SWITCH;
@@ -131,11 +133,7 @@ class CognitiveSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $stackPtr
-	 */
-	public function process(File $phpcsFile, $stackPtr): void
+	public function process(File $phpcsFile, int $stackPtr): void
 	{
 		$this->phpcsFile = $phpcsFile;
 
@@ -155,7 +153,9 @@ class CognitiveSniff implements Sniff
 			return;
 		}
 
-		$name = $phpcsFile->getDeclarationName($stackPtr);
+		$name = $phpcsFile->getTokens()[$stackPtr]['code'] === T_FUNCTION
+			? FunctionHelper::getName($phpcsFile, $stackPtr)
+			: 'anonymous function';
 
 		$errorParameters = [
 			'Cognitive complexity for "%s" is %d but has to be less than or equal to %d.',
@@ -190,7 +190,7 @@ class CognitiveSniff implements Sniff
 
 		/*
 			Keep track of parser's level stack
-			We push to this stak whenever we encounter a Tokens::$scopeOpeners
+			We push to this stak whenever we encounter a Tokens::SCOPE_OPENERS token
 		*/
 		$levelStack = [];
 		/*
@@ -204,7 +204,7 @@ class CognitiveSniff implements Sniff
 			$currentToken = $tokens[$i];
 
 			$isNestingToken = false;
-			if (in_array($currentToken['code'], Tokens::$scopeOpeners, true)) {
+			if (in_array($currentToken['code'], Tokens::SCOPE_OPENERS, true)) {
 				$isNestingToken = true;
 				if ($levelIncreased === false && count($levelStack) > 0) {
 					// parser's level never increased
@@ -248,6 +248,16 @@ class CognitiveSniff implements Sniff
 		return $this->cognitiveComplexity;
 	}
 
+	protected function isPartOfDo(File $phpcsFile, int $whilePointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		$parenthesisCloserPointer = $tokens[$whilePointer]['parenthesis_closer'];
+		$pointerAfterParenthesisCloser = TokenHelper::findNextEffective($phpcsFile, $parenthesisCloserPointer + 1);
+
+		return $tokens[$pointerAfterParenthesisCloser]['code'] !== T_OPEN_CURLY_BRACKET;
+	}
+
 	/**
 	 * Keep track of consecutive matching boolean operators, that don't receive increment.
 	 *
@@ -286,7 +296,9 @@ class CognitiveSniff implements Sniff
 		$code = $token['code'];
 
 		if (isset(self::INCREMENTS[$code])) {
-			return true;
+			return $token['code'] === T_WHILE
+				? !$this->isPartOfDo($this->phpcsFile, $position)
+				: true;
 		}
 
 		// B1. ternary operator
@@ -296,7 +308,7 @@ class CognitiveSniff implements Sniff
 
 		// B1. goto LABEL, break LABEL, continue LABEL
 		if (isset(self::BREAKING_TOKENS[$code])) {
-			$nextToken = $this->phpcsFile->findNext(Tokens::$emptyTokens, $position + 1, null, true);
+			$nextToken = $this->phpcsFile->findNext(Tokens::EMPTY_TOKENS, $position + 1, null, true);
 			if ($nextToken === false || $tokens[$nextToken]['code'] !== T_SEMICOLON) {
 				return true;
 			}

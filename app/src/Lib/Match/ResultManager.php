@@ -55,13 +55,12 @@ class ResultManager {
    * Add a Matchgrid result.
    *
    * @since  COmanage Match v1.0.0
-   * @param  string $referenceId Reference ID
    * @param  array  $attributes  Array of matchgrid attributes
    * @param  string $rule        Rule that generated this result
    * @throws RuntimeException
    */
   
-  public function add(array $attributes, string $rule=null) {
+  public function add(array $attributes, ?string $rule=null) {
     if($rule) {
       $this->successfulRules[] = $rule;
     }

@@ -39,7 +39,7 @@ use \App\Lib\Enum\SearchTypeEnum;
 use \App\Lib\Enum\StatusEnum;
 use \App\Lib\Enum\TrustModeEnum;
 
-class MatchService { //extends PostgresService {
+class MatchService {
   use \App\Lib\Traits\DatabaseTrait;
 
   protected $mgConfig = null;
@@ -430,7 +430,12 @@ class MatchService { //extends PostgresService {
    * @throws RuntimeException
    */
 
-  protected function insert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
+  protected function insert(
+    string $sor,
+    string $sorid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
     // For most cases, code will either call upsert() or do other sanity checking
     // such that insert shouldn't typically fail if there is a row for $sor+$sorid
     // already in the matchgrid.
@@ -895,9 +900,19 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
 
                     Log::write('debug', $sor . "/" . $sorid . " Invalidate mode for $ruleAttributeName ($rulename) downgrading result to Potential");
 
+                    // An invalidated match could have matched more than one $rowId.
+                    // We only check one $rowId per outer foreach() loop, but if any
+                    // row invalidates then the entire match is invalidated. There's
+                    // probably an argument to be made that if one row invalidates and
+                    // a second doesn't it's still a valid match, but we don't treat it
+                    // that way because (1) there is some inconsistency in the data
+                    // according to its configuration, so an administrator should look
+                    // at it before we link another record in, and (2) it's logically
+                    // simpler.
+
                     $downgraded = [
                       'rule' => "_invalidate",
-                      'attrs' => $attrs
+                      'results' => $results
                     ];
 
                     // No need to continue with any loop
@@ -920,29 +935,29 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
           // Next we need to handle Potential Trust Mode, check to see if any result row
           // matched the SOR.
 
-        if($trustMode != TrustModeEnum::Potential) {
-          // Exact match, return
-          return $canonicalMatches;
-        }
-
-        foreach($results as $rowId => $attrs) {
-          if($attrs['sor'] == $sor) {
-            $sorMatch = $attrs;
-            break;
+          if($trustMode != TrustModeEnum::Potential) {
+            // Exact match, return
+            return $canonicalMatches;
           }
-        }
 
-        if(!$sorMatch) {
-          // We matched against a _different_ SOR, so return a canonical match
+          foreach($results as $rowId => $attrs) {
+            if($attrs['sor'] == $sor) {
+              $sorMatch = $attrs;
+              break;
+            }
+          }
 
-          return $canonicalMatches;
-        }
+          if(!$sorMatch) {
+            // We matched against a _different_ SOR, so return a canonical match
+
+            return $canonicalMatches;
+          }
 
           $downgraded = [
             'rule' => "_trustmode",
-            'attrs' => $sorMatch
+            'results' => $results
           ];
-        Log::write('debug', $sor . "/" . $sorid . " Trust Mode downgrading result to Potential");
+          Log::write('debug', $sor . "/" . $sorid . " Trust Mode downgrading result to Potential");
         }
         break;
       case 0:
@@ -969,8 +984,13 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
     // Add in the downgraded potential match from above, if configured
 
     if($downgraded !== false) {
-      // We use a psuedo-rule name
-      $potentialMatches->add($downgraded['attrs'], $downgraded['rule']);
+      // We use a psuedo-rule name. Note a canonical match with 1 result may
+      // still have matched multiple rows, and we need to add them all so the
+      // reconciliation page will show the correct options.
+
+      foreach($downgraded['results'] as $rowId => $attrs) {
+        $potentialMatches->add($attrs, $downgraded['rule']);
+      }
     }
     
     // The calling code generally checks to see if any rules successfully ran,
@@ -1034,7 +1054,11 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @throws RuntimeException
    */
   
-  protected function update(int $rowid, AttributeManager $attributes, string $referenceId=null) {
+  protected function update(
+    int $rowid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
 // XXX create a history record
     // We don't update request time
     $resolutionTime = ($referenceId ? gmdate('Y-m-d H:i:s') : null);
@@ -1126,7 +1150,12 @@ LOG::write('debug', $sor . "/" . $sorid . " SQL: " . $sql);
    * @throws RuntimeException
    */
 
-  protected function upsert(string $sor, string $sorid, AttributeManager $attributes, string $referenceId=null) {
+  protected function upsert(
+    string $sor,
+    string $sorid,
+    AttributeManager $attributes,
+    ?string $referenceId=null
+  ) {
     // Dispatch to insert() or update()
     
     $rowid = null;

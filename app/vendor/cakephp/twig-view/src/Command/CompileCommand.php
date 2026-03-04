@@ -16,7 +16,15 @@ class CompileCommand extends BaseCommand
     /**
      * @var \Cake\TwigView\View\TwigView
      */
-    protected $twigView;
+    protected TwigView $twigView;
+
+    /**
+     * @return string
+     */
+    public static function getDescription(): string
+    {
+        return 'Compile Twig templates for caching.';
+    }
 
     /**
      * @inheritDoc
@@ -49,7 +57,7 @@ class CompileCommand extends BaseCommand
     {
         $type = $args->getArgumentAt(0);
 
-        /** @psalm-var class-string<\Cake\TwigView\View\TwigView> $viewClass */
+        /** @phpstan-var class-string<\Cake\TwigView\View\TwigView> $viewClass */
         $viewClass = $args->getOption('view-class');
 
         // Setup cached TwigView to avoid creating for every file

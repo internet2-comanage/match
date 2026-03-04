@@ -31,15 +31,15 @@ namespace App\Command;
 
 use App\Application;
 use Cake\Console\Arguments;
-use Cake\Console\Command;
-use Cake\Console\CommandRunner;
+use Cake\Console\BaseCommand;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
+use Cake\ORM\TableRegistry;
 use Cake\Utility\Security;
 use \App\Command\DatabaseCommand;
 use \App\Lib\Enum\PermissionEnum;
 
-class UpgradeVersionCommand extends Command {
+class UpgradeVersionCommand extends BaseCommand {
   // Make sure to keep this list in order so we can walk the array rather than compare
   // version strings. You must specify the 'block' parameter. If you flag a version
   // as blocking, be sure to document why.
@@ -52,7 +52,8 @@ class UpgradeVersionCommand extends Command {
     "1.1.1" => ['block' => false],
     "1.2.0" => ['block' => false, 'post' => 'post120'],
     "1.2.1" => ['block' => false],
-    "1.2.2" => ['block' => false]
+    "1.2.2" => ['block' => false],
+    "1.3.0" => ['block' => false]
   ];
 
   // ConsoleIo
@@ -126,7 +127,7 @@ class UpgradeVersionCommand extends Command {
     }
 
     // Pull the current database version (or use the one passed in)
-    $Meta = $this->getTableLocator()->get('Meta');
+    $Meta = TableRegistry::getTableLocator()->get('Meta');
     $currentVersion = $args->getOption('forcecurrent');
 
     if(!$currentVersion) {
@@ -244,7 +245,7 @@ class UpgradeVersionCommand extends Command {
    */
 
   protected function setNewDefault(string $table, string $column, string $value) {
-    $Table = $this->getTableLocator()->get($table);
+    $Table = TableRegistry::getTableLocator()->get($table);
 
     $Table->query()
           ->update()

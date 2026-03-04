@@ -19,6 +19,8 @@ use Composer\Config;
 use Composer\Downloader\TransportException;
 use Composer\IO\BufferIO;
 use Composer\Json\JsonFile;
+use Composer\Json\JsonValidationException;
+use Composer\Package\Locker;
 use Composer\Package\RootPackage;
 use Composer\Package\Version\VersionParser;
 use Composer\Pcre\Preg;
@@ -28,13 +30,11 @@ use Composer\Repository\PlatformRepository;
 use Composer\Plugin\CommandEvent;
 use Composer\Plugin\PluginEvents;
 use Composer\Repository\RepositorySet;
-use Composer\Repository\RootPackageRepository;
 use Composer\Util\ConfigValidator;
 use Composer\Util\Git;
 use Composer\Util\IniHelper;
 use Composer\Util\ProcessExecutor;
 use Composer\Util\HttpDownloader;
-use Composer\Util\StreamContextFactory;
 use Composer\Util\Platform;
 use Composer\SelfUpdate\Keys;
 use Composer\SelfUpdate\Versions;
@@ -84,26 +84,81 @@ EOT
         $io = $this->getIO();
 
         if ($composer) {
+            $config = $composer->getConfig();
+
             $commandEvent = new CommandEvent(PluginEvents::COMMAND, 'diagnose', $input, $output);
             $composer->getEventDispatcher()->dispatch($commandEvent->getName(), $commandEvent);
-
-            $io->write('Checking composer.json: ', false);
-            $this->outputResult($this->checkComposerSchema());
             $this->process = $composer->getLoop()->getProcessExecutor() ?? new ProcessExecutor($io);
-        } else {
-            $this->process = new ProcessExecutor($io);
-        }
-
-        if ($composer) {
-            $config = $composer->getConfig();
-        } else {
+       } else {
             $config = Factory::createConfig();
+
+            $this->process = new ProcessExecutor($io);
         }
 
         $config->merge(['config' => ['secure-http' => false]], Config::SOURCE_COMMAND);
         $config->prohibitUrlByConfig('http://repo.packagist.org', new NullIO);
 
         $this->httpDownloader = Factory::createHttpDownloader($io, $config);
+
+        if (strpos(__FILE__, 'phar:') === 0) {
+            $io->write('Checking pubkeys: ', false);
+            $this->outputResult($this->checkPubKeys($config));
+
+            $io->write('Checking Composer version: ', false);
+            $this->outputResult($this->checkVersion($config));
+        }
+
+        $io->write(sprintf('Composer version: <comment>%s</comment>', Composer::getVersion()));
+
+        $io->write('Checking Composer and its dependencies for vulnerabilities: ', false);
+        $this->outputResult($this->checkComposerAudit($config));
+
+        $platformOverrides = $config->get('platform') ?: [];
+        $platformRepo = new PlatformRepository([], $platformOverrides);
+        $phpPkg = $platformRepo->findPackage('php', '*');
+        $phpVersion = $phpPkg->getPrettyVersion();
+        if ($phpPkg instanceof CompletePackageInterface && str_contains((string) $phpPkg->getDescription(), 'overridden')) {
+            $phpVersion .= ' - ' . $phpPkg->getDescription();
+        }
+
+        $io->write(sprintf('PHP version: <comment>%s</comment>', $phpVersion));
+
+        if (defined('PHP_BINARY')) {
+            $io->write(sprintf('PHP binary path: <comment>%s</comment>', PHP_BINARY));
+        }
+
+        $io->write('OpenSSL version: ' . (defined('OPENSSL_VERSION_TEXT') ? '<comment>'.OPENSSL_VERSION_TEXT.'</comment>' : '<error>missing</error>'));
+        $io->write('curl version: ' . $this->getCurlVersion());
+
+        $finder = new ExecutableFinder;
+        $hasSystemUnzip = (bool) $finder->find('unzip');
+        $bin7zip = '';
+        if ($hasSystem7zip = (bool) $finder->find('7z', null, ['C:\Program Files\7-Zip'])) {
+            $bin7zip = '7z';
+        } elseif (!Platform::isWindows() && $hasSystem7zip = (bool) $finder->find('7zz')) {
+            $bin7zip = '7zz';
+        } elseif (!Platform::isWindows() && $hasSystem7zip = (bool) $finder->find('7za')) {
+            $bin7zip = '7za';
+        }
+
+        $io->write(
+            'zip: ' . (extension_loaded('zip') ? '<comment>extension present</comment>' : '<comment>extension not loaded</comment>')
+            . ', ' . ($hasSystemUnzip ? '<comment>unzip present</comment>' : '<comment>unzip not available</comment>')
+            . ', ' . ($hasSystem7zip ? '<comment>7-Zip present ('.$bin7zip.')</comment>' : '<comment>7-Zip not available</comment>')
+            . (($hasSystem7zip || $hasSystemUnzip) && !function_exists('proc_open') ? ', <warning>proc_open is disabled or not present, unzip/7-z will not be usable</warning>' : '')
+        );
+
+        if ($composer) {
+            $io->write('Active plugins: '.implode(', ', $composer->getPluginManager()->getRegisteredPlugins()));
+
+            $io->write('Checking composer.json: ', false);
+            $this->outputResult($this->checkComposerSchema());
+
+            if ($composer->getLocker()->isLocked()) {
+                $io->write('Checking composer.lock: ', false);
+                $this->outputResult($this->checkComposerLockSchema($composer->getLocker()));
+            }
+        }
 
         $io->write('Checking platform settings: ', false);
         $this->outputResult($this->checkPlatform());
@@ -116,6 +171,25 @@ EOT
 
         $io->write('Checking https connectivity to packagist: ', false);
         $this->outputResult($this->checkHttp('https', $config));
+
+        foreach ($config->getRepositories() as $repo) {
+            if (($repo['type'] ?? null) === 'composer' && isset($repo['url'])) {
+                $composerRepo = new ComposerRepository($repo, $this->getIO(), $config, $this->httpDownloader);
+                $reflMethod = new \ReflectionMethod($composerRepo, 'getPackagesJsonUrl');
+                if (PHP_VERSION_ID < 80100) {
+                    $reflMethod->setAccessible(true);
+                }
+                $url = $reflMethod->invoke($composerRepo);
+                if (!str_starts_with($url, 'http')) {
+                    continue;
+                }
+                if (str_starts_with($url, 'https://repo.packagist.org')) {
+                    continue;
+                }
+                $io->write('Checking connectivity to ' . $repo['url'].': ', false);
+                $this->outputResult($this->checkComposerRepo($url, $config));
+            }
+        }
 
         $proxyManager = ProxyManager::getInstance();
         $protos = $config->get('disable-tls') === true ? ['http'] : ['http', 'https'];
@@ -148,7 +222,7 @@ EOT
                 } elseif (10 > $rate['remaining']) {
                     $io->write('<warning>WARNING</warning>');
                     $io->write(sprintf(
-                        '<comment>Github has a rate limit on their API. '
+                        '<comment>GitHub has a rate limit on their API. '
                         . 'You currently have <options=bold>%u</options=bold> '
                         . 'out of <options=bold>%u</options=bold> requests left.' . PHP_EOL
                         . 'See https://developer.github.com/v3/#rate-limiting and also' . PHP_EOL
@@ -170,53 +244,6 @@ EOT
 
         $io->write('Checking disk free space: ', false);
         $this->outputResult($this->checkDiskSpace($config));
-
-        if (strpos(__FILE__, 'phar:') === 0) {
-            $io->write('Checking pubkeys: ', false);
-            $this->outputResult($this->checkPubKeys($config));
-
-            $io->write('Checking Composer version: ', false);
-            $this->outputResult($this->checkVersion($config));
-        }
-
-        $io->write('Checking Composer and its dependencies for vulnerabilities: ', false);
-        $this->outputResult($this->checkComposerAudit($config));
-
-        $io->write(sprintf('Composer version: <comment>%s</comment>', Composer::getVersion()));
-
-        $platformOverrides = $config->get('platform') ?: [];
-        $platformRepo = new PlatformRepository([], $platformOverrides);
-        $phpPkg = $platformRepo->findPackage('php', '*');
-        $phpVersion = $phpPkg->getPrettyVersion();
-        if ($phpPkg instanceof CompletePackageInterface && str_contains((string) $phpPkg->getDescription(), 'overridden')) {
-            $phpVersion .= ' - ' . $phpPkg->getDescription();
-        }
-
-        $io->write(sprintf('PHP version: <comment>%s</comment>', $phpVersion));
-
-        if (defined('PHP_BINARY')) {
-            $io->write(sprintf('PHP binary path: <comment>%s</comment>', PHP_BINARY));
-        }
-
-        $io->write('OpenSSL version: ' . (defined('OPENSSL_VERSION_TEXT') ? '<comment>'.OPENSSL_VERSION_TEXT.'</comment>' : '<error>missing</error>'));
-        $io->write('curl version: ' . $this->getCurlVersion());
-
-        $finder = new ExecutableFinder;
-        $hasSystemUnzip = (bool) $finder->find('unzip');
-        $bin7zip = '';
-        if ($hasSystem7zip = (bool) $finder->find('7z', null, ['C:\Program Files\7-Zip'])) {
-            $bin7zip = '7z';
-        }
-        if (!Platform::isWindows() && !$hasSystem7zip && $hasSystem7zip = (bool) $finder->find('7zz')) {
-            $bin7zip = '7zz';
-        }
-
-        $io->write(
-            'zip: ' . (extension_loaded('zip') ? '<comment>extension present</comment>' : '<comment>extension not loaded</comment>')
-            . ', ' . ($hasSystemUnzip ? '<comment>unzip present</comment>' : '<comment>unzip not available</comment>')
-            . ', ' . ($hasSystem7zip ? '<comment>7-Zip present ('.$bin7zip.')</comment>' : '<comment>7-Zip not available</comment>')
-            . (($hasSystem7zip || $hasSystemUnzip) && !function_exists('proc_open') ? ', <warning>proc_open is disabled or not present, unzip/7-z will not be usable</warning>' : '')
-        );
 
         return $this->exitCode;
     }
@@ -248,13 +275,34 @@ EOT
         return true;
     }
 
+    /**
+     * @return string|true
+     */
+    private function checkComposerLockSchema(Locker $locker)
+    {
+        $json = $locker->getJsonFile();
+
+        try {
+            $json->validateSchema(JsonFile::LOCK_SCHEMA);
+        } catch (JsonValidationException $e) {
+            $output = '';
+            foreach ($e->getErrors() as $error) {
+                $output .= '<error>'.$error.'</error>'.PHP_EOL;
+            }
+
+            return trim($output);
+        }
+
+        return true;
+    }
+
     private function checkGit(): string
     {
         if (!function_exists('proc_open')) {
             return '<comment>proc_open is not available, git cannot be used</comment>';
         }
 
-        $this->process->execute('git config color.ui', $output);
+        $this->process->execute(['git', 'config', 'color.ui'], $output);
         if (strtolower(trim($output)) === 'always') {
             return '<comment>Your git color.ui setting is set to always, this is known to create issues. Use "git config --global color.ui true" to set it correctly.</comment>';
         }
@@ -288,6 +336,45 @@ EOT
 
         try {
             $this->httpDownloader->get($proto . '://repo.packagist.org/packages.json');
+        } catch (TransportException $e) {
+            $hints = HttpDownloader::getExceptionHints($e);
+            if (null !== $hints && count($hints) > 0) {
+                foreach ($hints as $hint) {
+                    $result[] = $hint;
+                }
+            }
+
+            $result[] = '<error>[' . get_class($e) . '] ' . $e->getMessage() . '</error>';
+        }
+
+        if (isset($tlsWarning)) {
+            $result[] = $tlsWarning;
+        }
+
+        if (count($result) > 0) {
+            return $result;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return string|string[]|true
+     */
+    private function checkComposerRepo(string $url, Config $config)
+    {
+        $result = $this->checkConnectivityAndComposerNetworkHttpEnablement();
+        if ($result !== true) {
+            return $result;
+        }
+
+        $result = [];
+        if (str_starts_with($url, 'https://') && $config->get('disable-tls') === true) {
+            $tlsWarning = '<warning>Composer is configured to disable SSL/TLS protection. This will leave remote HTTPS requests vulnerable to Man-In-The-Middle attacks.</warning>';
+        }
+
+        try {
+            $this->httpDownloader->get($url);
         } catch (TransportException $e) {
             $hints = HttpDownloader::getExceptionHints($e);
             if (null !== $hints && count($hints) > 0) {
@@ -380,7 +467,6 @@ EOT
     }
 
     /**
-     * @param  string             $token
      * @throws TransportException
      * @return mixed|string
      */
@@ -508,11 +594,11 @@ EOT
             $io = new BufferIO();
             $result = $auditor->audit($io, $repoSet, $packages, Auditor::FORMAT_TABLE, true, [], Auditor::ABANDONED_IGNORE);
         } catch (\Throwable $e) {
-            return '<warning>Failed performing audit: '.$e->getMessage().'</>';
+            return '<highlight>Failed performing audit: '.$e->getMessage().'</>';
         }
 
         if ($result > 0) {
-            return '<error>Audit found some issues:</>' . PHP_EOL . $io->getOutput();
+            return '<highlight>Audit found some issues:</>' . PHP_EOL . $io->getOutput();
         }
 
         return true;
@@ -526,10 +612,24 @@ EOT
             }
 
             $version = curl_version();
+            $libzVersion = isset($version['libz_version']) && $version['libz_version'] !== '' ? $version['libz_version'] : 'missing';
+            $brotliVersion = isset($version['brotli_version']) && $version['brotli_version'] !== '' ? $version['brotli_version'] : 'missing';
+            $sslVersion = isset($version['ssl_version']) && $version['ssl_version'] !== '' ? $version['ssl_version'] : 'missing';
+            $hasZstd = isset($version['features']) && defined('CURL_VERSION_ZSTD') && 0 !== ($version['features'] & CURL_VERSION_ZSTD);
+            $httpVersions = '1.0, 1.1';
+            if (isset($version['features']) && \defined('CURL_VERSION_HTTP2') && \defined('CURL_HTTP_VERSION_2_0') && (CURL_VERSION_HTTP2 & $version['features']) !== 0) {
+                $httpVersions .= ', 2';
+            }
+            if (isset($version['features']) && \defined('CURL_VERSION_HTTP3') && ($version['features'] & CURL_VERSION_HTTP3) !== 0) {
+                $httpVersions .= ', 3';
+            }
 
             return '<comment>'.$version['version'].'</comment> '.
-                'libz <comment>'.(!empty($version['libz_version']) ? $version['libz_version'] : 'missing').'</comment> '.
-                'ssl <comment>'.($version['ssl_version'] ?? 'missing').'</comment>';
+                'libz <comment>'.$libzVersion.'</comment> '.
+                'brotli <comment>'.$brotliVersion.'</comment> '.
+                'zstd <comment>'.($hasZstd ? 'supported' : 'missing').'</comment> '.
+                'ssl <comment>'.$sslVersion.'</comment> '.
+                'HTTP <comment>'.$httpVersions.'</comment>';
         }
 
         return '<error>missing, using php streams fallback, which reduces performance</error>';
@@ -630,7 +730,7 @@ EOT
             $errors['ioncube'] = ioncube_loader_version();
         }
 
-        if (PHP_VERSION_ID < 70205) {
+        if (\PHP_VERSION_ID < 70205) {
             $errors['php'] = PHP_VERSION;
         }
 

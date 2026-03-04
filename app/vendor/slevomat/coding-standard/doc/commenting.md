@@ -90,6 +90,10 @@ Sniff provides the following settings:
 * `allowDocCommentAboveReturn`: Allows documentation comments without variable name above `return` statement.
 * `allowAboveNonAssignment`: Allows documentation comments above non-assignment if the line contains the right variable name.
 
+#### SlevomatCodingStandard.Commenting.RequireOneDocComment 
+
+Ensures that there is only one PHPDoc comment block for each entity (class, method, property, constant, etc.). This sniff prevents multiple documentation comments from being associated with a single code element, which can lead to confusion and inconsistency.
+
 #### SlevomatCodingStandard.Commenting.RequireOneLinePropertyDocComment 🔧
 
 Requires property comments with single-line content to be written as one-liners.
@@ -110,8 +114,6 @@ Sniff requires comments with single-line content to be written as multi-liners.
 Sniff provides the following settings:
 
 * `traversableTypeHints`: enforces which typehints must have specified contained type. E.g. if you set this to `\Doctrine\Common\Collections\Collection`, then `\Doctrine\Common\Collections\Collection` must always be supplied with the contained type: `\Doctrine\Common\Collections\Collection|Foo[]`.
-
-This sniff can cause an error if you're overriding or implementing a parent method which does not have typehints. In such cases add `@phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint` annotation to the method to have this sniff skip it.
 
 #### SlevomatCodingStandard.Commenting.UselessInheritDocComment 🔧
 

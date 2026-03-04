@@ -23,6 +23,7 @@ use Cake\Core\Plugin;
 use Twig\Error\LoaderError;
 use Twig\Loader\LoaderInterface;
 use Twig\Source;
+use function Cake\Core\pluginSplit;
 
 /**
  * Template file loader.
@@ -32,12 +33,12 @@ use Twig\Source;
 class FileLoader implements LoaderInterface
 {
     /**
-     * @var string[]
+     * @var array<string>
      */
-    protected $extensions;
+    protected array $extensions;
 
     /**
-     * @param string[] $extensions Template file extensions
+     * @param array<string> $extensions Template file extensions
      */
     public function __construct(array $extensions)
     {
@@ -51,7 +52,7 @@ class FileLoader implements LoaderInterface
     {
         $path = $this->findTemplate($name);
 
-        return new Source(file_get_contents($path), $name, $path);
+        return new Source((string)file_get_contents($path), $name, $path);
     }
 
     /**

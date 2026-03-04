@@ -33,11 +33,7 @@ class UseOnlyWhitelistedNamespacesSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $usePointer
-	 */
-	public function process(File $phpcsFile, $usePointer): void
+	public function process(File $phpcsFile, int $usePointer): void
 	{
 		if (!UseStatementHelper::isImportUse($phpcsFile, $usePointer)) {
 			return;
@@ -67,9 +63,7 @@ class UseOnlyWhitelistedNamespacesSniff implements Sniff
 	 */
 	private function getNamespacesRequiredToUse(): array
 	{
-		if ($this->normalizedNamespacesRequiredToUse === null) {
-			$this->normalizedNamespacesRequiredToUse = SniffSettingsHelper::normalizeArray($this->namespacesRequiredToUse);
-		}
+		$this->normalizedNamespacesRequiredToUse ??= SniffSettingsHelper::normalizeArray($this->namespacesRequiredToUse);
 
 		return $this->normalizedNamespacesRequiredToUse;
 	}

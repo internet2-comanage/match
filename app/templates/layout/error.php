@@ -12,8 +12,7 @@
  * @since         0.10.0
  * @license       https://opensource.org/licenses/mit-license.php MIT License
  */
-  
-  header("Content-Security-Policy: frame-ancestors 'self'");
+  print $this->element('httpHeaders');
 ?>
 <!DOCTYPE html>
 <html>

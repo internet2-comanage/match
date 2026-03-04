@@ -19,6 +19,7 @@ namespace Bake\Utility\Model;
 use Cake\ORM\Table;
 use Cake\Utility\Inflector;
 use Exception;
+use function Cake\Core\namespaceSplit;
 
 /**
  * Utility class to filter Model Table associations
@@ -30,8 +31,8 @@ class AssociationFilter
      * belongsToMany associations provided
      *
      * @param \Cake\ORM\Table $table Table
-     * @param string[] $aliases array of aliases
-     * @return string[] $aliases
+     * @param array<string> $aliases array of aliases
+     * @return array<string> $aliases
      */
     public function filterHasManyAssociationsAliases(Table $table, array $aliases): array
     {
@@ -44,7 +45,7 @@ class AssociationFilter
      * Get the array of junction aliases for all the BelongsToMany associations
      *
      * @param \Cake\ORM\Table $table Table
-     * @return string[] Junction aliases of all the BelongsToMany associations
+     * @return array<string> Junction aliases of all the BelongsToMany associations
      */
     public function belongsToManyJunctionAliases(Table $table): array
     {
@@ -92,6 +93,7 @@ class AssociationFilter
                 }
 
                 try {
+                    $foreignKey = (array)$assoc->getForeignKey();
                     $associations[$type][$assocName] = [
                         'property' => $assoc->getProperty(),
                         'variable' => Inflector::variable($assocName),
@@ -100,7 +102,7 @@ class AssociationFilter
                         'foreignKey' => $assoc->getForeignKey(),
                         'alias' => $alias,
                         'controller' => $className,
-                        'fields' => $target->getSchema()->columns(),
+                        'fields' => array_values(array_diff($target->getSchema()->columns(), $foreignKey)),
                         'navLink' => $navLink,
                     ];
                 } catch (Exception $e) {

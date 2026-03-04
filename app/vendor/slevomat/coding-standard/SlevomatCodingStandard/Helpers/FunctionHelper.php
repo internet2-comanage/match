@@ -11,7 +11,6 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\TypelessParamTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use function array_filter;
 use function array_map;
-use function array_merge;
 use function array_pop;
 use function array_reverse;
 use function array_values;
@@ -157,7 +156,7 @@ class FunctionHelper
 			return false;
 		}
 		$lastFunctionPointerCondition = array_pop($functionPointerConditions);
-		return in_array($lastFunctionPointerCondition, Tokens::$ooScopeTokens, true);
+		return in_array($lastFunctionPointerCondition, Tokens::OO_SCOPE_TOKENS, true);
 	}
 
 	public static function findClassPointer(File $phpcsFile, int $functionPointer): ?int
@@ -169,7 +168,7 @@ class FunctionHelper
 		}
 
 		foreach (array_reverse($tokens[$functionPointer]['conditions'], true) as $conditionPointer => $conditionTokenCode) {
-			if (!in_array($conditionTokenCode, Tokens::$ooScopeTokens, true)) {
+			if (!in_array($conditionTokenCode, Tokens::OO_SCOPE_TOKENS, true)) {
 				continue;
 			}
 
@@ -215,11 +214,11 @@ class FunctionHelper
 
 			$pointerBeforeVariable = TokenHelper::findPreviousExcluding(
 				$phpcsFile,
-				array_merge(TokenHelper::$ineffectiveTokenCodes, [T_BITWISE_AND, T_ELLIPSIS]),
+				[...TokenHelper::INEFFECTIVE_TOKEN_CODES, T_BITWISE_AND, T_ELLIPSIS],
 				$i - 1,
 			);
 
-			if (!in_array($tokens[$pointerBeforeVariable]['code'], TokenHelper::getTypeHintTokenCodes(), true)) {
+			if (!in_array($tokens[$pointerBeforeVariable]['code'], TokenHelper::TYPE_HINT_TOKEN_CODES, true)) {
 				$parametersTypeHints[$parameterName] = null;
 				continue;
 			}
@@ -288,12 +287,9 @@ class FunctionHelper
 
 		$nextPointer = TokenHelper::findNextEffective($phpcsFile, $tokens[$functionPointer]['parenthesis_closer'] + 1);
 
-		if ($tokens[$nextPointer]['code'] === T_USE) {
-			$useParenthesisOpener = TokenHelper::findNextEffective($phpcsFile, $nextPointer + 1);
-			$colonPointer = TokenHelper::findNextEffective($phpcsFile, $tokens[$useParenthesisOpener]['parenthesis_closer'] + 1);
-		} else {
-			$colonPointer = $nextPointer;
-		}
+		$colonPointer = $tokens[$nextPointer]['code'] === T_USE
+			? TokenHelper::findNextEffective($phpcsFile, $tokens[$nextPointer]['parenthesis_closer'] + 1)
+			: $nextPointer;
 
 		if ($tokens[$colonPointer]['code'] !== T_COLON) {
 			return null;
@@ -495,7 +491,7 @@ class FunctionHelper
 		for ($position = $tokenOpenerPosition; $position <= $tokenCloserPosition - 1; $position++) {
 			$token = $tokens[$position];
 			if ($includeComments === false) {
-				if (in_array($token['code'], Tokens::$commentTokens, true)) {
+				if (in_array($token['code'], Tokens::COMMENT_TOKENS, true)) {
 					if (
 						$previousIncludedPosition !== null &&
 						substr_count($token['content'], $file->eolChar) > 0 &&

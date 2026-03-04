@@ -29,6 +29,7 @@ declare(strict_types = 1);
 
 namespace App\Model\Table;
 
+use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
@@ -158,6 +159,55 @@ class ApiUsersTable extends Table {
     // Modify the find to only be within the requested matchgrid.
     
     return $query->contain(['Matchgrids', 'SystemsOfRecord']);
+  }
+
+  /**
+   * Validate an API Key.
+   * 
+   * Note on success the Matchgrid ID is returned, but this may be null (when
+   * the API User is a platform user). Failed authentication will be indicated
+   * by an Exception being thrown.
+   *
+   * @since  COmanage Match v1.3.0
+   * @param  string $username API Username
+   * @param  string $apiKey   API Key to validate
+   * @param  string $remoteIp IP Address of request (not currently used)
+   * @return int              The Matchgrid ID for the API User (on success)
+   * @throws InvalidArgumentException
+   */
+
+  public function validateKey(string $username, string $apiKey, string $remoteIp): ?int {
+    // Note historically Match has called "API Keys" "Passwords" instead.
+    // With v1.3.0 adopting Registry's native authnz we'll start pivoting to
+    // Registry's terminology, at least here.
+
+    // First pull the ApiUser record for $username. As a general pattern, Matchgrid
+    // specifc ApiUsers follow the form matchgridname.username, while Platform ApiUsers
+    // do not have a dot.
+
+    // We could add where clauses to filter on status, etc, but by manually
+    // examining the record we can provide better error information.
+    $apiUser = $this->find()->where(['username' => $username])->first();
+
+    if(empty($apiUser)) {
+      throw new \InvalidArgumentException(__('match.er.auth.api.unknown', [$username]));
+    }
+
+    // First validate the key. We use the FallbackPasswordHasher because API Users
+    // that were created in version prior to 5.0.0 use Cake 2's SHA-1 hashing.
+    // We can detect that here and rehash the password, but only when the apiuser
+    // authenticates.
+
+    $Hasher = new DefaultPasswordHasher();
+
+    if(!$Hasher->check($apiKey, $apiUser->password)) {
+      throw new \InvalidArgumentException(__('match.er.auth.api.key', [$username]));
+    }
+
+    // Registry performs several additional checks here that we currently don't support,
+    // such as validity dates and IP address restrictions.
+
+    return $apiUser->matchgrid_id;
   }
   
   /**

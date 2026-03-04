@@ -16,18 +16,22 @@ declare(strict_types=1);
  */
 namespace Cake\Collection;
 
+use Countable;
 use Iterator;
 use JsonSerializable;
-use Traversable;
+use const SORT_NUMERIC;
 
 /**
  * Describes the methods a Collection should implement. A collection is an immutable
  * list of elements exposing a number of traversing and extracting method for
  * generating other collections.
  *
- * @template-extends \Iterator<mixed>
+ * @template TKey
+ * @template-covariant TValue
+ * @template-extends \Iterator<TKey, TValue>
+ * @method bool any(callable $callback)
  */
-interface CollectionInterface extends Iterator, JsonSerializable
+interface CollectionInterface extends Iterator, JsonSerializable, Countable
 {
     /**
      * Applies a callback to the elements in this collection.
@@ -41,6 +45,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * ```
      *
      * @param callable $callback Callback to run for each element in collection.
+     *   Receives `($value, $key)` as parameters.
      * @return $this
      */
     public function each(callable $callback);
@@ -65,8 +70,8 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * });
      * ```
      *
-     * @param callable|null $callback the method that will receive each of the elements and
-     *   returns true whether they should be in the resulting collection.
+     * @param callable|null $callback A callback receiving `($value, $key, $iterator)` that
+     *   returns true if the element should be included in the resulting collection.
      *   If left null, a callback that filters out falsey values will be used.
      * @return self
      */
@@ -91,11 +96,25 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * });
      * ```
      *
-     * @param callable $callback the method that will receive each of the elements and
-     * returns true whether they should be out of the resulting collection.
+     * @param callable|null $callback A callback receiving `($value, $key, $iterator)` that
+     *   returns true if the element should be excluded from the resulting collection.
+     *   If left null, a callback that filters out truthy values will be used.
      * @return self
      */
-    public function reject(callable $callback): CollectionInterface;
+    public function reject(?callable $callback = null): CollectionInterface;
+
+    /**
+     * Loops through each value in the collection and returns a new collection
+     * with only unique values based on the value returned by the callback.
+     *
+     * The callback is passed the value as the first argument and the key as the
+     * second argument.
+     *
+     * @param callable|null $callback A callback receiving `($value, $key)` that returns
+     *   the value used to determine uniqueness. If left null, the element values themselves are used.
+     * @return self
+     */
+    public function unique(?callable $callback = null): CollectionInterface;
 
     /**
      * Returns true if all values in this collection pass the truth test provided
@@ -114,8 +133,9 @@ interface CollectionInterface extends Iterator, JsonSerializable
      *
      * Empty collections always return true.
      *
-     * @param callable $callback a callback function
-     * @return bool true if for all elements in this collection the provided
+     * @param callable $callback A callback receiving `($value, $key)` that returns
+     *   true if the test passed, false otherwise.
+     * @return bool True if for all elements in this collection the provided
      *   callback returns true, false otherwise.
      */
     public function every(callable $callback): bool;
@@ -127,6 +147,8 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * The callback is passed the value and key of the element being tested and should
      * return true if the test passed.
      *
+     * Alias of ``Collection::any()``.
+     *
      * ### Example:
      *
      * ```
@@ -135,9 +157,10 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * });
      * ```
      *
-     * @param callable $callback a callback function
-     * @return bool true if the provided callback returns true for any element in this
-     * collection, false otherwise
+     * @param callable $callback A callback receiving `($value, $key)` that returns
+     *   true if the test passed, false otherwise.
+     * @return bool True if the provided callback returns true for any element in this
+     *   collection, false otherwise
      */
     public function some(callable $callback): bool;
 
@@ -148,7 +171,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param mixed $value The value to check for
      * @return bool true if $value is present in this collection
      */
-    public function contains($value): bool;
+    public function contains(mixed $value): bool;
 
     /**
      * Returns another collection after modifying each of the values in this one using
@@ -168,25 +191,26 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * });
      * ```
      *
-     * @param callable $callback the method that will receive each of the elements and
-     * returns the new value for the key that is being iterated
+     * @param callable $callback A callback receiving `($value, $key, $iterator)` that
+     *   returns the transformed value for each element.
      * @return self
      */
     public function map(callable $callback): CollectionInterface;
 
     /**
      * Folds the values in this collection to a single value, as the result of
-     * applying the callback function to all elements. $zero is the initial state
+     * applying the callback function to all elements. $initial is the initial state
      * of the reduction, and each successive step of it should be returned
      * by the callback function.
-     * If $zero is omitted the first value of the collection will be used in its place
+     * If $initial is omitted the first value of the collection will be used in its place
      * and reduction will start from the second item.
      *
-     * @param callable $callback The callback function to be called
-     * @param mixed $initial The state of reduction
+     * @param callable $callback A callback receiving `($accumulator, $value, $key, $iterator)`
+     *   that returns the updated accumulator for each iteration.
+     * @param mixed $initial The initial state of reduction
      * @return mixed
      */
-    public function reduce(callable $callback, $initial = null);
+    public function reduce(callable $callback, mixed $initial = null): mixed;
 
     /**
      * Returns a new collection containing the column or property value found in each
@@ -204,8 +228,8 @@ interface CollectionInterface extends Iterator, JsonSerializable
      *
      * ```
      * $items = [
-     *  ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']],
-     *  ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']]
+     *     ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']]],
+     *     ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']]],
      * ];
      * $extracted = (new Collection($items))->extract('comment.user.name');
      *
@@ -218,7 +242,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * ```
      *  $items = [
      *      ['comment' => ['votes' => [['value' => 1], ['value' => 2], ['value' => 3]]],
-     *      ['comment' => ['votes' => [['value' => 4]]
+     *      ['comment' => ['votes' => [['value' => 4]],
      * ];
      * $extracted = (new Collection($items))->extract('comment.votes.{*}.value');
      *
@@ -231,7 +255,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * of doing that.
      * @return self
      */
-    public function extract($path): CollectionInterface;
+    public function extract(callable|string $path): CollectionInterface;
 
     /**
      * Returns the top element in this collection after being sorted by a property.
@@ -256,7 +280,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @see \Cake\Collection\CollectionInterface::sortBy()
      * @return mixed The value of the top element in the collection
      */
-    public function max($path, int $sort = \SORT_NUMERIC);
+    public function max(callable|string $path, int $sort = SORT_NUMERIC): mixed;
 
     /**
      * Returns the bottom element in this collection after being sorted by a property.
@@ -281,7 +305,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @see \Cake\Collection\CollectionInterface::sortBy()
      * @return mixed The value of the bottom element in the collection
      */
-    public function min($path, int $sort = \SORT_NUMERIC);
+    public function min(callable|string $path, int $sort = SORT_NUMERIC): mixed;
 
     /**
      * Returns the average of all the values extracted with $path
@@ -311,7 +335,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * that will return the value of the property to compute the average.
      * @return float|int|null
      */
-    public function avg($path = null);
+    public function avg(callable|string|null $path = null): float|int|null;
 
     /**
      * Returns the median of all the values extracted with $path
@@ -344,7 +368,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * that will return the value of the property to compute the median.
      * @return float|int|null
      */
-    public function median($path = null);
+    public function median(callable|string|null $path = null): float|int|null;
 
     /**
      * Returns a sorted iterator out of the elements in this collection,
@@ -380,7 +404,11 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param int $sort The sort type, one of SORT_STRING, SORT_NUMERIC or SORT_NATURAL
      * @return self
      */
-    public function sortBy($path, int $order = SORT_DESC, int $sort = \SORT_NUMERIC): CollectionInterface;
+    public function sortBy(
+        callable|string $path,
+        int $order = SORT_DESC,
+        int $sort = SORT_NUMERIC,
+    ): CollectionInterface;
 
     /**
      * Splits a collection into sets, grouped by the result of running each value
@@ -423,7 +451,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * or a function returning the grouping key out of the provided element
      * @return self
      */
-    public function groupBy($path): CollectionInterface;
+    public function groupBy(callable|string $path): CollectionInterface;
 
     /**
      * Given a list and a callback function that returns a key for each element
@@ -462,7 +490,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * or a function returning the indexing key out of the provided element
      * @return self
      */
-    public function indexBy($path): CollectionInterface;
+    public function indexBy(callable|string $path): CollectionInterface;
 
     /**
      * Sorts a list into groups and returns a count for the number of elements
@@ -500,7 +528,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * or a function returning the indexing key out of the provided element
      * @return self
      */
-    public function countBy($path): CollectionInterface;
+    public function countBy(callable|string $path): CollectionInterface;
 
     /**
      * Returns the total sum of all the values extracted with $matcher
@@ -527,7 +555,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * that will return the value of the property to sum.
      * @return float|int
      */
-    public function sumOf($path = null);
+    public function sumOf(callable|string|null $path = null): float|int;
 
     /**
      * Returns a new collection with the elements placed in a random order,
@@ -595,21 +623,21 @@ interface CollectionInterface extends Iterator, JsonSerializable
      *
      * ```
      * $items = [
-     *  ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']],
-     *  ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']],
+     *     ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']]],
+     *     ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']]],
      * ];
      *
      * $extracted = (new Collection($items))->match(['user.name' => 'Renan']);
      *
      * // Result will look like this when converted to array
      * [
-     *  ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']]]
+     *     ['comment' => ['body' => 'very cool', 'user' => ['name' => 'Renan']]],
      * ]
      * ```
      *
-     * @param array $conditions a key-value list of conditions where
-     * the key is a property path as accepted by `Collection::extract`,
-     * and the value the condition against with each element will be matched
+     * @param array<string, mixed> $conditions A key-value list of conditions where
+     *   the key is a property path as accepted by `Collection::extract`,
+     *   and the value is the expected value to match against.
      * @return self
      */
     public function match(array $conditions): CollectionInterface;
@@ -618,27 +646,27 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * Returns the first result matching all the key-value pairs listed in
      * conditions.
      *
-     * @param array $conditions a key-value list of conditions where the key is
-     * a property path as accepted by `Collection::extract`, and the value the
-     * condition against with each element will be matched
+     * @param array<string, mixed> $conditions A key-value list of conditions where the key is
+     *   a property path as accepted by `Collection::extract`, and the value is
+     *   the expected value to match against.
      * @see \Cake\Collection\CollectionInterface::match()
-     * @return mixed
+     * @return TValue|null
      */
-    public function firstMatch(array $conditions);
+    public function firstMatch(array $conditions): mixed;
 
     /**
      * Returns the first result in this collection
      *
-     * @return mixed The first value in the collection will be returned.
+     * @return TValue|null The first value in the collection will be returned.
      */
-    public function first();
+    public function first(): mixed;
 
     /**
      * Returns the last result in this collection
      *
-     * @return mixed The last value in the collection will be returned.
+     * @return TValue|null The last value in the collection will be returned.
      */
-    public function last();
+    public function last(): mixed;
 
     /**
      * Returns a new collection as the result of concatenating the list of elements
@@ -647,7 +675,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param iterable $items Items list.
      * @return self
      */
-    public function append($items): CollectionInterface;
+    public function append(iterable $items): CollectionInterface;
 
     /**
      * Append a single item creating a new collection.
@@ -656,15 +684,15 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param mixed $key The key to append the item with. If null a key will be generated.
      * @return self
      */
-    public function appendItem($item, $key = null): CollectionInterface;
+    public function appendItem(mixed $item, mixed $key = null): CollectionInterface;
 
     /**
      * Prepend a set of items to a collection creating a new collection
      *
-     * @param mixed $items The items to prepend.
+     * @param iterable $items The items to prepend.
      * @return self
      */
-    public function prepend($items): CollectionInterface;
+    public function prepend(iterable $items): CollectionInterface;
 
     /**
      * Prepend a single item creating a new collection.
@@ -673,7 +701,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param mixed $key The key to prepend the item with. If null a key will be generated.
      * @return self
      */
-    public function prependItem($item, $key = null): CollectionInterface;
+    public function prependItem(mixed $item, mixed $key = null): CollectionInterface;
 
     /**
      * Returns a new collection where the values extracted based on a value path
@@ -715,7 +743,11 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * grouping key or a function returning the key out of the provided element
      * @return self
      */
-    public function combine($keyPath, $valuePath, $groupPath = null): CollectionInterface;
+    public function combine(
+        callable|string $keyPath,
+        callable|string $valuePath,
+        callable|string|null $groupPath = null,
+    ): CollectionInterface;
 
     /**
      * Returns a new collection where the values are nested in a tree-like structure
@@ -728,7 +760,11 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param string $nestingKey The key name under which children are nested
      * @return self
      */
-    public function nest($idPath, $parentPath, string $nestingKey = 'children'): CollectionInterface;
+    public function nest(
+        callable|string $idPath,
+        callable|string $parentPath,
+        string $nestingKey = 'children',
+    ): CollectionInterface;
 
     /**
      * Returns a new collection containing each of the elements found in `$values` as
@@ -747,16 +783,16 @@ interface CollectionInterface extends Iterator, JsonSerializable
      *
      * ```
      * $items = [
-     *  ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']],
-     *  ['comment' => ['body' => 'awesome', 'user' => ['name' => 'Renan']]
+     *     ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark']]],
+     *     ['comment' => ['body' => 'awesome', 'user' => ['name' => 'Renan']]],
      * ];
      * $ages = [25, 28];
      * $inserted = (new Collection($items))->insert('comment.user.age', $ages);
      *
      * // Result will look like this when converted to array
      * [
-     *  ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark', 'age' => 25]],
-     *  ['comment' => ['body' => 'awesome', 'user' => ['name' => 'Renan', 'age' => 28]]
+     *     ['comment' => ['body' => 'cool', 'user' => ['name' => 'Mark', 'age' => 25]]],
+     *     ['comment' => ['body' => 'awesome', 'user' => ['name' => 'Renan', 'age' => 28]]]
      * ];
      * ```
      *
@@ -766,7 +802,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * values are matched with the elements in this collection by its positional index.
      * @return self
      */
-    public function insert(string $path, $values): CollectionInterface;
+    public function insert(string $path, mixed $values): CollectionInterface;
 
     /**
      * Returns an array representation of the results
@@ -775,7 +811,8 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * collection as the array keys. Keep in mind that it is valid for iterators
      * to return the same key for different elements, setting this value to false
      * can help getting all items if keys are not important in the result.
-     * @return array
+     * @phpstan-return ($keepKeys is true ? array<TKey, TValue> : array<int, TValue>)
+     * @return array<TKey, TValue>|array<int, TValue>
      */
     public function toArray(bool $keepKeys = true): array;
 
@@ -783,7 +820,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * Returns an numerically-indexed array representation of the results.
      * This is equivalent to calling `toArray(false)`
      *
-     * @return array
+     * @return array<int, TValue>
      */
     public function toList(): array;
 
@@ -891,7 +928,10 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * or a callable function that will return the children list
      * @return self
      */
-    public function listNested($order = 'desc', $nestingKey = 'children'): CollectionInterface;
+    public function listNested(
+        string|int $order = 'desc',
+        callable|string $nestingKey = 'children',
+    ): CollectionInterface;
 
     /**
      * Creates a new collection that when iterated will stop yielding results if
@@ -919,14 +959,14 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * $comments = (new Collection($comments))->stopWhen(['is_approved' => false]);
      * ```
      *
-     * @param callable|array $condition the method that will receive each of the elements and
+     * @param callable|array<string, mixed> $condition the method that will receive each of the elements and
      * returns true when the iteration should be stopped.
      * If an array, it will be interpreted as a key-value list of conditions where
      * the key is a property path as accepted by `Collection::extract`,
      * and the value the condition against with each element will be matched.
      * @return self
      */
-    public function stopWhen($condition): CollectionInterface;
+    public function stopWhen(callable|array $condition): CollectionInterface;
 
     /**
      * Creates a new collection where the items are the
@@ -996,8 +1036,9 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @param iterable ...$items The collections to zip.
      * @return self
      */
-    public function zip(iterable $items): CollectionInterface;
+    public function zip(iterable ...$items): CollectionInterface;
 
+    // phpcs:disable
     /**
      * Combines the elements of this collection with each of the elements of the
      * passed iterables, using their positional index as a reference.
@@ -1019,6 +1060,7 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * @return self
      */
     public function zipWith(iterable $items, $callback): CollectionInterface;
+    // phpcs:enable
 
     /**
      * Breaks the collection into smaller arrays of the given size.
@@ -1076,9 +1118,9 @@ interface CollectionInterface extends Iterator, JsonSerializable
      * losing any possible transformations. This is used mainly to remove empty
      * IteratorIterator wrappers that can only slowdown the iteration process.
      *
-     * @return \Traversable
+     * @return \Iterator
      */
-    public function unwrap(): Traversable;
+    public function unwrap(): Iterator;
 
     /**
      * Transpose rows and columns into columns and rows

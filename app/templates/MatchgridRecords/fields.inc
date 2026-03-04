@@ -25,36 +25,51 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-if($action == 'add' || $action == 'edit') {
-  print $this->Field->control('sor', ['type' => 'select', 'options' => $sor, 'empty' => __('match.fd.select'), 'required' => true]);
-  print $this->Field->control('sorid', ['required' => true]);
+$fields = [
+  'sor' => [
+    'type' => 'select',
+    'options' => $sor,
+    'empty' => __('match.fd.select'),
+    'required' => true
+  ],
+  'sorid' => [
+    'required' => true
+  ]
+];
+
+foreach($attributes as $attr) {
+  // If there is an attribute grouping, we need to append it to the api name
+  // XXX There's similar logic in BulkLoad, maybe make this a call on Attributes?
+  //     eg: Attributes->getInternalApiName()
+  $f = $attr->api_name;
   
-  foreach($attributes as $attr) {
-    $options = [];
-    
-    // If there is an attribute grouping, we need to append it to the api name
-    // XXX There's similar logic in BulkLoad, maybe make this a call on Attributes?
-    //     eg: Attributes->getInternalApiName()
-    $f = $attr->api_name;
-    
-    if(!empty($attr->attribute_group->name)) {
-      $f .= "/" . $attr->attribute_group->name;
-    }
-    
-    // We have to manually set the current value since the control name doesn't
-    // map to the object name
-    if($action == 'edit') {
-      $options['default'] = $vv_obj->{$attr->name};
-    }
-    
-    print $this->Field->control($f, $options, false, $attr->name);
+  if(!empty($attr->attribute_group->name)) {
+    $f .= "/" . $attr->attribute_group->name;
   }
-  
-  print $this->Field->control('referenceid', [], false, __('match.fd.referenceid', [1]));
+
+  $fields[$f] = [ 
+    'required' => false, 
+    'labelText' => $attr->name
+  ];
+
+  // We have to manually set the current value since the control name doesn't
+  // map to the object name
+  if($action == 'edit') {
+    $fields[$f]['default'] = $vv_obj->{$attr->name};
+  }
 }
 
+$fields['referenceid'] = [
+  'required' =>  false, 
+  'labelText' =>  __('match.fd.referenceid', [1])
+];
+
+
 if($action == 'edit') {
-  print $this->Field->control('request_time');
+  $fields['request_time'] = [];
+  
   // Force resolution to read only since it might not be populated
-  print $this->Field->control('resolution_time', ['readonly' => true]);
+  $fields['resolution_time'] = [
+    'readonly' => true
+  ];
 }

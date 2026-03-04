@@ -51,38 +51,34 @@ class AppController extends Controller {
   
   public function initialize(): void {
     parent::initialize();
+
+    // Add a detector so we can tell restful from non-restful calls
+    $request = $this->getRequest();
+
+    $request->addDetector('restful', function($request) {
+      // $request->is(json|xml) well check the mimetype
+      return ($request->is('json') || $request->is('xml'));
+    });
     
     // Load Components used by most or all controllers
+
+    // COmanage specific component that handles authn/z processintg
+    $this->loadComponent('MatchAuth');
     
-    $this->loadComponent('RequestHandler', [
-      // As of Cake v3.6.7 need to disable this to suppress v4.0.0 deprecation warnings.
-      'enableBeforeRedirect' => false
-    ]);
-    
-    $this->loadComponent('Flash');
-    
-    $this->loadComponent('Auth', [
-      // We want to use isAuthorized in each controller for request authorization
-      'authorize' => [
-        'Controller'
-      ],
-      // This corresponds to EnvAuthenticate
-      'authenticate' => [ 
-        'Env'
-      ],
-    ]);
-    
-    /*
-     * Enable the following components for recommended CakePHP security settings.
-     * see https://book.cakephp.org/3.0/en/controllers/components/security.html
-     */
-    $this->loadComponent('Security');
-    
+    if(!$this->request->is('restful')) {
+      // Initialization for non-RESTful
+      $this->loadComponent('Flash');
+
+      /*
+       * Enable the following components for recommended CakePHP security settings.
+       * see https://book.cakephp.org/3.0/en/controllers/components/security.html
+       *
+       * In general, we don't need these protections for transactional API calls.
+       */
+      $this->loadComponent('FormProtection');
+    }
+      
     // CSRF Protection is enabled via in Middleware via Application.php.
-    
-    // This is the COmanage AuthorizationComponent, not to be confused with
-    // Cake's AuthComponent, or the use of Controller Authorization.
-    $this->loadComponent('Authorization');
   }
   
   /**
@@ -100,6 +96,12 @@ class AppController extends Controller {
     
     // Determine the requested Matchgrid
     $this->setMatchgrid();
+
+    if($this->components()->has('RegistryAuth')) {
+      // Components might not be loaded on error, so check
+
+      // Registry does an MFA check here...
+    }
   }
   
   /**
@@ -112,9 +114,13 @@ class AppController extends Controller {
   public function beforeRender(EventInterface $event) {
     parent::beforeRender($event);
     
+    if(!$this->components()->has('MatchAuth')) {
+      // ErrorController does not use MatchAuth
+      return;
+    }
+
     // The current user, if authenticated
-    $curUser = $this->request->getSession()->read('Auth.User');
-    $this->set('vv_user', $curUser);
+    $curUser = $this->MatchAuth->getAuthenticatedUser();
     
     // The current Matchgrid, as determined in beforeFilter()
     $mgid = null;
@@ -124,17 +130,20 @@ class AppController extends Controller {
     }
     
     // Available Matchgrids
-    $this->Matchgrids = $this->fetchTable('Matchgrids');
-    $this->set('vv_matchgrids', $this->Matchgrids->find('all')->find('activeMatchGrids')->order(['table_name' => 'ASC'])->toArray());
+    $Matchgrids = $this->fetchTable('Matchgrids');
+    $this->set('vv_matchgrids', $Matchgrids->find('all')->find('activeMatchGrids')->orderBy(['table_name' => 'ASC'])->toArray());
     
     // The set of menu permissions, so the layout knows what to render
-    if(isset($this->Authorization) && $curUser) {
-      // Ordinarily $this->Authorization will be set, but under certain error conditions
+    if(method_exists($this->MatchAuth, 'menuPermissions') && $curUser) {
+      // Ordinarily $this->MatchAuth will be set, but under certain error conditions
       // it won't, which will prevent error messages from rendering
       
       $this->set('vv_menu_permissions',
-                 $this->Authorization->menuPermissions($this->request->getSession()->read('Auth.User.username'), $mgid));
+                 $this->MatchAuth->menuPermissions($curUser, $mgid));
     }
+
+    // Generate a nonce for use in JavaScript tags with the Content-Security-Policy script-src directive
+    $this->set('vv_js_nonce', base64_encode(random_bytes(16)));
   }
 
   /**
@@ -233,8 +242,11 @@ class AppController extends Controller {
    * @throws \InvalidArgumentException
    */
   
-  protected function setMatchgrid() {
-    // Note: TierApiController overrides this.
+  public function setMatchgrid() {
+    // Note: TapApiController overrides this.
+    if(!empty($this->cur_mg)) {
+      // We already ran
+    }
     
     // $this->name = Models
     $modelsName = $this->name;
@@ -255,57 +267,73 @@ class AppController extends Controller {
     // Try to find the requested matchgrid
     $mgid = null;
     
-    // If this action allows unkeyed, asserted primary link IDs, check the query
-    // string (eg: 'add' or 'index' allow matchgrid_id to be passed in), and
-    // possibly dereference it if the primary key is not matchgrid_id.
-    if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))) {
-      if($link['linkattr'] == 'matchgrid_id') {
-        // Simply accept the passed matchgrid ID
-        if($this->request->is('get')) {
-          $mgid = $this->request->getQuery('matchgrid_id');
-        } elseif($this->request->is('post') || $this->request->is('put')) {
-          if(!empty($this->request->getData('matchgrid_id'))) {
-            $mgid = $this->request->getData('matchgrid_id');
-          } elseif(!empty($this->request->getData($modelName . ".matchgrid_id"))) {
-            $mgid = $this->request->getData($modelName . ".matchgrid_id");
-          } elseif($this->name == 'MatchgridRecords'
-                   && !empty($this->request->getQuery('matchgrid_id'))) {
-            // As a special case for MatchgridRecords, we accept the matchgrid_id
-            // as a get parameter even though the action is post/put, since this
-            // is how it is provided for a delete action.
+    if(!empty($link)) {
+      // If this action allows unkeyed, asserted primary link IDs, check the query
+      // string (eg: 'add' or 'index' allow matchgrid_id to be passed in), and
+      // possibly dereference it if the primary key is not matchgrid_id.
+      if($this->$modelsName->allowUnkeyedPrimaryLink($this->request->getParam('action'))) {
+        if($link['linkattr'] == 'matchgrid_id') {
+          // Simply accept the passed matchgrid ID
+          if($this->request->is('get')) {
             $mgid = $this->request->getQuery('matchgrid_id');
+          } elseif($this->request->is('post') || $this->request->is('put')) {
+            if(!empty($this->request->getData('matchgrid_id'))) {
+              $mgid = $this->request->getData('matchgrid_id');
+            } elseif(!empty($this->request->getData($modelName . ".matchgrid_id"))) {
+              $mgid = $this->request->getData($modelName . ".matchgrid_id");
+            } elseif($this->name == 'MatchgridRecords'
+                    && !empty($this->request->getQuery('matchgrid_id'))) {
+              // As a special case for MatchgridRecords, we accept the matchgrid_id
+              // as a get parameter even though the action is post/put, since this
+              // is how it is provided for a delete action.
+              $mgid = $this->request->getQuery('matchgrid_id');
+            }
+          }
+        } else {
+          // We already have the primary link object in a viewvar
+          
+          $ViewBuilder = $this->viewBuilder();
+          $plObj = $ViewBuilder->getVar('vv_primary_link_obj');
+          
+          if(!empty($plObj->matchgrid_id)) {
+            $mgid = $plObj->matchgrid_id;
           }
         }
-      } else {
-        // We already have the primary link object in a viewvar
+      } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
+        // Try to map the requested object ID
+        $param = (int)$this->request->getParam('pass.0');
         
-        $ViewBuilder = $this->viewBuilder();
-        $plObj = $ViewBuilder->getVar('vv_primary_link_obj');
-        
-        if(!empty($plObj->matchgrid_id)) {
-          $mgid = $plObj->matchgrid_id;
+        if(!empty($param)) {
+          $mgid = $this->$modelsName->calculateMatchgridId($param);
         }
       }
-    } elseif($this->$modelsName->allowLookupPrimaryLink($this->request->getParam('action'))) {
-      // Try to map the requested object ID
-      $param = (int)$this->request->getParam('pass.0');
-      
-      if(!empty($param)) {
-        $mgid = $this->$modelsName->calculateMatchgridId($param);
-      }
     }
-    
-    if(!$mgid && !$this->$modelsName->allowEmptyMatchgrid()) {
+
+    if(!$mgid 
+        && $modelsName == 'Matchgrids'
+        && !$this->$modelsName->allowEmptyMatchgrid($this->request->getParam('action'))) {
+      // As a special case, we accept the passed parameter as the Matchgrid ID
+
+      $mgid = (int)$this->request->getParam('pass.0');
+    }
+
+    if(!$mgid) {    
+      if(method_exists($this->$modelsName, "allowEmptyMatchgrid")
+         && $this->$modelsName->allowEmptyMatchgrid($this->request->getParam('action'))) {
+        // This action is allowed to not have a matchgrid, so just return.
+        return;
+      }
+
       // If we get this far without a Matchgrid ID, something went wrong.
       throw new \RuntimeException(__('match.er.mgid'));
     }
     
     if($mgid) {
-      $this->Matchgrids = $this->fetchTable('Matchgrids');
+      $Matchgrids = $this->fetchTable('Matchgrids');
       
       // This throws Cake\Datasource\Exception\RecordNotFoundException which
       // we just let pass up the stack.
-      $this->cur_mg = $this->Matchgrids->findById($mgid)->firstOrFail();
+      $this->cur_mg = $Matchgrids->findById($mgid)->firstOrFail();
       $this->set('vv_cur_mg', $this->cur_mg);
     }
   }

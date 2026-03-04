@@ -328,17 +328,6 @@ body.logged-in #top-menu {
   clear: both;
   padding: 1em 0;
 }
-/* NOTICES */
-.noty_text {
-  letter-spacing: 0.3px;
-  font-size: 14px;
-}
-.noty_text .material-icons {
-  font-size: 20px !important;
-  padding: 0;
-  margin: 0 4px 0 -10px;
-  vertical-align: text-bottom;
-}
 /* ALERT MESSAGES */
 #flash-messages {
   margin: 0;
@@ -895,26 +884,19 @@ th.actions {
   color: var(--cmg-color-lightgray-002);
   text-decoration: underline;
 }
-#pagination .paginationNumbers a {
+#pagination .paginationLinks a {
   display: inline-block;
-  padding: 0 4px;
+  padding: 0 0.5rem 0 0;
 }
 #pagination .paginationCounter {
   display: block;
 }
-#pagination .paginationFirst,
-#pagination .paginationPrev {
-  margin-right: 0.5em;
-  font-size: 0.9em;
-}
-#pagination .paginationLast,
-#pagination .paginationNext {
-  margin-left: 0.5em;
-  font-size: 0.9em;
-}
 #pagination .pagination-form {
   display: inline-block;
-  margin-left: 2em;
+  margin: 0;
+}
+#pagination #goto-page {
+  margin: 0 2em;
 }
 #pagination .pagination-form label {
   margin-bottom: 0;
@@ -931,12 +913,13 @@ th.actions {
 }
 #pagination .pagination-form select {
   margin: 0 0.5rem;
-  padding: 0 0.25rem;
+  padding: 0 2.25rem 0 0.75rem;
   font-size: 0.9em;
   display: inline-block;
   line-height: unset;
   width: unset;
   height: unset;
+  background-color: var(--cmg-color-lightgray-004);
 }
 #pagination .pagination-form option {
   padding: 0;

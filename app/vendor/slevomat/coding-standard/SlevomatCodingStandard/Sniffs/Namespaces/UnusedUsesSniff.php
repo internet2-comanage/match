@@ -64,11 +64,7 @@ class UnusedUsesSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $openTagPointer
-	 */
-	public function process(File $phpcsFile, $openTagPointer): void
+	public function process(File $phpcsFile, int $openTagPointer): void
 	{
 		if (TokenHelper::findPrevious($phpcsFile, T_OPEN_TAG, $openTagPointer - 1) !== null) {
 			return;
@@ -247,17 +243,15 @@ class UnusedUsesSniff implements Sniff
 	 */
 	private function getIgnoredAnnotationNames(): array
 	{
-		if ($this->normalizedIgnoredAnnotationNames === null) {
-			$this->normalizedIgnoredAnnotationNames = array_merge(
-				SniffSettingsHelper::normalizeArray($this->ignoredAnnotationNames),
-				[
-					'@param',
-					'@throws',
-					'@property',
-					'@method',
-				],
-			);
-		}
+		$this->normalizedIgnoredAnnotationNames ??= array_merge(
+			SniffSettingsHelper::normalizeArray($this->ignoredAnnotationNames),
+			[
+				'@param',
+				'@throws',
+				'@property',
+				'@method',
+			],
+		);
 
 		return $this->normalizedIgnoredAnnotationNames;
 	}
@@ -267,9 +261,7 @@ class UnusedUsesSniff implements Sniff
 	 */
 	private function getIgnoredAnnotations(): array
 	{
-		if ($this->normalizedIgnoredAnnotations === null) {
-			$this->normalizedIgnoredAnnotations = SniffSettingsHelper::normalizeArray($this->ignoredAnnotations);
-		}
+		$this->normalizedIgnoredAnnotations ??= SniffSettingsHelper::normalizeArray($this->ignoredAnnotations);
 
 		return $this->normalizedIgnoredAnnotations;
 	}

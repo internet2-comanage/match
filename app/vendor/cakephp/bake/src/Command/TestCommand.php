@@ -19,18 +19,18 @@ namespace Bake\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
-use Cake\Console\Shell;
 use Cake\Controller\Controller;
 use Cake\Core\Configure;
 use Cake\Core\Exception\CakeException;
 use Cake\Core\Plugin;
-use Cake\Filesystem\Filesystem;
-use Cake\Http\Response;
 use Cake\Http\ServerRequest as Request;
 use Cake\ORM\Table;
+use Cake\Utility\Filesystem;
 use Cake\Utility\Inflector;
 use ReflectionClass;
 use UnexpectedValueException;
+use function Cake\Core\namespaceSplit;
+use function Cake\Core\pluginSplit;
 
 /**
  * Command class for generating test files.
@@ -40,64 +40,60 @@ class TestCommand extends BakeCommand
     /**
      * class types that methods can be generated for
      *
-     * @var string[]
+     * @var array<string>
      */
-    public $classTypes = [
+    public array $classTypes = [
         'Entity' => 'Model\Entity',
         'Table' => 'Model\Table',
         'Controller' => 'Controller',
         'Component' => 'Controller\Component',
         'Behavior' => 'Model\Behavior',
         'Helper' => 'View\Helper',
-        'Shell' => 'Shell',
-        'Task' => 'Shell\Task',
-        'ShellHelper' => 'Shell\Helper',
         'Cell' => 'View\Cell',
         'Form' => 'Form',
         'Mailer' => 'Mailer',
         'Command' => 'Command',
         'CommandHelper' => 'Command\Helper',
         'Middleware' => 'Middleware',
+        'Class' => '',
     ];
 
     /**
      * class types that methods can be generated for
      *
-     * @var string[]
+     * @var array<string>
      */
-    public $classSuffixes = [
+    public array $classSuffixes = [
         'Entity' => '',
         'Table' => 'Table',
         'Controller' => 'Controller',
         'Component' => 'Component',
         'Behavior' => 'Behavior',
         'Helper' => 'Helper',
-        'Shell' => 'Shell',
-        'Task' => 'Task',
-        'ShellHelper' => 'Helper',
         'Cell' => 'Cell',
         'Form' => 'Form',
         'Mailer' => 'Mailer',
         'Command' => 'Command',
         'CommandHelper' => 'Helper',
         'Middleware' => 'Middleware',
+        'Class' => '',
     ];
 
     /**
      * Blacklisted methods for controller test cases.
      *
-     * @var string[]
+     * @var array<string>
      */
-    protected $blacklistedMethods = [
+    protected array $blacklistedMethods = [
         'initialize',
     ];
 
     /**
      * Internal list of fixtures that have been added so far.
      *
-     * @var string[]
+     * @var array<string>
      */
-    protected $_fixtures = [];
+    protected array $_fixtures = [];
 
     /**
      * Execute test generation
@@ -129,8 +125,12 @@ class TestCommand extends BakeCommand
         $name = $args->getArgument('name');
         $name = $this->_getName($name);
 
-        if ($this->bake($type, $name, $args, $io)) {
-            $io->out('<success>Done</success>');
+        $result = $this->bake($type, $name, $args, $io);
+        if ($result === static::CODE_ERROR) {
+            return static::CODE_ERROR;
+        }
+        if ($result) {
+            $io->success('Done');
         }
 
         return static::CODE_SUCCESS;
@@ -146,7 +146,7 @@ class TestCommand extends BakeCommand
     {
         $io->out(
             'You must provide a class type to bake a test for. The valid types are:',
-            2
+            2,
         );
         $i = 0;
         foreach ($this->classTypes as $option => $package) {
@@ -168,7 +168,7 @@ class TestCommand extends BakeCommand
         $type = $this->mapType($typeName);
         $io->out(
             'You must provide a class to bake a test for. Some possible options are:',
-            2
+            2,
         );
         $options = $this->_getClassOptions($type);
         $i = 0;
@@ -194,20 +194,20 @@ class TestCommand extends BakeCommand
 
         foreach ($classes as $class) {
             if ($this->bake($type, $class, $args, $io)) {
-                $io->out('<success>Done - ' . $class . '</success>');
+                $io->success('Done - ' . $class);
             } else {
-                $io->out('<error>Failed - ' . $class . '</error>');
+                $io->error('Failed - ' . $class);
             }
         }
 
-        $io->out('<info>Bake finished</info>');
+        $io->info('Bake finished');
     }
 
     /**
      * Get the possible classes for a given type.
      *
      * @param string $namespace The namespace fragment to look for classes in.
-     * @return string[]
+     * @return array<string>
      */
     protected function _getClassOptions(string $namespace): array
     {
@@ -218,10 +218,29 @@ class TestCommand extends BakeCommand
         }
 
         $path = $base . str_replace('\\', DS, $namespace);
-        $files = (new Filesystem())->find($path);
-        foreach ($files as $fileObj) {
-            if ($fileObj->isFile()) {
-                $classes[] = substr($fileObj->getFileName(), 0, -4) ?: '';
+
+        // For generic Class type (empty namespace), search recursively
+        if ($namespace === '') {
+            $files = (new Filesystem())->findRecursive($path, '/\.php$/');
+            foreach ($files as $fileObj) {
+                if ($fileObj->isFile() && $fileObj->getFileName() !== 'Application.php') {
+                    // Build the namespace path relative to App directory
+                    $relativePath = str_replace($base, '', $fileObj->getPath());
+                    $relativePath = trim(str_replace(DS, '\\', $relativePath), '\\');
+                    $className = substr($fileObj->getFileName(), 0, -4) ?: '';
+                    if ($relativePath) {
+                        $classes[] = $relativePath . '\\' . $className;
+                    } else {
+                        $classes[] = $className;
+                    }
+                }
+            }
+        } else {
+            $files = (new Filesystem())->find($path);
+            foreach ($files as $fileObj) {
+                if ($fileObj->isFile()) {
+                    $classes[] = substr($fileObj->getFileName(), 0, -4) ?: '';
+                }
             }
         }
         sort($classes);
@@ -236,20 +255,50 @@ class TestCommand extends BakeCommand
      * @param string $className the 'cake name' for the class ie. Posts for the PostsController
      * @param \Cake\Console\Arguments $args Arguments
      * @param \Cake\Console\ConsoleIo $io ConsoleIo instance
-     * @return string|bool
+     * @return string|bool|int Returns the generated code as string on success, false on failure, or CODE_ERROR for validation errors
      */
-    public function bake(string $type, string $className, Arguments $args, ConsoleIo $io)
+    public function bake(string $type, string $className, Arguments $args, ConsoleIo $io): string|bool|int
     {
         $type = $this->normalize($type);
         if (!isset($this->classSuffixes[$type]) || !isset($this->classTypes[$type])) {
             return false;
         }
 
+        // For Class type, validate that backslashes are properly escaped
+        if ($type === 'Class' && !str_contains($className, '\\')) {
+            $io->error('Class name appears to have no namespace separators.');
+            $io->out('');
+            $io->out('If you meant to specify a namespaced class, please use quotes:');
+            $io->out("  <info>bin/cake bake test class '{$className}'</info>");
+            $io->out('');
+            $io->out('Or specify without the base namespace:');
+            $io->out('  <info>bin/cake bake test class YourNamespace\\ClassName</info>');
+
+            return static::CODE_ERROR;
+        }
+
         $prefix = $this->getPrefix($args);
         $fullClassName = $this->getRealClassName($type, $className, $prefix);
 
+        // For Class type, validate that the class exists
+        if ($type === 'Class' && !class_exists($fullClassName)) {
+            $io->error("Class '{$fullClassName}' does not exist or cannot be loaded.");
+            $io->out('');
+            $io->out('Please check:');
+            $io->out('  - The class file exists in the correct location');
+            $io->out('  - The class is properly autoloaded');
+            $io->out('  - The namespace and class name are correct');
+
+            return static::CODE_ERROR;
+        }
+
+        // Check if fixture factories plugin is available
+        $hasFixtureFactories = $this->hasFixtureFactories();
+
         if (!$args->getOption('no-fixture')) {
-            if ($args->getOption('fixtures')) {
+            if ($hasFixtureFactories) {
+                $io->info('Fixture Factories plugin detected - skipping fixture property generation.');
+            } elseif ($args->getOption('fixtures')) {
                 $fixtures = array_map('trim', explode(',', $args->getOption('fixtures')));
                 $this->_fixtures = array_filter($fixtures);
             } elseif ($this->typeCanDetectFixtures($type) && class_exists($fullClassName)) {
@@ -267,8 +316,14 @@ class TestCommand extends BakeCommand
         [$preConstruct, $construction, $postConstruct] = $this->generateConstructor($type, $fullClassName);
         $uses = $this->generateUses($type, $fullClassName);
 
-        $subject = $className;
-        [$namespace, $className] = namespaceSplit($fullClassName);
+        // For generic Class type, extract just the class name for the subject
+        if ($type === 'Class') {
+            [$namespace, $className] = namespaceSplit($fullClassName);
+            $subject = $className;
+        } else {
+            $subject = $className;
+            [$namespace, $className] = namespaceSplit($fullClassName);
+        }
 
         $baseNamespace = Configure::read('App.namespace');
         if ($this->plugin) {
@@ -278,11 +333,12 @@ class TestCommand extends BakeCommand
 
         $properties = $this->generateProperties($type, $subject, $fullClassName);
 
-        $io->out("\n" . sprintf('Baking test case for %s ...', $fullClassName), 1, Shell::QUIET);
+        $io->out("\n" . sprintf('Baking test case for %s ...', $fullClassName), 1, ConsoleIo::QUIET);
 
         $contents = $this->createTemplateRenderer()
             ->set('fixtures', $this->_fixtures)
             ->set('plugin', $this->plugin)
+            ->set('hasFixtureFactories', $hasFixtureFactories)
             ->set(compact(
                 'subject',
                 'className',
@@ -297,7 +353,7 @@ class TestCommand extends BakeCommand
                 'uses',
                 'baseNamespace',
                 'subNamespace',
-                'namespace'
+                'namespace',
             ))
             ->generate('Bake.tests/test_case');
 
@@ -309,6 +365,17 @@ class TestCommand extends BakeCommand
         }
 
         return false;
+    }
+
+    /**
+     * Check if the CakePHP Fixture Factories plugin is available
+     *
+     * @return bool
+     */
+    protected function hasFixtureFactories(): bool
+    {
+        return class_exists('CakephpFixtureFactories\Plugin')
+            || class_exists('CakephpFixtureFactories\CakephpFixtureFactoriesPlugin');
     }
 
     /**
@@ -331,7 +398,7 @@ class TestCommand extends BakeCommand
      * @param string $class The classname of the class the test is being generated for.
      * @return object And instance of the class that is going to be tested.
      */
-    public function buildTestSubject(string $type, string $class)
+    public function buildTestSubject(string $type, string $class): object
     {
         if ($type === 'Table') {
             [, $name] = namespaceSplit($class);
@@ -347,7 +414,7 @@ class TestCommand extends BakeCommand
                 ]);
             }
         } elseif ($type === 'Controller') {
-            $instance = new $class(new Request(), new Response());
+            $instance = new $class(new Request());
         } else {
             $instance = new $class();
         }
@@ -370,6 +437,17 @@ class TestCommand extends BakeCommand
         if ($this->plugin) {
             $namespace = str_replace('/', '\\', $this->plugin);
         }
+
+        // For generic Class type, the class name contains the full subnamespace path
+        if ($type === 'Class') {
+            // Strip base namespace if user included it
+            if (str_starts_with($class, $namespace . '\\')) {
+                $class = substr($class, strlen($namespace) + 1);
+            }
+
+            return $namespace . '\\' . $class;
+        }
+
         $suffix = $this->classSuffixes[$type];
         $subSpace = $this->mapType($type);
         if ($suffix && strpos($class, $suffix) === false) {
@@ -404,7 +482,7 @@ class TestCommand extends BakeCommand
      */
     public function mapType(string $type): string
     {
-        if (empty($this->classTypes[$type])) {
+        if (!isset($this->classTypes[$type])) {
             throw new CakeException('Invalid object type: ' . $type);
         }
 
@@ -416,7 +494,7 @@ class TestCommand extends BakeCommand
      * No parent methods will be returned
      *
      * @param string $className Name of class to look at.
-     * @return string[] Array of method names.
+     * @return array<string> Array of method names.
      * @throws \ReflectionException
      */
     public function getTestableMethods(string $className): array
@@ -441,18 +519,17 @@ class TestCommand extends BakeCommand
      * loaded models.
      *
      * @param \Cake\ORM\Table|\Cake\Controller\Controller $subject The object you want to generate fixtures for.
-     * @return string[] Array of fixtures to be included in the test.
+     * @return array<string> Array of fixtures to be included in the test.
      */
-    public function generateFixtureList($subject): array
+    public function generateFixtureList(Table|Controller $subject): array
     {
         $this->_fixtures = [];
         if ($subject instanceof Table) {
             $this->_processModel($subject);
-        } elseif ($subject instanceof Controller) {
+        } else {
             $this->_processController($subject);
         }
 
-        /** @psalm-suppress RedundantFunctionCall */
         return array_values($this->_fixtures);
     }
 
@@ -490,7 +567,7 @@ class TestCommand extends BakeCommand
     protected function _processController(Controller $subject): void
     {
         try {
-            $model = $subject->loadModel();
+            $model = $subject->fetchTable();
         } catch (UnexpectedValueException $exception) {
             // No fixtures needed or possible
             return;
@@ -538,7 +615,7 @@ class TestCommand extends BakeCommand
      *
      * @param string $type The Type of object you are generating tests for eg. controller
      * @param string $fullClassName The full classname of the class the test is being generated for.
-     * @return string[] Constructor snippets for the thing you are building.
+     * @return array<string> Constructor snippets for the thing you are building.
      */
     public function generateConstructor(string $type, string $fullClassName): array
     {
@@ -561,30 +638,31 @@ class TestCommand extends BakeCommand
             $pre = '$view = new View();';
             $construct = "new {$className}(\$view);";
         }
-        if ($type === 'Command') {
-            $construct = '$this->useCommandRunner();';
-        }
         if ($type === 'Component') {
             $pre = '$registry = new ComponentRegistry();';
             $construct = "new {$className}(\$registry);";
-        }
-        if ($type === 'Shell') {
-            $pre = "\$this->io = \$this->getMockBuilder('Cake\Console\ConsoleIo')->getMock();";
-            $construct = "new {$className}(\$this->io);";
-        }
-        if ($type === 'Task') {
-            $pre = "\$this->io = \$this->getMockBuilder('Cake\Console\ConsoleIo')->getMock();";
-            $construct = "new {$className}(\$this->io);";
         }
         if ($type === 'Cell') {
             $pre = "\$this->request = \$this->getMockBuilder('Cake\Http\ServerRequest')->getMock();\n";
             $pre .= "        \$this->response = \$this->getMockBuilder('Cake\Http\Response')->getMock();";
             $construct = "new {$className}(\$this->request, \$this->response);";
         }
-        if ($type === 'ShellHelper' || $type === 'CommandHelper') {
+        if ($type === 'CommandHelper') {
             $pre = "\$this->stub = new ConsoleOutput();\n";
             $pre .= '        $this->io = new ConsoleIo($this->stub);';
             $construct = "new {$className}(\$this->io);";
+        }
+        if ($type === 'Class') {
+            // Check if class has required constructor parameters
+            if (class_exists($fullClassName)) {
+                $reflection = new ReflectionClass($fullClassName);
+                $constructor = $reflection->getConstructor();
+                if (!$constructor || $constructor->getNumberOfRequiredParameters() === 0) {
+                    $construct = "new {$className}();";
+                }
+            } else {
+                $construct = "new {$className}();";
+            }
         }
 
         return [$pre, $construct, $post];
@@ -622,17 +700,7 @@ class TestCommand extends BakeCommand
                 ];
                 break;
 
-            case 'Shell':
-            case 'Task':
-                $properties[] = [
-                    'description' => 'ConsoleIo mock',
-                    'type' => '\Cake\Console\ConsoleIo|\PHPUnit\Framework\MockObject\MockObject',
-                    'name' => 'io',
-                ];
-                break;
-
             case 'CommandHelper':
-            case 'ShellHelper':
                 $properties[] = [
                     'description' => 'ConsoleOutput stub',
                     'type' => '\Cake\TestSuite\Stub\ConsoleOutput',
@@ -646,7 +714,17 @@ class TestCommand extends BakeCommand
                 break;
         }
 
-        if (!in_array($type, ['Controller', 'Command'])) {
+        // Skip test subject property for Controller, Command, and Class types with required constructor params
+        $skipProperty = in_array($type, ['Controller', 'Command'], true);
+        if ($type === 'Class' && class_exists($fullClassName)) {
+            $reflection = new ReflectionClass($fullClassName);
+            $constructor = $reflection->getConstructor();
+            if ($constructor && $constructor->getNumberOfRequiredParameters() > 0) {
+                $skipProperty = true;
+            }
+        }
+
+        if (!$skipProperty) {
             $properties[] = [
                 'description' => 'Test subject',
                 'type' => '\\' . $fullClassName,
@@ -662,7 +740,7 @@ class TestCommand extends BakeCommand
      *
      * @param string $type The Type of object you are generating tests for eg. controller
      * @param string $fullClassName The Classname of the class the test is being generated for.
-     * @return string[] An array containing used classes
+     * @return array<string> An array containing used classes
      */
     public function generateUses(string $type, string $fullClassName): array
     {
@@ -673,7 +751,7 @@ class TestCommand extends BakeCommand
         if ($type === 'Helper') {
             $uses[] = 'Cake\View\View';
         }
-        if ($type === 'ShellHelper' || $type === 'CommandHelper') {
+        if ($type === 'CommandHelper') {
             $uses[] = 'Cake\TestSuite\Stub\ConsoleOutput';
             $uses[] = 'Cake\Console\ConsoleIo';
         }
@@ -737,7 +815,7 @@ class TestCommand extends BakeCommand
         $types = array_merge($types, array_map([$this, 'underscore'], $types));
 
         $parser->setDescription(
-            'Bake test case skeletons for classes.'
+            'Bake test case skeletons for classes.',
         )->addArgument('type', [
             'help' => 'Type of class to bake, can be any of the following:' .
                 ' controller, model, helper, component or behavior.',

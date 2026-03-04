@@ -5,6 +5,17 @@ declare(strict_types=1);
 namespace Brick\VarExporter\Internal\ObjectExporter;
 
 use Brick\VarExporter\Internal\ObjectExporter;
+use Override;
+use ReflectionClass;
+use ReflectionObject;
+use ReflectionProperty;
+
+use function array_key_exists;
+use function array_merge;
+use function method_exists;
+use function preg_match;
+use function spl_object_id;
+use function var_export;
 
 /**
  * Handles any class through direct property access and bound closures.
@@ -14,30 +25,27 @@ use Brick\VarExporter\Internal\ObjectExporter;
  *
  * @internal This class is for internal use, and not part of the public API. It may change at any time without warning.
  */
-class AnyObjectExporter extends ObjectExporter
+final class AnyObjectExporter extends ObjectExporter
 {
-    /**
-     * {@inheritDoc}
-     */
-    public function supports(\ReflectionObject $reflectionObject) : bool
+    #[Override]
+    public function supports(ReflectionObject $reflectionObject): bool
     {
         return true;
     }
 
     /**
-     * {@inheritDoc}
-     *
      * @psalm-suppress MixedAssignment
      */
-    public function export(object $object, \ReflectionObject $reflectionObject, array $path, array $parentIds) : array
+    #[Override]
+    public function export(object $object, ReflectionObject $reflectionObject, array $path, array $parentIds): array
     {
         $lines = $this->getCreateObjectCode($reflectionObject);
 
         $objectAsArray = (array) $object;
 
         $current = $this->exporter->skipDynamicProperties
-            ? new \ReflectionClass($object) // properties from class definition only
-            : $reflectionObject;            // properties from class definition + dynamic properties
+            ? new ReflectionClass($object) // properties from class definition only
+            : $reflectionObject; // properties from class definition + dynamic properties
 
         $isParentClass = false;
 
@@ -70,13 +78,13 @@ class AnyObjectExporter extends ObjectExporter
                 if (array_key_exists($key, $objectAsArray)) {
                     $value = $objectAsArray[$key];
 
-                    if ($property->isPublic() && !(method_exists($property, 'isReadOnly') && $property->isReadOnly())) {
+                    if ($property->isPublic() && ! (method_exists($property, 'isReadOnly') && $property->isReadOnly())) {
                         $publicNonReadonlyProperties[$name] = $value;
                     } else {
                         $nonPublicOrPublicReadonlyProperties[$name] = $value;
                     }
                 } else {
-                    if ($property->isPublic() && !(method_exists($property, 'isReadOnly') && $property->isReadOnly())) {
+                    if ($property->isPublic() && ! (method_exists($property, 'isReadOnly') && $property->isReadOnly())) {
                         $unsetPublicNonReadonlyProperties[] = $name;
                     } else {
                         $unsetNonPublicOrPublicReadonlyProperties[] = $name;
@@ -155,12 +163,8 @@ class AnyObjectExporter extends ObjectExporter
 
     /**
      * Returns the key of the given property in the object-to-array cast.
-     *
-     * @param \ReflectionProperty $property
-     *
-     * @return string
      */
-    private function getPropertyKey(\ReflectionProperty $property) : string
+    private function getPropertyKey(ReflectionProperty $property): string
     {
         $name = $property->getName();
 
@@ -175,12 +179,7 @@ class AnyObjectExporter extends ObjectExporter
         return $name;
     }
 
-    /**
-     * @param string $var
-     *
-     * @return string
-     */
-    private function escapePropName(string $var) : string
+    private function escapePropName(string $var): string
     {
         if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $var) === 1) {
             return $var;

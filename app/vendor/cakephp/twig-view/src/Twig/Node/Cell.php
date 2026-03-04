@@ -36,7 +36,7 @@ class Cell extends Node implements NodeOutputInterface
      *
      * @var bool
      */
-    protected $assign = false;
+    protected bool $assign = false;
 
     /**
      * Constructor.
@@ -51,12 +51,12 @@ class Cell extends Node implements NodeOutputInterface
      */
     public function __construct(
         bool $assign,
-        $variable,
+        mixed $variable,
         AbstractExpression $name,
         ?AbstractExpression $data = null,
         ?AbstractExpression $options = null,
         int $lineno = 0,
-        ?string $tag = null
+        ?string $tag = null,
     ) {
         if ($data === null) {
             $data = new ArrayExpression([], $lineno);
@@ -76,7 +76,7 @@ class Cell extends Node implements NodeOutputInterface
                 'variable' => $variable,
             ],
             $lineno,
-            $tag
+            $tag,
         );
 
         $this->assign = $assign;
@@ -88,7 +88,7 @@ class Cell extends Node implements NodeOutputInterface
      * @param \Twig\Compiler $compiler Compiler.
      * @return void
      */
-    public function compile(Compiler $compiler)
+    public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);
 

@@ -297,6 +297,21 @@ msgstr "Required attribute {0} not found in request"
 msgid "match.er.attrmap.unknown"
 msgstr "Unknown Attribute Map {0}"
 
+msgid "match.er.auth"
+msgstr "Permission Denied"
+
+msgid "match.er.auth.api.failed"
+msgstr "Authentication failed"
+
+msgid "match.er.auth.api.invalid"
+msgstr "Authentication request did not include Username and/or API Key"
+
+msgid "match.er.auth.api.key"
+msgstr "Invalid API Key provided for \"{0}\""
+
+msgid "match.er.auth.api.unknown"
+msgstr "Username \"{0}\" not found in api_users table"
+
 msgid "match.er.bl.line"
 msgstr "Error at line {0}: {1}"
 

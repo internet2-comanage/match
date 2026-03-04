@@ -6,6 +6,14 @@ namespace Brick\VarExporter;
 
 use Brick\VarExporter\Internal\GenericExporter;
 
+use function array_map;
+use function array_shift;
+use function count;
+use function implode;
+use function str_repeat;
+
+use const PHP_EOL;
+
 final class VarExporter
 {
     /**
@@ -50,14 +58,9 @@ final class VarExporter
     /**
      * Formats lists (0-based numeric arrays) containing only scalar values on a single line.
      * Types considered scalar here are int, bool, float, string and null.
-     * This option is a subset of INLINE_ARRAY, and has no effect when INLINE_ARRAY is used.
+     * This option is a subset of INLINE_ARRAY and INLINE_LITERAL_LIST and has no effect when either is used.
      */
     public const INLINE_SCALAR_LIST = 1 << 7;
-
-    /**
-     * @deprecated Please use INLINE_SCALAR_LIST instead.
-     */
-    public const INLINE_NUMERIC_SCALAR_ARRAY = self::INLINE_SCALAR_LIST;
 
     /**
      * Export static vars defined via `use` as variables.
@@ -80,16 +83,21 @@ final class VarExporter
     public const INLINE_ARRAY = 1 << 11;
 
     /**
-     * @param mixed $var       The variable to export.
-     * @param int   $options   A bitmask of options. Possible values are `VarExporter::*` constants.
-     *                         Combine multiple options with a bitwise OR `|` operator.
-     * @param int $indentLevel The base output indentation level.
-     *
-     * @return string
+     * Formats lists (0-based numeric arrays) containing only literal values on a single line.
+     * Values considered literal are: int, float, string, bool, null, and enum values.
+     * This option is a subset of INLINE_ARRAY and has no effect when INLINE_ARRAY is used.
+     */
+    public const INLINE_LITERAL_LIST = 1 << 12;
+
+    /**
+     * @param mixed $var         The variable to export.
+     * @param int   $options     A bitmask of options. Possible values are `VarExporter::*` constants.
+     *                           Combine multiple options with a bitwise OR `|` operator.
+     * @param int   $indentLevel The base output indentation level.
      *
      * @throws ExportException
      */
-    public static function export($var, int $options = 0, int $indentLevel = 0) : string
+    public static function export(mixed $var, int $options = 0, int $indentLevel = 0): string
     {
         $exporter = new GenericExporter($options, $indentLevel);
         $lines = $exporter->export($var, [], []);
@@ -98,14 +106,15 @@ final class VarExporter
             $export = implode(PHP_EOL, $lines);
         } else {
             $firstLine = array_shift($lines);
-            $lines = array_map(function ($line) use ($indentLevel) {
-                return str_repeat('    ', $indentLevel) . $line;
-            }, $lines);
+            $lines = array_map(
+                fn ($line) => str_repeat('    ', $indentLevel) . $line,
+                $lines,
+            );
 
             $export = $firstLine . PHP_EOL . implode(PHP_EOL, $lines);
         }
 
-        if ($options & self::ADD_RETURN) {
+        if (($options & self::ADD_RETURN) !== 0) {
             return 'return ' . $export . ';' . PHP_EOL;
         }
 

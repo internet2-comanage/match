@@ -22,11 +22,7 @@ class ShortListSniff implements Sniff
 		return [T_LIST];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $pointer
-	 */
-	public function process(File $phpcsFile, $pointer): void
+	public function process(File $phpcsFile, int $pointer): void
 	{
 		$fix = $phpcsFile->addFixableError('list(...) is forbidden, use [...] instead.', $pointer, self::CODE_LONG_LIST_USED);
 
@@ -42,8 +38,8 @@ class ShortListSniff implements Sniff
 
 		$phpcsFile->fixer->beginChangeset();
 		FixerHelper::removeBetweenIncluding($phpcsFile, $pointer, $startPointer - 1);
-		$phpcsFile->fixer->replaceToken($startPointer, '[');
-		$phpcsFile->fixer->replaceToken($endPointer, ']');
+		FixerHelper::replace($phpcsFile, $startPointer, '[');
+		FixerHelper::replace($phpcsFile, $endPointer, ']');
 		$phpcsFile->fixer->endChangeset();
 	}
 

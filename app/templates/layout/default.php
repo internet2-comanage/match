@@ -25,26 +25,16 @@
  * @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
  */
 
-declare(strict_types = 1);
-
-// As a general rule, all Match pages are post-login and so shouldn't be cached
-header("Expires: Thursday, 10-Jan-69 00:00:00 GMT");
-header("Cache-Control: no-store, no-cache, max-age=0, must-revalidate");
-header("Pragma: no-cache");
-header("Content-Security-Policy: frame-ancestors 'self'");
-
-// Add X-UA-Compatible header for IE
-if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE') !== false)) {
-  header('X-UA-Compatible: IE=edge,chrome=1');
-}
+  declare(strict_types = 1);
+  print $this->element('httpHeaders');
 ?>
 <!DOCTYPE html>
-<html lang="<?= __('match.meta.lang'); ?>">
+<html lang="<?= __('match.meta.lang') ?>">
   <head>
-    <?= $this->Html->meta('viewport', 'width=device-width, initial-scale=1.0') . "\n"; ?>
+    <?= $this->Html->meta('viewport', 'width=device-width, initial-scale=1.0') . "\n" ?>
     <?= $this->Html->charset(); ?>
     
-    <title><?= (!empty($vv_title) ? $vv_title : __('match.meta.match')); ?></title>
+    <title><?= (!empty($vv_title) ? $vv_title : __('match.meta.match')) ?></title>
     <!-- <?php
       // Include version number, but only if logged in
       if(!empty($vv_user)) {
@@ -53,7 +43,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     ?> -->
     
     <!-- favicon.ico -->
-    <?= $this->Html->meta('favicon.ico', '/favicon.ico', array('type' => 'icon')) . "\n"; ?>
+    <?= $this->Html->meta('favicon.ico', '/favicon.ico', array('type' => 'icon')) . "\n" ?>
 
     <!-- Load CSS -->
     <?= $this->Html->css([
@@ -61,7 +51,12 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
       'co-color',
       'co-base',
       'co-responsive'
-    ]) . "\n"; ?>
+    ]) . "\n" ?>
+
+    <!-- Load jQuery at the top -->
+    <?= $this->Html->script([
+      'jquery/jquery.min.js'
+    ]) . "\n" ?>
 
     <!-- Include external files and scripts -->
     <?= $this->fetch('meta') ?>
@@ -76,13 +71,9 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     $bodyClasses = $controller_stripped . ' ' .$action_stripped;
 
     // add further body classes as needed
-    if($this->getRequest()->getSession()->check('Auth.User') != NULL) {
-      $bodyClasses .= ' logged-in';
-    } else {
-      $bodyClasses .= ' logged-out';
-    }
+    $bodyClasses .= !empty($vv_user) ? ' logged-in' : ' logged-out';
   ?>
-  <body class="<?= $bodyClasses ?>" onload="js_onload_call_hooks()">
+  <body class="<?= $bodyClasses ?>">
     <div id="skip-to-content-box">
       <a href="#content-start" id="skip-to-content" class="nospin"><?= __('match.op.skip_to_content') ?></a>
     </div>
@@ -94,7 +85,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
           <div id="co-hamburger"><em class="material-icons">menu</em></div>
         <?php endif; // vv_user ?>
         <nav id="top-menu">
-          <?= $this->element('menuTop'); ?>
+          <?= $this->element('menuTop') ?>
         </nav>
       </div>
 
@@ -106,11 +97,11 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
               ['controller' => 'Matchgrids',
                 'action' => 'manage',
                 $vv_cur_mg->id],
-              ['escape' => false]);
+              ['escape' => false])
               // XXX Insert quick matchgrid selector here.
             ?>
           <?php else: ?>
-            <?= $this->Html->link(__('match.meta.match'), '/'); ?>
+            <?= $this->Html->link(__('match.meta.match'), '/') ?>
           <?php endif; ?>
         </div>
 
@@ -121,7 +112,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
               array(
                 'alt' => __('match.meta.logo')
               )
-            );
+            )
           ?>
         </div>
       </header>
@@ -130,7 +121,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
         <?php if(!empty($vv_user && !empty($vv_cur_mg))): ?>
           <div id="navigation-drawer">
             <nav id="navigation" aria-label="main menu">
-              <?= $this->element('menuMain'); ?>
+              <?= $this->element('menuMain') ?>
             </nav>
           </div>
         <?php endif ?>
@@ -141,7 +132,7 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
               <?php if(!($controller_stripped == 'matchgrids' && $action_stripped == 'select')): ?>
                 <!-- insert breadcrumbs on all but the front (select matchgrid) page -->
                 <div id="breadcrumbs">
-                  <?= $this->element('breadcrumbs'); ?>
+                  <?= $this->element('breadcrumbs') ?>
                 </div>
               <?php endif; ?>
 
@@ -149,14 +140,14 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
               <a id="content-start"></a>
 
               <!-- insert the page internal content -->
-              <?= $this->fetch('content'); ?>
+              <?= $this->fetch('content') ?>
             </div>
           </div>
         </main>
       </div>
 
       <footer id="co-footer">
-        <?= $this->element('footer'); ?>
+        <?= $this->element('footer') ?>
       </footer>
       
     </div>
@@ -165,21 +156,18 @@ if(isset($_SERVER['HTTP_USER_AGENT']) && (strpos($_SERVER['HTTP_USER_AGENT'], 'M
     <div id="co-loading"><span></span><span></span><span></span></div>
 
     <!-- modal dialog box -->
-    <?= $this->element('dialog'); ?>
+    <?= $this->element('dialog') ?>
     
     <!-- Load Javascript -->
     <?= $this->Html->script([
-      'jquery/jquery.min.js',
       'bootstrap/bootstrap.bundle.min.js',
       'js-cookie/js.cookie-2.1.3.min.js',
-      'jquery/noty/jquery.noty.js',
-      'jquery/noty/layouts/topCenter.js',
-      'jquery/noty/themes/comanage.js',
-      'comanage.js'
-    ]) . "\n"; ?>
+      'comanage/match-lib.js',
+      'comanage/match-onload.js'
+    ]) . "\n" ?>
     
-    <!-- COmanage JavaScript onload scripts -->
-    <?= $this->element('javascript'); ?>
+    <!-- Render Flash Messages when present -->
+    <?= $this->Flash->render() ?>
     
   </body>
 </html>

@@ -39,7 +39,7 @@ use \App\Lib\Match\AttributeManager;
 use \App\Lib\Match\MatchService;
 
 class MatchgridRecordsController extends StandardController {
-  public $pagination = [
+  public array $pagination = [
     'order' => [
       'sor' => 'asc',
       'sorid' => 'asc',
@@ -403,9 +403,9 @@ class MatchgridRecordsController extends StandardController {
   public function isAuthorized(Array $user) {
     $mgid = isset($this->cur_mg->id) ? $this->cur_mg->id : null;
     
-    $platformAdmin = $this->Authorization->isPlatformAdmin($user['username']);
+    $platformAdmin = $this->MatchAuth->isPlatformAdmin($user['username']);
     
-    $mgAdmin = $this->Authorization->isMatchAdmin($user['username'], $mgid);
+    $mgAdmin = $this->MatchAuth->isMatchAdmin($user['username'], $mgid);
     
     $p = [
       'add'       => $platformAdmin || $mgAdmin,

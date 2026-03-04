@@ -22,6 +22,7 @@ use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use SlevomatCodingStandard\Helpers\Annotation;
 use SlevomatCodingStandard\Helpers\AnnotationHelper;
 use SlevomatCodingStandard\Helpers\AnnotationTypeHelper;
+use SlevomatCodingStandard\Helpers\AttributeHelper;
 use SlevomatCodingStandard\Helpers\DocCommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
@@ -35,7 +36,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
-use function array_merge;
+use function array_push;
 use function array_unique;
 use function array_values;
 use function count;
@@ -95,11 +96,7 @@ class ParameterTypeHintSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $functionPointer
-	 */
-	public function process(File $phpcsFile, $functionPointer): void
+	public function process(File $phpcsFile, int $functionPointer): void
 	{
 		$this->enableObjectTypeHint = SniffSettingsHelper::isEnabledByPhpVersion($this->enableObjectTypeHint, 70200);
 		$this->enableMixedTypeHint = SniffSettingsHelper::isEnabledByPhpVersion($this->enableMixedTypeHint, 80000);
@@ -111,10 +108,6 @@ class ParameterTypeHintSniff implements Sniff
 		);
 
 		if (SuppressHelper::isSniffSuppressed($phpcsFile, $functionPointer, self::NAME)) {
-			return;
-		}
-
-		if (DocCommentHelper::hasInheritdocAnnotation($phpcsFile, $functionPointer)) {
 			return;
 		}
 
@@ -146,6 +139,9 @@ class ParameterTypeHintSniff implements Sniff
 		array $prefixedParametersAnnotations
 	): void
 	{
+		$isInherited = AttributeHelper::hasAttribute($phpcsFile, $functionPointer, '\Override')
+			|| DocCommentHelper::hasInheritdocAnnotation($phpcsFile, $functionPointer);
+
 		$suppressNameAnyTypeHint = self::getSniffName(self::CODE_MISSING_ANY_TYPE_HINT);
 		$isSuppressedAnyTypeHint = SuppressHelper::isSniffSuppressed($phpcsFile, $functionPointer, $suppressNameAnyTypeHint);
 
@@ -179,7 +175,7 @@ class ParameterTypeHintSniff implements Sniff
 
 				$visibilityPointer = TokenHelper::findNextEffective($phpcsFile, $pointerBeforeParameter + 1);
 
-				$isPropertyPromotion = in_array($tokens[$visibilityPointer]['code'], Tokens::$scopeModifiers, true);
+				$isPropertyPromotion = in_array($tokens[$visibilityPointer]['code'], Tokens::SCOPE_MODIFIERS, true);
 			}
 
 			if (
@@ -192,6 +188,10 @@ class ParameterTypeHintSniff implements Sniff
 
 				if ($isSuppressedAnyTypeHint) {
 					$suppressedErrors++;
+					continue;
+				}
+
+				if ($isInherited) {
 					continue;
 				}
 
@@ -307,9 +307,9 @@ class ParameterTypeHintSniff implements Sniff
 			foreach ($typeHints as $typeHint) {
 				if ($this->enableUnionTypeHint && TypeHintHelper::isUnofficialUnionTypeHint($typeHint)) {
 					$canTryUnionTypeHint = true;
-					$typeHintsWithConvertedUnion = array_merge(
+					array_push(
 						$typeHintsWithConvertedUnion,
-						TypeHintHelper::convertUnofficialUnionTypeHintToOfficialTypeHints($typeHint),
+						...TypeHintHelper::convertUnofficialUnionTypeHintToOfficialTypeHints($typeHint),
 					);
 				} else {
 					$typeHintsWithConvertedUnion[] = $typeHint;
@@ -359,6 +359,10 @@ class ParameterTypeHintSniff implements Sniff
 
 			if ($isSuppressedNativeTypeHint) {
 				$suppressedErrors++;
+				continue;
+			}
+
+			if ($isInherited) {
 				continue;
 			}
 
@@ -421,7 +425,8 @@ class ParameterTypeHintSniff implements Sniff
 			} while (true);
 
 			$phpcsFile->fixer->beginChangeset();
-			$phpcsFile->fixer->addContentBefore(
+			FixerHelper::addBefore(
+				$phpcsFile,
 				$beforeParameterPointer,
 				sprintf('%s ', $parameterTypeHint),
 			);
@@ -454,6 +459,9 @@ class ParameterTypeHintSniff implements Sniff
 		array $prefixedParametersAnnotations
 	): void
 	{
+		$isInherited = AttributeHelper::hasAttribute($phpcsFile, $functionPointer, '\Override')
+			|| DocCommentHelper::hasInheritdocAnnotation($phpcsFile, $functionPointer);
+
 		$suppressName = self::getSniffName(self::CODE_MISSING_TRAVERSABLE_TYPE_HINT_SPECIFICATION);
 		$isSniffSuppressed = SuppressHelper::isSniffSuppressed($phpcsFile, $functionPointer, $suppressName);
 		$suppressUseless = true;
@@ -488,7 +496,7 @@ class ParameterTypeHintSniff implements Sniff
 			if ($hasTraversableTypeHint && !array_key_exists($parameterName, $parametersAnnotations)) {
 				$suppressUseless = false;
 
-				if (!$isSniffSuppressed) {
+				if (!$isSniffSuppressed && !$isInherited) {
 					$phpcsFile->addError(
 						sprintf(
 							'%s %s() does not have @param annotation for its traversable parameter %s.',
@@ -536,7 +544,7 @@ class ParameterTypeHintSniff implements Sniff
 
 			$suppressUseless = false;
 
-			if ($isSniffSuppressed) {
+			if ($isSniffSuppressed || $isInherited) {
 				continue;
 			}
 
@@ -668,14 +676,12 @@ class ParameterTypeHintSniff implements Sniff
 	 */
 	private function getTraversableTypeHints(): array
 	{
-		if ($this->normalizedTraversableTypeHints === null) {
-			$this->normalizedTraversableTypeHints = array_map(
-				static fn (string $typeHint): string => NamespaceHelper::isFullyQualifiedName($typeHint)
-						? $typeHint
-						: sprintf('%s%s', NamespaceHelper::NAMESPACE_SEPARATOR, $typeHint),
-				SniffSettingsHelper::normalizeArray($this->traversableTypeHints),
-			);
-		}
+		$this->normalizedTraversableTypeHints ??= array_map(
+			static fn (string $typeHint): string => NamespaceHelper::isFullyQualifiedName($typeHint)
+					? $typeHint
+					: sprintf('%s%s', NamespaceHelper::NAMESPACE_SEPARATOR, $typeHint),
+			SniffSettingsHelper::normalizeArray($this->traversableTypeHints),
+		);
 		return $this->normalizedTraversableTypeHints;
 	}
 

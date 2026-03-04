@@ -36,4 +36,6 @@ session_start();
 
 unset($_SESSION['Auth']);
 
+header('Clear-Site-Data: "cookies"');
 header("Location: " . "/match");
+

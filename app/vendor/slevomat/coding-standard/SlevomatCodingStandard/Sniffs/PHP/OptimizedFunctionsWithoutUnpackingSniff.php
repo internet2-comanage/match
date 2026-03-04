@@ -29,14 +29,10 @@ class OptimizedFunctionsWithoutUnpackingSniff implements Sniff
 	 */
 	public function register(): array
 	{
-		return TokenHelper::getOnlyNameTokenCodes();
+		return TokenHelper::NAME_TOKEN_CODES;
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $pointer
-	 */
-	public function process(File $phpcsFile, $pointer): void
+	public function process(File $phpcsFile, int $pointer): void
 	{
 		$previousTokenPointer = TokenHelper::findPreviousEffective($phpcsFile, $pointer - 1);
 		$openBracketPointer = TokenHelper::findNextEffective($phpcsFile, $pointer + 1);
@@ -50,7 +46,7 @@ class OptimizedFunctionsWithoutUnpackingSniff implements Sniff
 			return;
 		}
 		/** @var int $tokenBeforeInvocationPointer */
-		$tokenBeforeInvocationPointer = TokenHelper::findPreviousExcluding($phpcsFile, TokenHelper::getNameTokenCodes(), $pointer);
+		$tokenBeforeInvocationPointer = TokenHelper::findPreviousExcluding($phpcsFile, TokenHelper::NAME_TOKEN_CODES, $pointer);
 		$invokedName = TokenHelper::getContent($phpcsFile, $tokenBeforeInvocationPointer + 1, $pointer);
 		$useName = sprintf('function %s', $invokedName);
 
@@ -84,9 +80,7 @@ class OptimizedFunctionsWithoutUnpackingSniff implements Sniff
 			&& $tokens[$lastArgumentSeparatorPointer]['level'] !== $tokens[$openBracketPointer]['level']
 		);
 
-		if ($lastArgumentSeparatorPointer === null) {
-			$lastArgumentSeparatorPointer = $openBracketPointer;
-		}
+		$lastArgumentSeparatorPointer ??= $openBracketPointer;
 
 		/** @var int $nextTokenAfterSeparatorPointer */
 		$nextTokenAfterSeparatorPointer = TokenHelper::findNextEffective(

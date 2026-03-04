@@ -31,11 +31,7 @@ class DisallowMultiConstantDefinitionSniff implements Sniff
 		return [T_CONST];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $constantPointer
-	 */
-	public function process(File $phpcsFile, $constantPointer): void
+	public function process(File $phpcsFile, int $constantPointer): void
 	{
 		$tokens = $phpcsFile->getTokens();
 
@@ -72,7 +68,7 @@ class DisallowMultiConstantDefinitionSniff implements Sniff
 		}
 
 		$possibleVisibilityPointer = TokenHelper::findPreviousEffective($phpcsFile, $constantPointer - 1);
-		$visibilityPointer = in_array($tokens[$possibleVisibilityPointer]['code'], Tokens::$scopeModifiers, true)
+		$visibilityPointer = in_array($tokens[$possibleVisibilityPointer]['code'], Tokens::SCOPE_MODIFIERS, true)
 			? $possibleVisibilityPointer
 			: null;
 		$visibility = $visibilityPointer !== null ? $tokens[$possibleVisibilityPointer]['content'] : null;
@@ -97,14 +93,14 @@ class DisallowMultiConstantDefinitionSniff implements Sniff
 
 		$phpcsFile->fixer->beginChangeset();
 
-		$phpcsFile->fixer->addContent($constantPointer, ' ');
+		FixerHelper::add($phpcsFile, $constantPointer, ' ');
 
 		FixerHelper::removeBetween($phpcsFile, $constantPointer, $pointerAfterConst);
 
 		foreach ($commaPointers as $commaPointer) {
 			FixerHelper::removeBetween($phpcsFile, $data[$commaPointer]['pointerBeforeComma'], $commaPointer);
-
-			$phpcsFile->fixer->replaceToken(
+			FixerHelper::replace(
+				$phpcsFile,
 				$commaPointer,
 				sprintf(
 					';%s%s%s%sconst ',

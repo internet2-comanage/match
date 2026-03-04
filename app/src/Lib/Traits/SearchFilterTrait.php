@@ -91,10 +91,11 @@ trait SearchFilterTrait {
    * @param  bool   $substring     Whether substring searching is permitted for this attribute
    */
   
-  public function setSearchFilter(string $attribute,
-                                  bool   $caseSensitive=false,
-                                  string $label=null,
-                                  bool   $substring=true) {
+  public function setSearchFilter(string  $attribute,
+                                  bool    $caseSensitive=false,
+                                  ?string $label=null,
+                                  bool    $substring=true
+  ) {
     $this->searchFilters[$attribute] = compact('caseSensitive', 'label', 'substring');
   }
   

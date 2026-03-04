@@ -35,7 +35,7 @@ class TraitUseSpacingSniff implements Sniff
 
 	public int $linesCountBetweenUses = 0;
 
-	public int $linesCountAfterLastUse = 1;
+	public ?int $linesCountAfterLastUse = 1;
 
 	public int $linesCountAfterLastUseWhenLastInClass = 1;
 
@@ -52,18 +52,14 @@ class TraitUseSpacingSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $classPointer
-	 */
-	public function process(File $phpcsFile, $classPointer): void
+	public function process(File $phpcsFile, int $classPointer): void
 	{
 		$this->linesCountBeforeFirstUse = SniffSettingsHelper::normalizeInteger($this->linesCountBeforeFirstUse);
 		$this->linesCountBeforeFirstUseWhenFirstInClass = SniffSettingsHelper::normalizeNullableInteger(
 			$this->linesCountBeforeFirstUseWhenFirstInClass,
 		);
 		$this->linesCountBetweenUses = SniffSettingsHelper::normalizeInteger($this->linesCountBetweenUses);
-		$this->linesCountAfterLastUse = SniffSettingsHelper::normalizeInteger($this->linesCountAfterLastUse);
+		$this->linesCountAfterLastUse = SniffSettingsHelper::normalizeNullableInteger($this->linesCountAfterLastUse);
 		$this->linesCountAfterLastUseWhenLastInClass = SniffSettingsHelper::normalizeInteger($this->linesCountAfterLastUseWhenLastInClass);
 
 		$usePointers = ClassHelper::getTraitUsePointers($phpcsFile, $classPointer);
@@ -86,9 +82,9 @@ class TraitUseSpacingSniff implements Sniff
 		/** @var int $pointerBeforeFirstUse */
 		$pointerBeforeFirstUse = TokenHelper::findPreviousNonWhitespace($phpcsFile, $firstUsePointer - 1);
 
-		if (in_array($tokens[$pointerBeforeFirstUse]['code'], Tokens::$commentTokens, true)) {
+		if (in_array($tokens[$pointerBeforeFirstUse]['code'], Tokens::COMMENT_TOKENS, true)) {
 			$pointerBeforeFirstUse = TokenHelper::findPreviousEffective($phpcsFile, $pointerBeforeFirstUse - 1);
-			$useStartPointer = TokenHelper::findNext($phpcsFile, Tokens::$commentTokens, $pointerBeforeFirstUse + 1);
+			$useStartPointer = TokenHelper::findNext($phpcsFile, Tokens::COMMENT_TOKENS, $pointerBeforeFirstUse + 1);
 		}
 
 		$isAtTheStartOfClass = $tokens[$pointerBeforeFirstUse]['code'] === T_OPEN_CURLY_BRACKET;
@@ -175,6 +171,11 @@ class TraitUseSpacingSniff implements Sniff
 		$whitespaceAfterLastUse = TokenHelper::getContent($phpcsFile, $lastUseEndPointer + 1, $whitespaceEnd);
 
 		$requiredLinesCountAfterLastUse = $isAtTheEndOfClass ? $this->linesCountAfterLastUseWhenLastInClass : $this->linesCountAfterLastUse;
+
+		if ($requiredLinesCountAfterLastUse === null) {
+			return;
+		}
+
 		$actualLinesCountAfterLastUse = substr_count($whitespaceAfterLastUse, $phpcsFile->eolChar) - 1;
 
 		if ($actualLinesCountAfterLastUse === $requiredLinesCountAfterLastUse) {
@@ -234,10 +235,10 @@ class TraitUseSpacingSniff implements Sniff
 			$useStartPointer = $usePointer;
 			$pointerBeforeUse = TokenHelper::findPreviousNonWhitespace($phpcsFile, $usePointer - 1);
 
-			if (in_array($tokens[$pointerBeforeUse]['code'], Tokens::$commentTokens, true)) {
+			if (in_array($tokens[$pointerBeforeUse]['code'], Tokens::COMMENT_TOKENS, true)) {
 				$useStartPointer = TokenHelper::findNext(
 					$phpcsFile,
-					Tokens::$commentTokens,
+					Tokens::COMMENT_TOKENS,
 					TokenHelper::findPreviousEffective($phpcsFile, $pointerBeforeUse - 1) + 1,
 				);
 			}

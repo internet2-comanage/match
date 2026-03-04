@@ -2,15 +2,18 @@
 
 namespace SlevomatCodingStandard\Sniffs\Functions;
 
+use Exception;
 use PHP_CodeSniffer\Files\File;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\IndentationHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
+use UnexpectedValueException;
 use function array_unique;
 use function count;
 use function in_array;
 use function ltrim;
+use function preg_match;
 use function sprintf;
 use function strlen;
 use function trim;
@@ -27,16 +30,31 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 {
 
 	public const CODE_REQUIRED_MULTI_LINE_CALL = 'RequiredMultiLineCall';
+	private const DEFAULT_MIN_LINE_LENGTH = 121;
 
-	public int $minLineLength = 121;
+	public ?int $minLineLength = null;
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $stringPointer
-	 */
-	public function process(File $phpcsFile, $stringPointer): void
+	public ?int $minParametersCount = null;
+
+	/** @var list<string> */
+	public array $excludedCallPatterns = [];
+
+	/** @var list<string>|null */
+	public ?array $excludedCallNormalizedPatterns = null;
+
+	public function process(File $phpcsFile, int $stringPointer): void
 	{
-		$this->minLineLength = SniffSettingsHelper::normalizeInteger($this->minLineLength);
+		$this->minLineLength = SniffSettingsHelper::normalizeNullableInteger($this->minLineLength);
+		$this->minParametersCount = SniffSettingsHelper::normalizeNullableInteger($this->minParametersCount);
+
+		if ($this->minLineLength !== null && $this->minParametersCount !== null) {
+			throw new UnexpectedValueException('Either minLineLength or minParametersCount can be set.');
+		}
+
+		// Backward compatibility if no configuration provided
+		if ($this->minLineLength === null && $this->minParametersCount === null) {
+			$this->minLineLength = self::DEFAULT_MIN_LINE_LENGTH;
+		}
 
 		if (!$this->isCall($phpcsFile, $stringPointer)) {
 			return;
@@ -113,14 +131,14 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 
 		$firstNonWhitespaceOnLine = TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $stringPointer);
 		$indentation = IndentationHelper::getIndentation($phpcsFile, $firstNonWhitespaceOnLine);
-		$oneIndentation = IndentationHelper::getOneIndentationLevel($indentation);
+		$oneIndentation = IndentationHelper::getOneIndentationLevel($phpcsFile);
 
 		if (!$this->shouldReportError(
 			$lineLength,
 			$lineStart,
 			$lineEnd,
 			count($parametersPointers),
-			strlen(IndentationHelper::convertTabsToSpaces($phpcsFile, $oneIndentation)),
+			strlen($oneIndentation),
 		)) {
 			return;
 		}
@@ -128,6 +146,13 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 		$previousPointer = TokenHelper::findPreviousEffective($phpcsFile, $stringPointer - 1);
 
 		$name = ltrim($tokens[$stringPointer]['content'], '\\');
+
+		if (
+			count($this->excludedCallPatterns) !== 0
+			&& $this->isCallNameInPatterns($name, $this->getExcludedCallNormalizedPatterns())
+		) {
+			return;
+		}
 
 		if (in_array($tokens[$previousPointer]['code'], [T_OBJECT_OPERATOR, T_DOUBLE_COLON], true)) {
 			$error = sprintf('Call of method %s() should be split to more lines.', $name);
@@ -143,23 +168,23 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 			return;
 		}
 
-		$parametersIndentation = IndentationHelper::addIndentation($indentation);
+		$parametersIndentation = IndentationHelper::addIndentation($phpcsFile, $indentation);
 
 		$phpcsFile->fixer->beginChangeset();
 
 		for ($i = $parenthesisOpenerPointer + 1; $i < $parenthesisCloserPointer; $i++) {
 			if (in_array($i, $parametersPointers, true)) {
 				FixerHelper::removeWhitespaceBefore($phpcsFile, $i);
-				$phpcsFile->fixer->addContentBefore($i, $phpcsFile->eolChar . $parametersIndentation);
+				FixerHelper::addBefore($phpcsFile, $i, $phpcsFile->eolChar . $parametersIndentation);
 			} elseif ($tokens[$i]['content'] === $phpcsFile->eolChar) {
-				$phpcsFile->fixer->addContent($i, $oneIndentation);
+				FixerHelper::add($phpcsFile, $i, $oneIndentation);
 			} else {
 				// Create conflict so inner calls are fixed in next loop
-				$phpcsFile->fixer->replaceToken($i, $tokens[$i]['content']);
+				FixerHelper::replace($phpcsFile, $i, $tokens[$i]['content']);
 			}
 		}
 
-		$phpcsFile->fixer->addContentBefore($parenthesisCloserPointer, $phpcsFile->eolChar . $indentation);
+		FixerHelper::addBefore($phpcsFile, $parenthesisCloserPointer, $phpcsFile->eolChar . $indentation);
 
 		$phpcsFile->fixer->endChangeset();
 	}
@@ -167,11 +192,10 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 	private function shouldBeSkipped(File $phpcsFile, int $stringPointer, int $parenthesisCloserPointer): bool
 	{
 		$tokens = $phpcsFile->getTokens();
-		$nameTokenCodes = TokenHelper::getOnlyNameTokenCodes();
 
 		$searchStartPointer = TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $stringPointer);
 		while (true) {
-			$stringPointerBefore = TokenHelper::findNext($phpcsFile, $nameTokenCodes, $searchStartPointer, $stringPointer);
+			$stringPointerBefore = TokenHelper::findNext($phpcsFile, TokenHelper::NAME_TOKEN_CODES, $searchStartPointer, $stringPointer);
 
 			if ($stringPointerBefore === null) {
 				break;
@@ -191,7 +215,12 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 		$lastPointerOnLine = TokenHelper::findLastTokenOnLine($phpcsFile, $parenthesisCloserPointer);
 		$searchStartPointer = $parenthesisCloserPointer + 1;
 		while (true) {
-			$stringPointerAfter = TokenHelper::findNext($phpcsFile, $nameTokenCodes, $searchStartPointer, $lastPointerOnLine + 1);
+			$stringPointerAfter = TokenHelper::findNext(
+				$phpcsFile,
+				TokenHelper::NAME_TOKEN_CODES,
+				$searchStartPointer,
+				$lastPointerOnLine + 1,
+			);
 
 			if ($stringPointerAfter === null) {
 				break;
@@ -228,7 +257,11 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 			return true;
 		}
 
-		if ($lineLength < $this->minLineLength) {
+		if ($this->minLineLength !== null && $lineLength < $this->minLineLength) {
+			return false;
+		}
+
+		if ($this->minParametersCount !== null && $parametersCount < $this->minParametersCount) {
 			return false;
 		}
 
@@ -237,6 +270,33 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 		}
 
 		return strlen(trim($lineStart) . trim($lineEnd)) > $indentationLength;
+	}
+
+	/**
+	 * @param list<string> $normalizedPatterns
+	 */
+	private function isCallNameInPatterns(string $callName, array $normalizedPatterns): bool
+	{
+		foreach ($normalizedPatterns as $pattern) {
+			if (!SniffSettingsHelper::isValidRegularExpression($pattern)) {
+				throw new Exception(sprintf('%s is not valid PCRE pattern.', $pattern));
+			}
+
+			if (preg_match($pattern, $callName) !== 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function getExcludedCallNormalizedPatterns(): array
+	{
+		$this->excludedCallNormalizedPatterns ??= SniffSettingsHelper::normalizeArray($this->excludedCallPatterns);
+		return $this->excludedCallNormalizedPatterns;
 	}
 
 }

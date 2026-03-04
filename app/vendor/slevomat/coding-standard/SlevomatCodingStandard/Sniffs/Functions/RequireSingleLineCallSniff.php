@@ -36,11 +36,7 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 
 	public bool $ignoreWithComplexParameter = true;
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $stringPointer
-	 */
-	public function process(File $phpcsFile, $stringPointer): void
+	public function process(File $phpcsFile, int $stringPointer): void
 	{
 		$this->maxLineLength = SniffSettingsHelper::normalizeInteger($this->maxLineLength);
 
@@ -63,7 +59,7 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 
 		if (TokenHelper::findNext(
 			$phpcsFile,
-			array_merge(TokenHelper::$inlineCommentTokenCodes, Tokens::$heredocTokens),
+			array_merge(TokenHelper::INLINE_COMMENT_TOKEN_CODES, Tokens::HEREDOC_TOKENS),
 			$parenthesisOpenerPointer + 1,
 			$parenthesisCloserPointer,
 		) !== null) {
@@ -94,11 +90,10 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 
 			// Contains inner call
 			$callSearchStartPointer = $parenthesisOpenerPointer + 1;
-			$nameTokenCodes = TokenHelper::getOnlyNameTokenCodes();
 			while (true) {
 				$innerStringPointer = TokenHelper::findNext(
 					$phpcsFile,
-					$nameTokenCodes,
+					TokenHelper::NAME_TOKEN_CODES,
 					$callSearchStartPointer,
 					$parenthesisCloserPointer,
 				);
@@ -148,7 +143,7 @@ class RequireSingleLineCallSniff extends AbstractLineCall
 
 		$phpcsFile->fixer->beginChangeset();
 
-		$phpcsFile->fixer->addContent($parenthesisOpenerPointer, $call);
+		FixerHelper::add($phpcsFile, $parenthesisOpenerPointer, $call);
 
 		FixerHelper::removeBetween($phpcsFile, $parenthesisOpenerPointer, $parenthesisCloserPointer);
 

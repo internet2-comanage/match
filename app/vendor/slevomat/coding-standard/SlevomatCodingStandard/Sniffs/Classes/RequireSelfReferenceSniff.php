@@ -31,11 +31,7 @@ class RequireSelfReferenceSniff implements Sniff
 		];
 	}
 
-	/**
-	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
-	 * @param int $openTagPointer
-	 */
-	public function process(File $phpcsFile, $openTagPointer): void
+	public function process(File $phpcsFile, int $openTagPointer): void
 	{
 		if (TokenHelper::findPrevious($phpcsFile, T_OPEN_TAG, $openTagPointer - 1) !== null) {
 			return;
@@ -103,10 +99,14 @@ class RequireSelfReferenceSniff implements Sniff
 					'self',
 					$attributeContent,
 				);
-				$phpcsFile->fixer->replaceToken($referencedName->getStartPointer(), $fixedAttributeContent);
+				FixerHelper::replace(
+					$phpcsFile,
+					$referencedName->getStartPointer(),
+					$fixedAttributeContent,
+				);
 
 			} else {
-				$phpcsFile->fixer->replaceToken($referencedName->getStartPointer(), 'self');
+				FixerHelper::replace($phpcsFile, $referencedName->getStartPointer(), 'self');
 			}
 
 			FixerHelper::removeBetweenIncluding($phpcsFile, $referencedName->getStartPointer() + 1, $referencedName->getEndPointer());

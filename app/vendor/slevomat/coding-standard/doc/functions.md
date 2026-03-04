@@ -43,6 +43,8 @@ Enforces function call to be split to more lines so each parameter is on its own
 Sniff provides the following settings:
 
 * `minLineLength`: specifies min line length to enforce call to be split. Use 0 value to enforce for all calls, regardless of length.
+* `minParametersCount`: specifies min parameters count to enforce call to be split.
+* `excludedCallPatterns`: allows to configure which calls are excluded from sniff detection. This is an array of regular expressions (PCRE) with delimiters.
 
 #### SlevomatCodingStandard.Functions.RequireSingleLineCall 🔧
 
@@ -130,6 +132,10 @@ Looks for unused inherited variables passed to closure via `use`.
 #### SlevomatCodingStandard.Functions.UnusedParameter 🚧
 
 Looks for unused parameters.
+
+This sniff provides the following setting:
+
+* `allowedParameterPatterns`: allows to configure which parameters are always allowed, even if unused. This is an array of regular expressions (PCRE) with delimiters, but without the leading `$` from variable names. (For example, use `[/^_/]` to allow parameters that start with an underscore, like `$_unused`.)
 
 #### SlevomatCodingStandard.Functions.UselessParameterDefaultValue 🚧
 

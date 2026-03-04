@@ -93,23 +93,61 @@ if (elem) {
     };
   };
 
-  // Bind on ready callbacks to DOMContentLoaded (native js) and turbolinks:load
-  // Turbolinks replaces the body and merges the head of an HTML page.
+  const proxyFetch = () => {
+    if (!window.fetch) return; // in case browser doesn’t support fetch
+    const proxied = window.fetch;
+
+    window.fetch = async function (...args) {
+      const [input, init = {}] = args;
+      const method = (init.method || 'GET').toUpperCase();
+      const url = typeof input === 'string' ? input : input.url;
+
+      let response;
+      try {
+        response = await proxied.apply(this, args);
+
+        const debugId = response.headers.get('X-DEBUGKIT-ID');
+        if (debugId) {
+          const params = {
+            requestId: debugId,
+            status: response.status,
+            date: new Date(),
+            method,
+            url,
+            type: response.headers.get('Content-Type'),
+          };
+          iframe.contentWindow.postMessage(`ajax-completed$$${JSON.stringify(params)}`, window.location.origin);
+        }
+        return response;
+      } catch (error) {
+        // still notify iframe of a failed fetch if needed
+        const params = {
+          requestId: null,
+          status: 0,
+          date: new Date(),
+          method,
+          url,
+          type: null,
+          error: error.message,
+        };
+        iframe.contentWindow.postMessage(`ajax-completed$$${JSON.stringify(params)}`, window.location.origin);
+        throw error;
+      }
+    };
+  };
+
+  // Bind on ready callbacks to DOMContentLoaded (native js)
   // Since the body is already loaded (DOMContentLoaded), the event is not triggered.
   if (doc.addEventListener) {
     // This ensures that all event listeners get applied only once.
     if (!win.debugKitListenersApplied) {
-      // The DOMContentLoaded is for all pages that do not have Turbolinks
-      doc.addEventListener('DOMContentLoaded', onReady, false);
-      doc.addEventListener('DOMContentLoaded', proxyAjaxOpen, false);
-      doc.addEventListener('DOMContentLoaded', proxyAjaxSend, false);
-
-      // turbolinks:load is the alternative DOMContentLoaded Event of Turbolinks
-      // https://github.com/turbolinks/turbolinks
-      // https://github.com/cakephp/debug_kit/pull/664
-      doc.addEventListener('turbolinks:load', onReady, false);
-      doc.addEventListener('turbolinks:load', proxyAjaxOpen, false);
-      doc.addEventListener('turbolinks:load', proxyAjaxSend, false);
+      // Add support for turbo DOMContentLoaded alternative
+      // see https://turbo.hotwired.dev/reference/events#turbo%3Aload
+      const loadedEvent = typeof Turbo !== 'undefined' && Turbo !== null ? 'turbo:load' : 'DOMContentLoaded';
+      doc.addEventListener(loadedEvent, onReady, false);
+      doc.addEventListener(loadedEvent, proxyAjaxOpen, false);
+      doc.addEventListener(loadedEvent, proxyAjaxSend, false);
+      doc.addEventListener(loadedEvent, proxyFetch, false);
       win.debugKitListenersApplied = true;
     }
   } else {
