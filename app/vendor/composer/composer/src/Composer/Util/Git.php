@@ -141,7 +141,7 @@ class Git
         };
 
         if (Preg::isMatch('{^ssh://[^@]+@[^:]+:[^0-9]+}', $url)) {
-            throw new \InvalidArgumentException('The source URL ' . $url . ' is invalid, ssh URLs should have a port number after ":".' . "\n" . 'Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port.');
+            throw new \InvalidArgumentException('The source URL ' . Url::sanitize($url) . ' is invalid, ssh URLs should have a port number after ":".' . "\n" . 'Use ssh://git@example.com:22/path or just git@example.com:path if you do not want to provide a password or custom port.');
         }
 
         if (!$initialClone) {
@@ -375,7 +375,7 @@ class Git
     public function syncMirror(string $url, string $dir): bool
     {
         if ((bool) Platform::getEnv('COMPOSER_DISABLE_NETWORK') && Platform::getEnv('COMPOSER_DISABLE_NETWORK') !== 'prime') {
-            $this->io->writeError('<warning>Aborting git mirror sync of '.$url.' as network is disabled</warning>');
+            $this->io->writeError('<warning>Aborting git mirror sync of '.Url::sanitize($url).' as network is disabled</warning>');
 
             return false;
         }
@@ -383,14 +383,17 @@ class Git
         // update the repo if it is a valid git repository
         if (is_dir($dir) && 0 === $this->process->execute(['git', 'rev-parse', '--git-dir'], $output, $dir) && trim($output) === '.') {
             try {
-                $commands = [
-                    ['git', 'remote', 'set-url', 'origin', '--', '%url%'],
-                    ['git', 'remote', 'update', '--prune', 'origin'],
-                    ['git', 'remote', 'set-url', 'origin', '--', '%sanitizedUrl%'],
-                    ['git', 'gc', '--auto'],
-                ];
+                try {
+                    $commands = [
+                        ['git', 'remote', 'set-url', 'origin', '--', '%url%'],
+                        ['git', 'remote', 'update', '--prune', 'origin'],
+                        ['git', 'gc', '--auto'],
+                    ];
 
-                $this->runCommands($commands, $url, $dir);
+                    $this->runCommands($commands, $url, $dir);
+                } finally {
+                    $this->runCommands([['git', 'remote', 'set-url', 'origin', '--', '%sanitizedUrl%']], $url, $dir);
+                }
             } catch (\Exception $e) {
                 $this->io->writeError('<error>Sync mirror failed: ' . $e->getMessage() . '</error>', true, IOInterface::DEBUG);
 
@@ -405,6 +408,8 @@ class Git
         $this->filesystem->removeDirectory($dir);
 
         $this->runCommands([['git', 'clone', '--mirror', '--', '%url%', $dir]], $url, $dir, true);
+
+        $this->runCommands([['git', 'remote', 'set-url', 'origin', '--', '%sanitizedUrl%']], $url, $dir);
 
         return true;
     }
@@ -636,6 +641,8 @@ class Git
     }
 
     /**
+     * Wraps $message in Url::sanitize() before throwing, so callers do not need to pre-sanitize the URL they pass in.
+     *
      * @param non-empty-string $message
      *
      * @return never

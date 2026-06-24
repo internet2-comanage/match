@@ -43,6 +43,8 @@ use RedisException;
 
 /**
  * Redis storage engine for cache.
+ *
+ * @extends \Cake\Cache\CacheEngine<\Cake\Cache\Engine\RedisEngine>
  */
 class RedisEngine extends CacheEngine
 {
@@ -731,7 +733,6 @@ class RedisEngine extends CacheEngine
     {
         if ($this->_Redis instanceof RedisCluster) {
             foreach ($this->_Redis->_masters() as $node) {
-                // @phpstan-ignore arguments.count
                 $this->_Redis->flushDB($node, $async);
             }
         } else {
@@ -744,7 +745,7 @@ class RedisEngine extends CacheEngine
      */
     public function __destruct()
     {
-        if (isset($this->_Redis) && empty($this->_config['persistent'])) {
+        if (isset($this->_Redis) && !($this->_config['persistent'] ?? true)) {
             $this->_Redis->close();
         }
     }

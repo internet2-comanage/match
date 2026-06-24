@@ -38,7 +38,6 @@ use Traversable;
  *
  * @see \Cake\Controller\ComponentRegistry
  * @see \Cake\View\HelperRegistry
- * @see \Cake\Console\TaskRegistry
  * @template TObject of object
  * @template-implements \IteratorAggregate<string, TObject>
  */
@@ -211,7 +210,7 @@ abstract class ObjectRegistry implements Countable, IteratorAggregate
      * Check whether a given object is loaded.
      *
      * @param string $name The object name to check for.
-     * @return bool True is object is loaded else false.
+     * @return bool True if object is loaded else false.
      */
     public function has(string $name): bool
     {

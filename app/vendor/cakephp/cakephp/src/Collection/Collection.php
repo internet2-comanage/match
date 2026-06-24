@@ -31,6 +31,7 @@ use SplFixedArray;
  */
 class Collection extends IteratorIterator implements CollectionInterface
 {
+    /** @use \Cake\Collection\CollectionTrait<TKey, TValue> */
     use CollectionTrait;
 
     /**
@@ -58,7 +59,7 @@ class Collection extends IteratorIterator implements CollectionInterface
     }
 
     /**
-     * Returns an array for serializing this of this object.
+     * Returns an array for serializing this object.
      *
      * @return array
      */
