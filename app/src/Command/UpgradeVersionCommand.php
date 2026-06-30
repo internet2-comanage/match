@@ -53,7 +53,8 @@ class UpgradeVersionCommand extends BaseCommand {
     "1.2.0" => ['block' => false, 'post' => 'post120'],
     "1.2.1" => ['block' => false],
     "1.2.2" => ['block' => false],
-    "1.3.0" => ['block' => false]
+    "1.3.0" => ['block' => false],
+    "1.3.1" => ['block' => false]
   ];
 
   // ConsoleIo
