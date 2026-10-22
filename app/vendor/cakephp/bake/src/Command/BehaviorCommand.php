@@ -23,10 +23,16 @@ class BehaviorCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Model/Behavior/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a model behavior and test.';
+    }
 
     /**
      * @inheritDoc

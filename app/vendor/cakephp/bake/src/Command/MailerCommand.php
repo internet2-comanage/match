@@ -26,10 +26,16 @@ class MailerCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Mailer/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a mailer and test.';
+    }
 
     /**
      * @inheritDoc
@@ -56,14 +62,14 @@ class MailerCommand extends SimpleBakeCommand
     }
 
     /**
-     * Bake the Mailer class and html/text layout files.
+     * Bake the Mailer class.
      *
      * @param string $name The name of the mailer to make.
      * @param \Cake\Console\Arguments $args The console arguments
      * @param \Cake\Console\ConsoleIo $io The console io
      * @return void
      */
-    public function bake(string $name, Arguments $args, ConsoleIo $io): void
+    protected function bake(string $name, Arguments $args, ConsoleIo $io): void
     {
         parent::bake($name, $args, $io);
     }

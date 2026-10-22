@@ -23,10 +23,16 @@ class CommandHelperCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Command/Helper/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a console command helper and test.';
+    }
 
     /**
      * @inheritDoc

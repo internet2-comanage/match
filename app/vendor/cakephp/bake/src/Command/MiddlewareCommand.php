@@ -23,10 +23,16 @@ class MiddlewareCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Middleware/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a middleware class and test.';
+    }
 
     /**
      * @inheritDoc

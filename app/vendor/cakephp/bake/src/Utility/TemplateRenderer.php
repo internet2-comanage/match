@@ -34,15 +34,11 @@ class TemplateRenderer
 
     /**
      * BakeView instance
-     *
-     * @var \Bake\View\BakeView|null
      */
     protected ?BakeView $view = null;
 
     /**
      * Template theme
-     *
-     * @var string|null
      */
     protected ?string $theme;
 
@@ -59,12 +55,12 @@ class TemplateRenderer
     /**
      * Get view instance
      *
-     * @return \Cake\View\View
+     * @return \Bake\View\BakeView
      * @triggers Bake.initialize $view
      */
     public function getView(): View
     {
-        if ($this->view) {
+        if ($this->view instanceof BakeView) {
             return $this->view;
         }
 
@@ -86,7 +82,7 @@ class TemplateRenderer
      * Runs the template
      *
      * @param string $template bake template to render
-     * @param array|null $vars Additional vars to set to template scope.
+     * @param array<string, mixed>|null $vars Additional vars to set to template scope.
      * @return string contents of generated code template
      */
     public function generate(string $template, ?array $vars = null): string
@@ -99,7 +95,7 @@ class TemplateRenderer
 
         try {
             return $view->render($template);
-        } catch (MissingTemplateException $e) {
+        } catch (MissingTemplateException) {
             $message = sprintf('No bake template found for "%s" skipping file generation.', $template);
             throw new MissingTemplateException($message);
         }

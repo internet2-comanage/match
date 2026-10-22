@@ -46,10 +46,30 @@ class ToolbarController extends DebugKitController
         if (!$name) {
             throw new NotFoundException('Invalid cache engine name.');
         }
+        if (!Cache::getConfig($name)) {
+            throw new NotFoundException(sprintf('Unknown cache engine "%s".', $name));
+        }
         $success = Cache::clear($name);
         $message = $success ?
             sprintf('%s cache cleared.', $name) :
             sprintf('%s cache could not be cleared.', $name);
+        $this->set(compact('success', 'message'));
+        $this->viewBuilder()->setOption('serialize', ['success', 'message']);
+    }
+
+    /**
+     * Clear the session.
+     *
+     * @return void
+     */
+    public function clearSession(): void
+    {
+        $this->request->allowMethod('post');
+        $session = $this->request->getSession();
+        $session->destroy();
+
+        $success = true;
+        $message = 'Session cleared.';
         $this->set(compact('success', 'message'));
         $this->viewBuilder()->setOption('serialize', ['success', 'message']);
     }

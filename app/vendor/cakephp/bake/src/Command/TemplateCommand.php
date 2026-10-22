@@ -39,22 +39,16 @@ class TemplateCommand extends BakeCommand
 {
     /**
      * Name of the controller being used
-     *
-     * @var string
      */
     public string $controllerName;
 
     /**
      * Classname of the controller being used
-     *
-     * @var string
      */
     public string $controllerClass;
 
     /**
      * Name with plugin of the model being used
-     *
-     * @var string
      */
     public string $modelName;
 
@@ -74,24 +68,26 @@ class TemplateCommand extends BakeCommand
 
     /**
      * AssociationFilter utility
-     *
-     * @var \Bake\Utility\Model\AssociationFilter|null
      */
     protected ?AssociationFilter $_associationFilter = null;
 
     /**
      * Template path.
-     *
-     * @var string
      */
     public string $path;
 
     /**
      * Output extension
-     *
-     * @var string
      */
     public string $ext = 'php';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a view template.';
+    }
 
     /**
      * Override initialize
@@ -102,7 +98,15 @@ class TemplateCommand extends BakeCommand
     {
         parent::initialize();
 
-        $this->path = current(App::path('templates'));
+        $templatePaths = App::path('templates');
+        if ($templatePaths === []) {
+            throw new RuntimeException(
+                'Could not read template paths. ' .
+                'Ensure `App.paths.templates` is defined in your application configuration.',
+            );
+        }
+
+        $this->path = current($templatePaths);
     }
 
     /**
@@ -132,8 +136,7 @@ class TemplateCommand extends BakeCommand
         $template = $args->getArgument('template');
         $action = $args->getArgument('action');
 
-        $controller = $args->getOption('controller');
-        $this->controller($args, $name, $controller);
+        $this->controller($args, $name, (string)$args->getOption('controller'));
         $this->model($name);
 
         if ($template && $action === null) {
@@ -173,7 +176,7 @@ class TemplateCommand extends BakeCommand
         $tableName = $this->_camelize($table);
         $plugin = $this->plugin;
         if ($plugin) {
-            $plugin = $plugin . '.';
+            $plugin .= '.';
         }
         $this->modelName = $plugin . $tableName;
     }
@@ -215,9 +218,8 @@ class TemplateCommand extends BakeCommand
     public function getTemplatePath(Arguments $args, ?string $container = null): string
     {
         $path = parent::getTemplatePath($args, $container);
-        $path .= $this->controllerName . DS;
 
-        return $path;
+        return $path . $this->controllerName . DS;
     }
 
     /**
@@ -272,7 +274,7 @@ class TemplateCommand extends BakeCommand
      * - 'schema'
      *
      * @param \Cake\Console\ConsoleIo $io Instance of the ConsoleIO
-     * @return array Returns variables to be made available to a view template
+     * @return array<string, mixed> Returns variables to be made available to a view template
      */
     protected function _loadController(ConsoleIo $io): array
     {
@@ -309,7 +311,14 @@ class TemplateCommand extends BakeCommand
         }
         $associations = $this->_filteredAssociations($modelObject);
         $keyFields = [];
-        if (!empty($associations['BelongsTo'])) {
+
+        if (isset($associations['BelongsToMany'])) {
+            foreach ($associations['BelongsToMany'] as $assoc) {
+                $keyFields[$assoc['foreignKey']] = $assoc['variable'];
+            }
+        }
+
+        if (isset($associations['BelongsTo'])) {
             foreach ($associations['BelongsTo'] as $assoc) {
                 $keyFields[$assoc['foreignKey']] = $assoc['variable'];
             }
@@ -317,6 +326,12 @@ class TemplateCommand extends BakeCommand
 
         $pluralVar = Inflector::variable($this->controllerName);
         $pluralHumanName = $this->_pluralHumanName($this->controllerName);
+
+        // Handle cases where singular and plural are identical (e.g., "news", "sheep")
+        // to avoid generating invalid code like `foreach ($news as $news)`
+        if ($singularVar === $pluralVar) {
+            $singularVar .= 'Entity';
+        }
 
         return compact(
             'modelObject',
@@ -379,7 +394,7 @@ class TemplateCommand extends BakeCommand
      * @param \Cake\Console\Arguments $args The CLI arguments
      * @param \Cake\Console\ConsoleIo $io The console io
      * @param string $action name to generate content to
-     * @param array|null $vars passed for use in templates
+     * @param array<string, mixed>|null $vars passed for use in templates
      * @return string Content from template
      */
     public function getContent(Arguments $args, ConsoleIo $io, string $action, ?array $vars = null): string
@@ -408,7 +423,11 @@ class TemplateCommand extends BakeCommand
         }
         $renderer->set('indexColumns', $indexColumns);
 
-        return $renderer->generate("Bake.Template/$action");
+        // Always use domain translations when in plugin context
+        $useDomain = (bool)$this->plugin;
+        $renderer->set('useDomain', $useDomain);
+
+        return $renderer->generate("Bake.Template/{$action}");
     }
 
     /**
@@ -417,7 +436,7 @@ class TemplateCommand extends BakeCommand
      * @param \Cake\Console\ConsoleOptionParser $parser The option parser to update.
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
         $parser = $this->_setCommonOptions($parser);
 
@@ -446,11 +465,11 @@ class TemplateCommand extends BakeCommand
      * To be mocked...
      *
      * @param \Cake\ORM\Table $model Table
-     * @return array associations
+     * @return array<string, array<string, mixed>> associations
      */
     protected function _filteredAssociations(Table $model): array
     {
-        if ($this->_associationFilter === null) {
+        if (!$this->_associationFilter instanceof AssociationFilter) {
             $this->_associationFilter = new AssociationFilter();
         }
 

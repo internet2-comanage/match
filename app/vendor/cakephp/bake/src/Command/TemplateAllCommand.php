@@ -27,10 +27,15 @@ use Cake\Datasource\ConnectionManager;
  */
 class TemplateAllCommand extends BakeCommand
 {
-    /**
-     * @var \Bake\Command\TemplateCommand
-     */
     protected TemplateCommand $templateCommand;
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create all view templates for all controllers in an application or plugin.';
+    }
 
     /**
      * @inheritDoc
@@ -38,17 +43,6 @@ class TemplateAllCommand extends BakeCommand
     public static function defaultName(): string
     {
         return 'bake template all';
-    }
-
-    /**
-     * initialize
-     *
-     * @return void
-     */
-    public function initialize(): void
-    {
-        parent::initialize();
-        $this->templateCommand = new TemplateCommand();
     }
 
     /**
@@ -86,8 +80,13 @@ class TemplateAllCommand extends BakeCommand
      * @param \Cake\Console\ConsoleOptionParser $parser The option parser to update.
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
+        // Assigned here (not initialize()) because on CakePHP 5.4+ the parser is built
+        // before initialize() runs, while older versions build it after. buildOptionParser()
+        // always runs before execute(), so this guarantees the subcommand is available there.
+        $this->templateCommand ??= new TemplateCommand();
+
         $parser = $this->_setCommonOptions($parser);
         $parser
             ->setDescription('Bake all view template files.')

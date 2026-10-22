@@ -18,6 +18,7 @@ namespace Bake\Command;
 
 use Bake\CodeGen\ColumnTypeExtractor;
 use Bake\CodeGen\FileBuilder;
+use Bake\CodeGen\ParsedFile;
 use Bake\Utility\Model\EnumParser;
 use Bake\Utility\TableScanner;
 use Cake\Console\Arguments;
@@ -45,8 +46,6 @@ class ModelCommand extends BakeCommand
 {
     /**
      * path to Model directory
-     *
-     * @var string
      */
     public string $pathFragment = 'Model/';
 
@@ -54,8 +53,6 @@ class ModelCommand extends BakeCommand
      * Table prefix
      *
      * Can be replaced in application subclasses if necessary
-     *
-     * @var string
      */
     public string $tablePrefix = '';
 
@@ -65,6 +62,14 @@ class ModelCommand extends BakeCommand
      * @var array<string>
      */
     protected array $_tables = [];
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a table class and its related entity, enums, test fixture and tests.';
+    }
 
     /**
      * Execute the command.
@@ -153,7 +158,7 @@ class ModelCommand extends BakeCommand
      * @param string $name The model name to generate.
      * @param \Cake\Console\Arguments $args CLI Arguments
      * @param \Cake\Console\ConsoleIo $io CLI io
-     * @return array
+     * @return array<string, mixed>
      */
     public function getTableContext(
         Table $tableObject,
@@ -224,7 +229,7 @@ class ModelCommand extends BakeCommand
      * @param \Cake\ORM\Table $table The table to get associations for.
      * @param \Cake\Console\Arguments $args CLI Arguments
      * @param \Cake\Console\ConsoleIo $io CLI io
-     * @return array
+     * @return array<string, array<int|string, mixed>>
      */
     public function getAssociations(Table $table, Arguments $args, ConsoleIo $io): array
     {
@@ -257,9 +262,7 @@ class ModelCommand extends BakeCommand
         $associations = $this->findHasMany($table, $associations);
         $associations = $this->findBelongsToMany($table, $associations);
 
-        $associations = $this->ensureAliasUniqueness($associations);
-
-        return $associations;
+        return $this->ensureAliasUniqueness($associations);
     }
 
     /**
@@ -270,12 +273,12 @@ class ModelCommand extends BakeCommand
      * generic table object means fields will be detected correctly.
      *
      * @param \Cake\ORM\Table $model The table to apply associations to.
-     * @param array $associations The associations to append.
+     * @param array<string, array<int|string, mixed>> $associations The associations to append.
      * @return void
      */
     public function applyAssociations(Table $model, array $associations): void
     {
-        if (get_class($model) !== Table::class) {
+        if ($model::class !== Table::class) {
             return;
         }
 
@@ -304,7 +307,7 @@ class ModelCommand extends BakeCommand
      * ```
      *
      * @param \Cake\ORM\Table $table The table from which to collect association information.
-     * @return array A map of association information.
+     * @return array<string, array{targetFqn: string}> A map of association information.
      */
     public function getAssociationInfo(Table $table): array
     {
@@ -315,7 +318,7 @@ class ModelCommand extends BakeCommand
         foreach ($table->associations() as $association) {
             /** @var \Cake\ORM\Association $association */
 
-            $tableClass = get_class($association->getTarget());
+            $tableClass = $association->getTarget()::class;
             if ($tableClass === Table::class) {
                 $namespace = $appNamespace;
 
@@ -325,7 +328,7 @@ class ModelCommand extends BakeCommand
                     $namespace = $plugin;
                 }
 
-                $namespace = str_replace('/', '\\', trim($namespace, '\\'));
+                $namespace = str_replace('/', '\\', trim((string)$namespace, '\\'));
                 $tableClass = $namespace . '\Model\Table\\' . $className . 'Table';
             }
 
@@ -341,9 +344,9 @@ class ModelCommand extends BakeCommand
      * Find belongsTo relations and add them to the associations list.
      *
      * @param \Cake\ORM\Table $model Database\Table instance of table being generated.
-     * @param array $associations Array of in progress associations
+     * @param array<string, array<int|string, mixed>> $associations Array of in progress associations
      * @param \Cake\Console\Arguments|null $args CLI arguments
-     * @return array Associations with belongsTo added in.
+     * @return array<string, array<int|string, mixed>> Associations with belongsTo added in.
      */
     public function findBelongsTo(Table $model, array $associations, ?Arguments $args = null): array
     {
@@ -363,6 +366,15 @@ class ModelCommand extends BakeCommand
                 ];
             } else {
                 $tmpModelName = $this->_modelNameFromKey($fieldName);
+                // A key that resolves to the table itself (e.g. a `system_id`
+                // column on `systems`) is only a real self-reference when it is
+                // actually constrained as a foreign key to this table. Otherwise
+                // (e.g. an external id that merely follows the `<table>_id`
+                // naming) skip it to avoid generating an invalid self-association
+                // that collides with the table's own alias.
+                if ($tmpModelName === $model->getAlias() && !$this->findTableReferencedBy($schema, $fieldName)) {
+                    continue;
+                }
                 if (!$this->getTableLocator()->exists($tmpModelName)) {
                     $this->getTableLocator()->get(
                         $tmpModelName,
@@ -374,10 +386,10 @@ class ModelCommand extends BakeCommand
                 $tables = $this->listAll();
                 // Check if association model could not be instantiated as a subclass but a generic Table instance instead
                 if (
-                    get_class($associationTable) === Table::class &&
+                    $associationTable::class === Table::class &&
                     !in_array(Inflector::tableize($tmpModelName), $tables, true)
                 ) {
-                    $allowAliasRelations = $args && $args->getOption('skip-relation-check');
+                    $allowAliasRelations = $args instanceof Arguments && $args->getOption('skip-relation-check');
                     $found = $this->findTableReferencedBy($schema, $fieldName);
                     if ($found) {
                         $className = ($this->plugin ? $this->plugin . '.' : '') . Inflector::camelize($found);
@@ -392,7 +404,8 @@ class ModelCommand extends BakeCommand
                 if ($className && $className !== $tmpModelName) {
                     $assoc['className'] = $className;
                 }
-                if ($schema->getColumn($fieldName)['null'] === false) {
+                $columnInfo = $schema->getColumn($fieldName);
+                if ($columnInfo !== null && ($columnInfo['null'] ?? true) === false) {
                     $assoc['joinType'] = 'INNER';
                 }
             }
@@ -432,8 +445,8 @@ class ModelCommand extends BakeCommand
                 continue;
             }
             $length = $this->tablePrefix ? mb_strlen($this->tablePrefix) : 0;
-            if ($length > 0 && mb_substr($constraintInfo['references'][0], 0, $length) === $this->tablePrefix) {
-                return mb_substr($constraintInfo['references'][0], $length);
+            if ($length > 0 && mb_substr((string)$constraintInfo['references'][0], 0, $length) === $this->tablePrefix) {
+                return mb_substr((string)$constraintInfo['references'][0], $length);
             }
 
             return $constraintInfo['references'][0];
@@ -484,8 +497,9 @@ class ModelCommand extends BakeCommand
         foreach ($schema->constraints() as $constraint) {
             $constraintInfo = $schema->getConstraint($constraint);
             if (
-                $constraintInfo['type'] === TableSchema::CONSTRAINT_UNIQUE &&
-                $constraintInfo['columns'] === [$keyField]
+                $constraintInfo !== null &&
+                ($constraintInfo['type'] ?? null) === TableSchema::CONSTRAINT_UNIQUE &&
+                ($constraintInfo['columns'] ?? []) === [$keyField]
             ) {
                 return true;
             }
@@ -498,8 +512,8 @@ class ModelCommand extends BakeCommand
      * Find the hasOne relations and add them to associations list
      *
      * @param \Cake\ORM\Table $model Model instance being generated
-     * @param array $associations Array of in progress associations
-     * @return array Associations with hasOne added in.
+     * @param array<string, array<int|string, mixed>> $associations Array of in progress associations
+     * @return array<string, array<int|string, mixed>> Associations with hasOne added in.
      */
     public function findHasOne(Table $model, array $associations): array
     {
@@ -523,7 +537,11 @@ class ModelCommand extends BakeCommand
                 }
 
                 $assoc = false;
-                if (!in_array($fieldName, $primaryKey) && $fieldName === $foreignKey) {
+                if (
+                    $otherTableName !== $tableName &&
+                    !in_array($fieldName, $primaryKey) &&
+                    $fieldName === $foreignKey
+                ) {
                     $assoc = [
                         'alias' => $otherModel->getAlias(),
                         'foreignKey' => $fieldName,
@@ -545,8 +563,8 @@ class ModelCommand extends BakeCommand
      * Find the hasMany relations and add them to associations list
      *
      * @param \Cake\ORM\Table $model Model instance being generated
-     * @param array $associations Array of in progress associations
-     * @return array Associations with hasMany added in.
+     * @param array<string, array<int|string, mixed>> $associations Array of in progress associations
+     * @return array<string, array<int|string, mixed>> Associations with hasMany added in.
      */
     public function findHasMany(Table $model, array $associations): array
     {
@@ -567,6 +585,7 @@ class ModelCommand extends BakeCommand
             foreach ($otherSchema->columns() as $fieldName) {
                 $assoc = false;
                 if (
+                    $otherTableName !== $tableName &&
                     !in_array($fieldName, $primaryKey) &&
                     $fieldName === $foreignKey &&
                     !$this->hasUniqueConstraintFor($otherSchema, $fieldName)
@@ -599,8 +618,8 @@ class ModelCommand extends BakeCommand
      * Find the BelongsToMany relations and add them to associations list
      *
      * @param \Cake\ORM\Table $model Model instance being generated
-     * @param array $associations Array of in-progress associations
-     * @return array Associations with belongsToMany added in.
+     * @param array<string, array<int|string, mixed>> $associations Array of in-progress associations
+     * @return array<string, array<int|string, mixed>> Associations with belongsToMany added in.
      */
     public function findBelongsToMany(Table $model, array $associations): array
     {
@@ -663,7 +682,7 @@ class ModelCommand extends BakeCommand
     public function getPrimaryKey(Table $model, Arguments $args): array
     {
         if ($args->getOption('primary-key')) {
-            $fields = explode(',', $args->getOption('primary-key'));
+            $fields = explode(',', (string)$args->getOption('primary-key'));
 
             return array_values(array_filter(array_map('trim', $fields)));
         }
@@ -694,7 +713,7 @@ class ModelCommand extends BakeCommand
      * class.
      *
      * @param \Cake\ORM\Table $model The model to introspect.
-     * @return array The property schema
+     * @return array<string, array<string, mixed>> The property schema
      */
     public function getEntityPropertySchema(Table $model): array
     {
@@ -702,6 +721,7 @@ class ModelCommand extends BakeCommand
 
         $schema = $model->getSchema();
         foreach ($schema->columns() as $column) {
+            /** @var array<string, mixed> $columnSchema */
             $columnSchema = $schema->getColumn($column);
 
             $properties[$column] = [
@@ -721,7 +741,7 @@ class ModelCommand extends BakeCommand
                 if ($plugin !== null) {
                     $namespace = $plugin;
                 }
-                $namespace = str_replace('/', '\\', trim($namespace, '\\'));
+                $namespace = str_replace('/', '\\', trim((string)$namespace, '\\'));
 
                 $entityClass = $this->_entityName($association->getTarget()->getAlias());
                 $entityClass = '\\' . $namespace . '\Model\Entity\\' . $entityClass;
@@ -757,7 +777,7 @@ class ModelCommand extends BakeCommand
             return false;
         }
         if ($args->getOption('fields')) {
-            $fields = explode(',', $args->getOption('fields'));
+            $fields = explode(',', (string)$args->getOption('fields'));
 
             return array_values(array_filter(array_map('trim', $fields)));
         }
@@ -786,7 +806,7 @@ class ModelCommand extends BakeCommand
             return [];
         }
         if ($args->getOption('hidden')) {
-            $fields = explode(',', $args->getOption('hidden'));
+            $fields = explode(',', (string)$args->getOption('hidden'));
 
             return array_values(array_filter(array_map('trim', $fields)));
         }
@@ -801,9 +821,9 @@ class ModelCommand extends BakeCommand
      * Generate default validation rules.
      *
      * @param \Cake\ORM\Table $model The model to introspect.
-     * @param array $associations The associations list.
+     * @param array<string, array<int|string, mixed>> $associations The associations list.
      * @param \Cake\Console\Arguments $args CLI Arguments
-     * @return array|false The validation rules.
+     * @return array<string, array<string, mixed>>|false The validation rules.
      */
     public function getValidation(Table $model, array $associations, Arguments $args): array|false
     {
@@ -845,9 +865,9 @@ class ModelCommand extends BakeCommand
      *
      * @param \Cake\Database\Schema\TableSchemaInterface $schema The table schema for the current field.
      * @param string $fieldName Name of field to be validated.
-     * @param array $metaData metadata for field
+     * @param array<string, mixed> $metaData metadata for field
      * @param array<string> $primaryKey The primary key field. Unused because PK validation is skipped
-     * @return array Array of validation for the field.
+     * @return array<string, array<string, mixed>> Array of validation for the field.
      */
     public function fieldValidation(
         TableSchemaInterface $schema,
@@ -891,9 +911,9 @@ class ModelCommand extends BakeCommand
             $rules['date'] = [];
         } elseif ($metaData['type'] === 'time') {
             $rules['time'] = [];
-        } elseif (strpos($metaData['type'], 'datetime') === 0) {
+        } elseif (str_starts_with((string)$metaData['type'], 'datetime')) {
             $rules['dateTime'] = [];
-        } elseif (strpos($metaData['type'], 'timestamp') === 0) {
+        } elseif (str_starts_with((string)$metaData['type'], 'timestamp')) {
             $rules['dateTime'] = [];
         } elseif ($metaData['type'] === 'inet') {
             $rules['ip'] = [];
@@ -933,7 +953,10 @@ class ModelCommand extends BakeCommand
 
         foreach ($schema->constraints() as $constraint) {
             $constraint = $schema->getConstraint($constraint);
-            if (!in_array($fieldName, $constraint['columns'] ?? [], true) || count($constraint['columns']) > 1) {
+            if (
+                $constraint === null
+                || !in_array($fieldName, $constraint['columns'] ?? [], true) || count($constraint['columns']) > 1
+            ) {
                 continue;
             }
 
@@ -959,7 +982,7 @@ class ModelCommand extends BakeCommand
      * Get the specific allow empty method for field based on metadata.
      *
      * @param string $fieldName Field name.
-     * @param array $metaData Field meta data.
+     * @param array<string, mixed> $metaData Field meta data.
      * @param string $prefix Method name prefix.
      * @return string
      */
@@ -991,9 +1014,9 @@ class ModelCommand extends BakeCommand
      * Generate default rules checker.
      *
      * @param \Cake\ORM\Table $model The model to introspect.
-     * @param array $associations The associations for the model.
+     * @param array<string, array<int|string, mixed>> $associations The associations for the model.
      * @param \Cake\Console\Arguments $args CLI Arguments
-     * @return array The rules to be applied.
+     * @return list<array<string, mixed>> The rules to be applied.
      */
     public function getRules(Table $model, array $associations, Arguments $args): array
     {
@@ -1011,7 +1034,7 @@ class ModelCommand extends BakeCommand
 
         foreach ($schema->constraints() as $name) {
             $constraint = $schema->getConstraint($name);
-            if ($constraint['type'] !== TableSchema::CONSTRAINT_UNIQUE) {
+            if ($constraint === null || $constraint['type'] !== TableSchema::CONSTRAINT_UNIQUE) {
                 continue;
             }
 
@@ -1043,7 +1066,7 @@ class ModelCommand extends BakeCommand
         }
 
         $possiblyUniqueColumns = ['username', 'login'];
-        if (in_array($model->getAlias(), ['Users', 'Accounts'])) {
+        if (in_array($model->getAlias(), ['Users', 'Accounts'], true)) {
             $possiblyUniqueColumns[] = 'email';
         }
 
@@ -1079,7 +1102,7 @@ class ModelCommand extends BakeCommand
      * Get behaviors
      *
      * @param \Cake\ORM\Table $model The model to generate behaviors for.
-     * @return array Behaviors
+     * @return array<string, array<mixed>> Behaviors
      */
     public function getBehaviors(Table $model): array
     {
@@ -1115,7 +1138,7 @@ class ModelCommand extends BakeCommand
      * Get CounterCaches
      *
      * @param \Cake\ORM\Table $model The table to get counter cache fields for.
-     * @return array<string, array> CounterCache configurations
+     * @return array<string, list<string>> CounterCache configurations
      */
     public function getCounterCache(Table $model): array
     {
@@ -1127,7 +1150,7 @@ class ModelCommand extends BakeCommand
 
             try {
                 $otherSchema = $otherModel->getSchema();
-            } catch (DatabaseException $e) {
+            } catch (DatabaseException) {
                 continue;
             }
 
@@ -1226,7 +1249,7 @@ class ModelCommand extends BakeCommand
         if ($args->getOption('update')) {
             $parsedFile = $this->parseFile($filename);
             // Extract custom column types from existing file
-            if ($parsedFile && isset($parsedFile->class->methods['initialize'])) {
+            if ($parsedFile instanceof ParsedFile && isset($parsedFile->class->methods['initialize'])) {
                 $customColumnTypes = $this->extractCustomColumnTypes($parsedFile->class->methods['initialize']);
             }
         }
@@ -1333,7 +1356,7 @@ class ModelCommand extends BakeCommand
      * @param \Cake\Console\ConsoleOptionParser $parser The parser to configure
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
         $parser = $this->_setCommonOptions($parser);
 
@@ -1344,7 +1367,7 @@ class ModelCommand extends BakeCommand
                 'You can use Plugin.name to bake plugin models.',
         ])->addOption('update', [
             'boolean' => true,
-            'help' => 'Update generated methods in existing files. If the file doesn\'t exist it will be created.',
+            'help' => "Update generated methods in existing files. If the file doesn't exist it will be created.",
         ])->addOption('table', [
             'help' => 'The table name to use if you have non-conventional table names.',
         ])->addOption('no-entity', [
@@ -1444,9 +1467,6 @@ class ModelCommand extends BakeCommand
     }
 
     /**
-     * @param \Cake\ORM\Table $table
-     * @param string $entity
-     * @param string $namespace
      * @return array<string, class-string>
      */
     protected function enums(Table $table, string $entity, string $namespace): array
@@ -1468,7 +1488,6 @@ class ModelCommand extends BakeCommand
     }
 
     /**
-     * @param \Cake\Database\Schema\TableSchemaInterface $schema
      * @return array<string>
      */
     protected function possibleEnumFields(TableSchemaInterface $schema): array
@@ -1476,8 +1495,9 @@ class ModelCommand extends BakeCommand
         $fields = [];
 
         foreach ($schema->columns() as $column) {
+            /** @var array<string, mixed> $columnSchema */
             $columnSchema = $schema->getColumn($column);
-            if (str_starts_with($columnSchema['type'], 'enum-')) {
+            if (str_starts_with((string)$columnSchema['type'], 'enum-')) {
                 $fields[] = $column;
 
                 continue;
@@ -1494,7 +1514,6 @@ class ModelCommand extends BakeCommand
     }
 
     /**
-     * @param \Cake\Database\Schema\TableSchemaInterface $schema
      * @return array<string, mixed>
      */
     protected function getEnumDefinitions(TableSchemaInterface $schema): array
@@ -1504,19 +1523,20 @@ class ModelCommand extends BakeCommand
         foreach ($schema->columns() as $column) {
             $columnSchema = $schema->getColumn($column);
             if (
-                !in_array($columnSchema['type'], ['string', 'integer', 'tinyinteger', 'smallinteger'], true)
-                && !str_starts_with($columnSchema['type'], 'enum-')
+                $columnSchema === null
+                || (!in_array($columnSchema['type'], ['string', 'integer', 'tinyinteger', 'smallinteger'], true)
+                && !str_starts_with((string)$columnSchema['type'], 'enum-'))
             ) {
                 continue;
             }
 
-            if (empty($columnSchema['comment']) || !str_contains($columnSchema['comment'], '[enum]')) {
+            if (empty($columnSchema['comment']) || !str_contains((string)$columnSchema['comment'], '[enum]')) {
                 continue;
             }
 
             $enumsDefinitionString = EnumParser::parseDefinitionString($columnSchema['comment']);
             $isInt = in_array($columnSchema['type'], ['integer', 'tinyinteger', 'smallinteger'], true);
-            if (str_starts_with($columnSchema['type'], 'enum-')) {
+            if (str_starts_with((string)$columnSchema['type'], 'enum-')) {
                 $dbType = TypeFactory::build($columnSchema['type']);
                 if ($dbType instanceof EnumType) {
                     $class = $dbType->getEnumClassName();
@@ -1542,10 +1562,7 @@ class ModelCommand extends BakeCommand
     }
 
     /**
-     * @param \Cake\ORM\Table $model
      * @param array<string, mixed> $data
-     * @param \Cake\Console\Arguments $args
-     * @param \Cake\Console\ConsoleIo $io
      * @return void
      */
     protected function bakeEnums(Table $model, array $data, Arguments $args, ConsoleIo $io): void
@@ -1582,8 +1599,8 @@ class ModelCommand extends BakeCommand
     }
 
     /**
-     * @param array<string, array<string, mixed>> $associations
-     * @return array<string, array<string, mixed>>
+     * @param array<string, array<int|string, mixed>> $associations
+     * @return array<string, array<int|string, mixed>>
      */
     protected function ensureAliasUniqueness(array $associations): array
     {

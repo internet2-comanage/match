@@ -23,10 +23,16 @@ class FormCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Form/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a form class and test.';
+    }
 
     /**
      * @inheritDoc

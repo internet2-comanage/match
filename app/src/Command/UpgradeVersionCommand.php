@@ -57,9 +57,6 @@ class UpgradeVersionCommand extends BaseCommand {
     "1.3.1" => ['block' => false]
   ];
 
-  // ConsoleIo
-  protected $io = null;
-
   /**
    * Register command specific options.
    *
@@ -114,8 +111,6 @@ class UpgradeVersionCommand extends BaseCommand {
   
   public function execute(Arguments $args, ConsoleIo $io) {
     global $argv;
-    
-    $this->io = $io;
 
     // Determine the (PHP) code version (or use the one passed in)
     $targetVersion = $args->getArgument('version');

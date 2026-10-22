@@ -13,6 +13,8 @@ use Cake\View\Helper;
 
 /**
  * DocBlock helper
+ *
+ * @extends \Cake\View\Helper<\Cake\View\View>
  */
 class DocBlockHelper extends Helper
 {
@@ -57,7 +59,7 @@ class DocBlockHelper extends Helper
             $lines[] = $annotation;
         }
 
-        $lines = array_merge(['/**'], (new Collection($lines))->map(function ($line) {
+        $lines = array_merge(['/**'], (new Collection($lines))->map(function ($line): string {
             return rtrim(" * {$line}");
         })->toArray(), [' */']);
 
@@ -101,8 +103,8 @@ class DocBlockHelper extends Helper
      * ```
      *
      * @see \Bake\Command\ModelCommand::getEntityPropertySchema
-     * @param array $propertySchema The property schema to use for generating the type map.
-     * @return array The property DocType map.
+     * @param array<string, array<string, mixed>> $propertySchema The property schema to use for generating the type map.
+     * @return array<string, string|null> The property DocType map.
      */
     public function buildEntityPropertyHintTypeMap(array $propertySchema): array
     {
@@ -138,8 +140,8 @@ class DocBlockHelper extends Helper
      * ```
      *
      * @see \Bake\Command\ModelCommand::getEntityPropertySchema
-     * @param array $propertySchema The property schema to use for generating the type map.
-     * @return array The property DocType map.
+     * @param array<string, array<string, mixed>> $propertySchema The property schema to use for generating the type map.
+     * @return array<string, string> The property DocType map.
      */
     public function buildEntityAssociationHintTypeMap(array $propertySchema): array
     {
@@ -266,9 +268,9 @@ class DocBlockHelper extends Helper
     /**
      * Build property, method, mixing annotations for table class.
      *
-     * @param array $associations Associations list.
-     * @param array $associationInfo Association info.
-     * @param array $behaviors Behaviors list.
+     * @param array<string, array<int|string, mixed>> $associations Associations list.
+     * @param array<string, array{targetFqn: string}> $associationInfo Association info.
+     * @param array<string, array<mixed>> $behaviors Behaviors list.
      * @param string $entity Entity name.
      * @param string $namespace Namespace.
      * @return array<string>
@@ -305,7 +307,7 @@ class DocBlockHelper extends Helper
         $annotations[] = "@method iterable<\\{$namespace}\\Model\\Entity\\{$entity}>|\Cake\Datasource\ResultSetInterface<\\{$namespace}\\Model\\Entity\\{$entity}>|false deleteMany(iterable \$entities, array \$options = [])";
         $annotations[] = "@method iterable<\\{$namespace}\\Model\\Entity\\{$entity}>|\Cake\Datasource\ResultSetInterface<\\{$namespace}\\Model\\Entity\\{$entity}> deleteManyOrFail(iterable \$entities, array \$options = [])";
         // phpcs:enable
-        foreach ($behaviors as $behavior => $behaviorData) {
+        foreach (array_keys($behaviors) as $behavior) {
             $className = App::className($behavior, 'Model/Behavior', 'Behavior');
             if (!$className) {
                 $className = "Cake\ORM\Behavior\\{$behavior}Behavior";
@@ -322,19 +324,19 @@ class DocBlockHelper extends Helper
      *
      * In case the given key cannot be found, the value will be appended.
      *
-     * @param array $target The array in which to insert the new value.
+     * @param array<string, mixed> $target The array in which to insert the new value.
      * @param string $key The array key after which to insert the new value.
      * @param mixed $value The entry to insert.
-     * @return array The array with the new value inserted.
+     * @return array<string, mixed> The array with the new value inserted.
      */
     protected function _insertAfter(array $target, string $key, mixed $value): array
     {
-        $index = array_search($key, array_keys($target));
+        $index = array_search($key, array_keys($target), true);
         if ($index !== false) {
             $target = array_merge(
                 array_slice($target, 0, $index + 1),
                 $value,
-                array_slice($target, $index + 1, null),
+                array_slice($target, $index + 1),
             );
         } else {
             $target += (array)$value;

@@ -30,10 +30,16 @@ class EnumCommand extends SimpleBakeCommand
 {
     /**
      * Task name used in path generation.
-     *
-     * @var string
      */
     public string $pathFragment = 'Model/Enum/';
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create a model Enum';
+    }
 
     /**
      * @inheritDoc
@@ -63,8 +69,7 @@ class EnumCommand extends SimpleBakeCommand
      * Get template data.
      *
      * @param \Cake\Console\Arguments $arguments The arguments for the command
-     * @return array
-     * @phpstan-return array<string, mixed>
+     * @return array<string, mixed>
      */
     public function templateData(Arguments $arguments): array
     {
@@ -92,7 +97,7 @@ class EnumCommand extends SimpleBakeCommand
      * @param \Cake\Console\ConsoleOptionParser $parser The option parser to update.
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
         $parser = $this->_setCommonOptions($parser);
 
@@ -141,7 +146,7 @@ class EnumCommand extends SimpleBakeCommand
         foreach ($cases as $case => $value) {
             $case = Inflector::camelize(Inflector::underscore($case));
             if (is_string($value)) {
-                $value = '\'' . $value . '\'';
+                $value = "'" . $value . "'";
             }
             $formatted[] = 'case ' . $case . ' = ' . $value . ';';
         }

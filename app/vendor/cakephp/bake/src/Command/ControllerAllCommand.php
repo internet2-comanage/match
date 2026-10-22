@@ -30,10 +30,15 @@ class ControllerAllCommand extends BakeCommand
 {
     use LocatorAwareTrait;
 
-    /**
-     * @var \Bake\Command\ControllerCommand
-     */
     protected ControllerCommand $controllerCommand;
+
+    /**
+     * @inheritDoc
+     */
+    public static function getDescription(): string
+    {
+        return 'Create all controllers for an application or plugin.';
+    }
 
     /**
      * @inheritDoc
@@ -41,17 +46,6 @@ class ControllerAllCommand extends BakeCommand
     public static function defaultName(): string
     {
         return 'bake controller all';
-    }
-
-    /**
-     * initialize
-     *
-     * @return void
-     */
-    public function initialize(): void
-    {
-        parent::initialize();
-        $this->controllerCommand = new ControllerCommand();
     }
 
     /**
@@ -83,8 +77,13 @@ class ControllerAllCommand extends BakeCommand
      * @param \Cake\Console\ConsoleOptionParser $parser The console option parser
      * @return \Cake\Console\ConsoleOptionParser
      */
-    public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
+    protected function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
+        // Assigned here (not initialize()) because on CakePHP 5.4+ the parser is built
+        // before initialize() runs, while older versions build it after. ??= keeps it
+        // safe under either ordering and idempotent across repeated calls.
+        $this->controllerCommand ??= new ControllerCommand();
+
         $parser = $this->controllerCommand->buildOptionParser($parser);
         $parser
             ->setDescription('Bake all controller files with tests.')
