@@ -54,7 +54,8 @@ class UpgradeVersionCommand extends BaseCommand {
     "1.2.1" => ['block' => false],
     "1.2.2" => ['block' => false],
     "1.3.0" => ['block' => false],
-    "1.3.1" => ['block' => false]
+    "1.3.1" => ['block' => false],
+    "1.3.2" => ['block' => false]
   ];
 
   /**
