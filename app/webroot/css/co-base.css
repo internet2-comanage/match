@@ -1236,6 +1236,14 @@ th {
 td {
   border-bottom: 1px solid var(--cmg-color-lightgray-005);
 }
+th.type-boolean.typeclass-CheckBooleanEnum,
+td.type-boolean.typeclass-CheckBooleanEnum {
+  text-align: center;
+}
+td.type-boolean.typeclass-CheckBooleanEnum {
+  font-size: 1.1em;
+  color: var(--cmg-color-green-002);
+}
 tr th:first-child,
 tr td:first-child {
   padding-left: 1.25em;

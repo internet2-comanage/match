@@ -287,6 +287,18 @@ msgstr "Standard"
 msgid "match.en.TrustModeEnum.T"
 msgstr "Trust"
 
+msgid "match.en.YesBooleanEnum.0"
+msgstr "No"
+
+msgid "match.en.YesBooleanEnum.1"
+msgstr "Yes"
+
+msgid "match.en.CheckBooleanEnum.0"
+msgstr " "
+
+msgid "match.en.CheckBooleanEnum.1"
+msgstr "<span class="material-icons-outlined" aria-label="true">check</span>"
+
 ### Error Messages
 msgid "match.er.args"
 msgstr "Incorrect arguments provided to {0}"
@@ -515,6 +527,9 @@ msgstr "ID"
 
 msgid "match.fd.index_display"
 msgstr "Display Field in Matchgrid Index"
+
+msgid "match.fd.index_display.short"
+msgstr "Display in Matchgrid Index"
 
 msgid "match.fd.label"
 msgstr "Label"

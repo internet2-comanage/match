@@ -256,7 +256,14 @@ if(!empty($banners)) {
   <table id="<?= $vv_tablename . '-table'; ?>">
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
-      <th<?= !empty($cfg['cssClass']) ? ' class="' . $cfg['cssClass'] . '"' : ''; ?>><?php
+      <?php
+        $cellClasses = implode(' ', array_filter([
+          $cfg['cssClass'] ?? null,
+          !empty($cfg['type']) ? 'type-' . $cfg['type'] : null,
+          !empty($cfg['class']) ? 'typeclass-' . $cfg['class'] : null,
+        ]));
+      ?>
+      <th class="<?= $cellClasses ?>"><?php
         $label = !empty($cfg['label']) ? $cfg['label'] : _column_key($modelsName, $col, $vv_tz);
         
         if(isset($cfg['sortable']) && $cfg['sortable']) {
@@ -284,7 +291,14 @@ if(!empty($banners)) {
     ?>
     <tr>
       <?php foreach($indexColumns as $col => $cfg): ?>
-      <td<?= !empty($cfg['cssClass']) ? ' class="' . $cfg['cssClass'] . '"' : ''; ?>>
+      <?php
+        $cellClasses = implode(' ', array_filter([
+          $cfg['cssClass'] ?? null,
+          !empty($cfg['type']) ? 'type-' . $cfg['type'] : null,
+          !empty($cfg['class']) ? 'typeclass-' . $cfg['class'] : null,
+        ]));
+      ?>
+      <td class="<?= $cellClasses ?>">
         <?php
           switch($cfg['type']) {
             case 'boolean':

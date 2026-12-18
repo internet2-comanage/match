@@ -30,8 +30,16 @@ $indexColumns = [
     'type' => 'link',
     'cssClass' => 'row-link'
   ],
+  'api_name' => [
+    'type' => 'echo'
+  ],
   'attribute_group_id' => [
     'type' => 'fk'
+  ],
+  'index_display' => [
+    'type' => 'boolean',
+    'class' => 'CheckBooleanEnum',
+    'label' => __('match.fd.index_display.short')
   ]
 ];
 
