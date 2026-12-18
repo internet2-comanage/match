@@ -205,13 +205,47 @@ class MatchgridsController extends StandardController {
    */
   
   public function pending(string $id) {
+    // Set up searchable attributes for the pending() view.
+    $searchableAttributes = [];
+    
+    // Include sor and sorid; at some point we may add the date.
+    foreach(['sor', 'sorid'] as $attr) {
+      $searchableAttributes[$attr] = ['label' => __('match.fd.'.$attr)];
+    }
+
+    $this->set('vv_searchable_attributes', $searchableAttributes);
+
+    // Get the systems of record to use as a filter select box.
+    $this->set('sor', $this->fetchTable('SystemsOfRecord')->find(
+      'list',
+      keyField: 'label',
+      valueField: 'label'
+    )->where(['matchgrid_id' => $this->cur_mg->id])
+     ->orderBy(['label' => 'ASC'])
+     ->toArray());
+
+    $filters = [];
+
+    foreach(array_keys($searchableAttributes) as $attr) {
+      $q = $this->request->getQuery($attr);
+
+      // Trim the string before checking emptiness.
+      if(is_string($q)) {
+        $q = trim($q);
+
+        if($q !== '') {
+          $filters[$attr] = $q;
+        }
+      }
+    }
+
     try {
       $MatchService = new \App\Lib\Match\MatchService();
       
       $MatchService->connectDatabase();
       $MatchService->setConfig((int)$id);
       
-      $results = $MatchService->getRequests('pending');
+      $results = $MatchService->getRequests('pending', $filters);
       
       $MatchService->disconnectDatabase();
 
