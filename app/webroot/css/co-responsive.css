@@ -206,6 +206,7 @@
   }
   /* RECONCILE TABLE */
   #reconcile-table {
+    margin-top: 1em;
     font-size: 1em;
   }
   #reconcile-table tr > :first-child {
@@ -215,7 +216,7 @@
   }
   #reconcile-table tr > :nth-child(2) {
     position: sticky;
-    left: var(--new-refid-column, 0); /* --new-refid-column is generated dynamically with JavaScript */
+    left: var(--attr-col-width, 0); /* --attr-col-width is generated dynamically with JavaScript */
   }
   /* INDEX ACTION COMMAND MENUS */
   /* convert the dropdown menus to be visible on wider screens */

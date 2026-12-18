@@ -231,7 +231,7 @@
     // a variable width). This is done on desktop views during side scrolling to allow column 1 and 2 remain sticky.
     const firstCell = reconcileTable.find('tr > :first-child')[0];
     new ResizeObserver(function() {
-      reconcileTable.css('--new-refid-column', firstCell.getBoundingClientRect().width + 'px');
+      reconcileTable.css('--attr-col-width', firstCell.getBoundingClientRect().width.toFixed(2) + 'px');
     }).observe(firstCell);
   });
 </script>
