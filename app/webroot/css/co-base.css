@@ -755,6 +755,24 @@ ul.form-list li.alert-banner .co-alert {
 #reconcile-table td.reconcile-actions {
   text-align: center;
 }
+#reconcile-table .reconcile-actions-desc {
+  font-size: 0.9em;
+  margin-top: 0.5em;
+}
+#reconcile-actions-help {
+  padding: 0;
+}
+#attr-actions-heading-container {
+  display: flex;
+  justify-content: right;
+  gap: 0.25em;
+}
+#attr-actions-heading-container .material-icons-outlined {
+  font-size: 1.6em;
+}
+#reconcile-table .modal-body {
+  text-align: left;
+}
 #reconcile-table .btn {
   font-size: 1em;
 }
