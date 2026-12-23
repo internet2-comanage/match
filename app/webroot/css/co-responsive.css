@@ -125,7 +125,9 @@
     display: flex;
     min-height: calc(100vh - 112px);
   }
-  #main {
+  #main-wrapper main {
+    min-width: 0;
+    flex: 1;
     flex-basis: 100%;
     padding-bottom: 66px; /* offset for footer logo height */
   }
@@ -204,7 +206,17 @@
   }
   /* RECONCILE TABLE */
   #reconcile-table {
+    margin-top: 1em;
     font-size: 1em;
+  }
+  #reconcile-table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+  #reconcile-table tr > :nth-child(2) {
+    position: sticky;
+    left: var(--attr-col-width, 0); /* --attr-col-width is generated dynamically with JavaScript */
   }
   /* INDEX ACTION COMMAND MENUS */
   /* convert the dropdown menus to be visible on wider screens */

@@ -219,10 +219,19 @@
 
 <script nonce="<?= $vv_js_nonce ?>">
   $(function() {
+    const reconcileTable = $('#reconcile-table');
+    
     // Handle display-mode switching
     $('.view-controls input').click(function () {
       // Remove existing view-mode classes and add the new class equal to the view-controls switch ID
-      $('#reconcile-table').removeClass('view-mode-diff view-mode-match view-mode-both').addClass($(this).attr('id'));
+      $(reconcileTable).removeClass('view-mode-diff view-mode-match view-mode-both').addClass($(this).attr('id'));
     });
+
+    // This sets the new reference id column (column 2) to use a left offset that is the width of column 1 (which has
+    // a variable width). This is done on desktop views during side scrolling to allow column 1 and 2 remain sticky.
+    const firstCell = reconcileTable.find('tr > :first-child')[0];
+    new ResizeObserver(function() {
+      reconcileTable.css('--attr-col-width', firstCell.getBoundingClientRect().width.toFixed(2) + 'px');
+    }).observe(firstCell);
   });
 </script>

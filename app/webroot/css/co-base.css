@@ -728,6 +728,8 @@ ul.form-list li.alert-banner .co-alert {
   width: auto;
   border: none;
   font-size: 0.8em;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 #reconcile-table td,
 #reconcile-table th {
@@ -774,6 +776,10 @@ ul.form-list li.alert-banner .co-alert {
 #reconcile-table tbody tr:last-child td:nth-child(2) {
   border-bottom: 2px solid var(--cmg-color-lightgray-007);
 }
+#reconcile-table tr > th:nth-child(2) {
+  border: 2px solid var(--cmg-color-lightgray-007);
+  border-bottom: none;
+}
 /* no zebra for this table */
 #reconcile-table tr:nth-child(2n+1) td {
   background-color: var(--cmg-color-white); 
@@ -788,7 +794,7 @@ ul.form-list li.alert-banner .co-alert {
 }
 #reconcile-table tr.defined-attr th {
   background-color: var(--cmg-color-lightgray-001);
-  border-left: 4px solid var(--cmg-color-lightgray-007);
+  border-left: 2px solid var(--cmg-color-lightgray-007);
 }
 #reconcile-table tr.defined-attr td:last-child {
   border-right: 2px solid var(--cmg-color-lightgray-007);
