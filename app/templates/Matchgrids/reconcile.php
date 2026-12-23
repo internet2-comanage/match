@@ -144,23 +144,83 @@
       <!-- Actions -->
       <tr>
         <th class="attr-title" scope="row">
-          <?= __('match.fd.action'); ?>
+          <div id="attr-actions-heading-container">
+            <span class="attr-title-label"><?= __('match.fd.action'); ?></span>
+            <button id="reconcile-actions-help" class="nospin btn btn-link" data-bs-toggle="modal"
+              data-bs-target="#actions-help">
+              <span class="material-icons-outlined">help</span>
+            </button>
+          </div>
+          <div class="modal fade" id="actions-help" tabindex="-1" aria-labelledby="actions-help-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h1 class="modal-title fs-5" id="actions-help-label"><?= __("match.in.reconcile.help.title") ?></h1>
+                  <button type="button" class="btn-close nospin" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <?= __("match.in.reconcile.help") ?>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-primary nospin" data-bs-dismiss="modal">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </th>
+        <?php $modalIdx = 0; ?>
         <?php foreach($refIds as $refId => $refIdCount): ?>
           <td class="reconcile-actions" colspan="<?= $refIdCount; ?>">
-            <?=
-              $this->Form->postLink(__('match.op.reconcile.' . (!empty($refId) ? 'assign' : 'generate')),
-                ['action' => 'reconcile',
-                  $vv_cur_mg->id],
-                ['data' => [
-                  'rowid' => $vv_request['id'],
-                  // Default value needs to be the literal string "new" and not a localized text string
-                  'referenceid' => (!empty($refId) ? $refId : 'new')
-                ],
-                  'confirm' => __('match.op.assign.confirm'),
-                  'class'   => 'btn btn-primary nospin']);
-            ?>
+            <button type="button"
+              class="btn btn-primary nospin"
+              data-bs-toggle="modal"
+              data-bs-target="#reconcile-confirm-<?= $modalIdx ?>">
+              <?= __('match.op.reconcile.' . (!empty($refId) ? 'match' : 'create')) ?>
+            </button>
+            <div class="reconcile-actions-desc">
+              <?= __('match.op.reconcile.' . (!empty($refId) ? 'assign' : 'generate')) ?>
+            </div>
+  
+            <div class="modal fade"
+              id="reconcile-confirm-<?= $modalIdx ?>"
+              tabindex="-1"
+              aria-labelledby="reconcile-confirm-title-<?= $modalIdx ?>"
+              aria-hidden="true">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="reconcile-confirm-title-<?= $modalIdx ?>">
+                      <?= __('match.op.reconcile.' . (!empty($refId) ? 'assign' : 'generate')) ?>
+                    </h2>
+                    <button type="button"
+                      class="btn-close nospin"
+                      data-bs-dismiss="modal"
+                      aria-label="<?= __('match.op.cancel') ?>"></button>
+                  </div>
+                  <div class="modal-body">
+                    <?= !empty($refId) ? __('match.op.assign.confirm') : __('match.op.assign.confirm.new') ?>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn nospin" data-bs-dismiss="modal">
+                      <?= __('match.op.cancel') ?>
+                    </button>
+                    <?=
+                      $this->Form->postLink(__('match.op.reconcile.' . (!empty($refId) ? 'match' : 'create')),
+                        ['action' => 'reconcile',
+                         $vv_cur_mg->id],
+                        ['data' => [
+                          'rowid' => $vv_request['id'],
+                          // Default value needs to be the literal string "new" and not a localized text string
+                          'referenceid' => (!empty($refId) ? $refId : 'new')
+                        ],
+                         'class' => 'btn btn-primary']);
+                    ?>
+                  </div>
+                </div>
+              </div>
+            </div>
           </td>
+          <?php $modalIdx++; ?>
         <?php endforeach; ?>
       </tr>
       <!-- All other attributes -->
@@ -220,7 +280,7 @@
 <script nonce="<?= $vv_js_nonce ?>">
   $(function() {
     // Handle display-mode switching
-    $('.view-controls input').click(function () {
+    $('.view-controls input').click(function() {
       // Remove existing view-mode classes and add the new class equal to the view-controls switch ID
       $('#reconcile-table').removeClass('view-mode-diff view-mode-match view-mode-both').addClass($(this).attr('id'));
     });

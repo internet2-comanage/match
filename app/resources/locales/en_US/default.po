@@ -679,6 +679,12 @@ msgstr "There are no matchgrids currently defined."
 msgid "match.in.pagination.format"
 msgstr "Page {{page}} of {{pages}}, Viewing {{start}}-{{end}} of {{count}}"
 
+msgid "match.in.reconcile.help.title"
+msgstr "Reconciliation Actions"
+
+msgid "match.in.reconcile.help"
+msgstr "<p>Review the columns to determine:<br><strong>Does this incoming person have an existing record?</strong></p><ul><li class=\"mb-3\"><strong>NO: this is a new person.</strong><br>Click <strong>CREATE</strong>. The incoming record will get a new Reference ID.</li><li><strong>YES: this is the same person as shown in the column.</strong><br>Click <strong>MATCH</strong> in that column. The incoming record will share the existing Reference ID, matching it to the existing person.</li></ul>"
+
 msgid "match.in.records.none"
 msgstr "No records to display"
 
@@ -688,6 +694,9 @@ msgstr "Add New {0}"
 
 msgid "match.op.assign.confirm"
 msgstr "Are you sure you wish to assign this Reference ID?"
+
+msgid "match.op.assign.confirm.new"
+msgstr "Are you sure you wish to create a new Reference ID?"
 
 msgid "match.op.AttributeMappings.install.nicknames.en"
 msgstr "Install English Nicknames"
@@ -821,8 +830,14 @@ msgstr "Reconcile Unresolved Requests ({0})"
 msgid "match.op.reconcile.assign"
 msgstr "Assign This Reference ID"
 
+msgid "match.op.reconcile.create"
+msgstr "create"
+
 msgid "match.op.reconcile.generate"
-msgstr "Generate New Reference ID"
+msgstr "Create New Reference ID"
+
+msgid "match.op.reconcile.match"
+msgstr "Match"
 
 msgid "match.op.reconcile.request"
 msgstr "Reconcile Unresolved Request {0}/{1}"
