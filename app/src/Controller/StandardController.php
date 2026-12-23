@@ -392,8 +392,14 @@ class StandardController extends AppController {
       
       if(!empty($searchableAttributes)) {
         foreach(array_keys($searchableAttributes) as $attribute) {
-          if(!empty($this->request->getQuery($attribute))) {
-            $query = $table->whereFilter($query, $attribute, $this->request->getQuery($attribute));
+          $q = $this->request->getQuery($attribute);
+          
+          // Trim the string before checking emptiness.
+          if(is_string($q)) {
+            $q = trim($q);
+            if($q !== '') {
+              $query = $table->whereFilter($query, $attribute, $q);
+            }
           }
         }
 

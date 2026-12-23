@@ -279,12 +279,13 @@ class MatchService {
    * Obtain match requests of a given status.
    *
    * @since  COmanage Match v1.0.0
-   * @param  string $status "pending" or "resolved"
+   * @param  string $status  "pending" or "resolved"
+   * @param  array  $filters   Search filters, as column => value; columns not permitted below are ignored
    * @return ResultManager     Result Manager
    * @throws RuntimeException
    */
   
-  public function getRequests(string $status) {
+  public function getRequests(string $status, array $filters = []) {
     $results = new ResultManager;
     
     $results->setConfig($this->mgConfig->attributes);
@@ -293,7 +294,25 @@ class MatchService {
             FROM   " . $this->mgTable . "
             WHERE  resolution_time IS " . ($status == 'resolved' ? "NOT " : "") . " NULL";
     
+    // Search filtering
+    $params = [];
+
+    foreach($filters as $column => $value) {
+      if(!in_array($column, ['sor', 'sorid'], true)
+         || !is_string($value)
+         || $value === '') {
+        continue;
+      }
+      
+      $sql .= " AND " . $column . "=?";
+      $params[] = $value;
+    }
+
     $stmt = $this->dbcxn->Prepare($sql);
+
+    foreach($params as $i => $param) {
+      $stmt->bindValue($i + 1, $param);
+    }
 
     $resultSet = $stmt->executeQuery();
     

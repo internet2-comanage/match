@@ -47,32 +47,37 @@ if(!empty($banners)) {
 
 <h2><?= __('match.rs.pending', [count($vv_pending)]); ?></h2>
 
-<table>
-  <tr>
-    <th><?= __('match.fd.id'); ?></th>
-    <th><?= __('match.fd.sorid'); ?></th>
-    <th><?= __('match.fd.sor'); ?></th>
-    <th><?= __('match.fd.request_time'); ?></th>
-  </tr>
-  <?php foreach($vv_pending as $p): ?>
-  <tr class="linked-row spin">
-    <td>
-      <?= $p['id']; ?>
-    </td>
-    <td class="row-link">
-      <?= $this->Html->link(
-        $p['sorid'],
-        ['action' => 'reconcile',
-          $vv_matchgrid_id,
-          '?' => [ 'rowid' => $p['id'] ] ]
-      ); ?>
-    </td>
-    <td>
-      <?= $p['sor']; ?>
-    </td>
-    <td>
-      <?= $p['request_time']; ?>
-    </td>
-  </tr>
-  <?php endforeach; // $vv_pending ?>
-</table>
+<?= $this->element('search'); ?>
+
+<!-- Index table -->
+<div class="table-container">
+  <table id="pending-table">
+    <tr>
+      <th><?= __('match.fd.id'); ?></th>
+      <th><?= __('match.fd.sorid'); ?></th>
+      <th><?= __('match.fd.sor'); ?></th>
+      <th><?= __('match.fd.request_time'); ?></th>
+    </tr>
+    <?php foreach($vv_pending as $p): ?>
+    <tr class="linked-row spin">
+      <td>
+        <?= $p['id']; ?>
+      </td>
+      <td class="row-link">
+        <?= $this->Html->link(
+          $p['sorid'],
+          ['action' => 'reconcile',
+            $vv_matchgrid_id,
+            '?' => [ 'rowid' => $p['id'] ] ]
+        ); ?>
+      </td>
+      <td>
+        <?= $p['sor']; ?>
+      </td>
+      <td>
+        <?= $p['request_time']; ?>
+      </td>
+    </tr>
+    <?php endforeach; // $vv_pending ?>
+  </table>
+</div>
