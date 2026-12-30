@@ -32,6 +32,7 @@ namespace App\Controller;
 class AttributesController extends StandardController {
   public array $pagination = [
     'order' => [
+      'Attributes.ordr' => 'asc',
       'Attributes.name' => 'asc'
     ]
   ];

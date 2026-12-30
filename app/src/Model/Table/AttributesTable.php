@@ -290,6 +290,13 @@ class AttributesTable extends Table {
       [ 'rule' => [ 'boolean' ] ]
     );
     $validator->notBlank('null_equivalents');
+
+    $validator->add(
+      'ordr',
+      'content',
+      [ 'rule' => 'isInteger' ]
+    );
+    $validator->allowEmptyString('ordr');
     
     $validator->add(
       'search_distance',
