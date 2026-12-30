@@ -401,6 +401,13 @@ class MatchgridsController extends StandardController {
         }
         
         $this->set('vv_candidates', $candidates);
+        // Pass the attribute names in their configured order (ordr), then by name
+        $attributes = $this->fetchTable('Attributes')
+          ->find()
+          ->where(['matchgrid_id' => (int)$id])
+          ->orderBy(['ordr' => 'ASC', 'name' => 'ASC'])
+          ->all();
+        $this->set('vv_attribute_names', array_map('strtolower', $attributes->extract('name')->toList()));
         // Calculate which attributes differ, accounting for the configuration
         // rules, for the frontend to render
         $this->set('vv_candidate_diff', $MatchService->diffCandidates($origReq[$rowId], $candidates));

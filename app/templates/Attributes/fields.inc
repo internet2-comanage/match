@@ -35,6 +35,9 @@ $fields = [
   'index_display' => [
     'required' => false
   ],
+  'ordr' => [
+    'required' => false
+  ],
   'alphanumeric' => [
     'required' => false
   ],

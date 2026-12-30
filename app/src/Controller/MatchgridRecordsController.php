@@ -180,7 +180,7 @@ class MatchgridRecordsController extends StandardController {
     try {
       $mg = $Matchgrids->getMatchgridConfig($this->cur_mg->id);
       
-      $this->set('attributes', Hash::sort($mg->attributes, '{n}.name', 'asc'));
+      $this->set('attributes', $mg->attributes);
     }
     catch(RecordNotFoundException $e) {
       $this->Flash->error(__("match.er.notfound", [__("match.ct.matchgrids", [1]), $this->cur_mg->id]));

@@ -54,6 +54,11 @@
   // attributes structure.
   array_splice($fieldNames, array_search('referenceid',$fieldNames), 1);
 
+  // Sort the attribute rows by ordr. Standard fields (id, sor, etc) stay first, followed by any leftover columns
+  // (i.e. the attribute is gone, but the matchgrid hasn't been rebuilt).
+  $orderedNames = array_intersect($vv_attribute_names, $fieldNames);
+  $fieldNames = array_merge(array_diff($fieldNames, $orderedNames), $orderedNames);
+
   // Build the data for the candidates into a structure for generating the view:
   // String: attribute field name | Array of arrays: [attribute value, candidate id, different?1:0]
   $canAttr = array();

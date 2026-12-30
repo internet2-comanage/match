@@ -167,7 +167,8 @@
         "search_exact": { "type": "boolean" },
         "search_substr_from": { "type": "integer" },
         "search_substr_for": { "type": "integer" },
-        "attribute_map_id": {}
+        "attribute_map_id": {},
+        "ordr": { "type": "integer" }
       },
       "indexes": {
         "attributes_i1": {

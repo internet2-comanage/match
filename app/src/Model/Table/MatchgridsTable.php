@@ -220,7 +220,13 @@ class MatchgridsTable extends Table {
   public function getMatchgridConfig($id) {
     return $this->get($id, 
                       contain: [
-                        'Attributes' => 'AttributeGroups',
+                        'Attributes' => [
+                          'AttributeGroups',
+                          'sort' => [
+                            'Attributes.ordr' => 'ASC', 
+                            'Attributes.name' => 'ASC'
+                          ]
+                        ],
                         'MatchgridSettings'
                       ]);
   }

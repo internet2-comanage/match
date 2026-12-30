@@ -32,6 +32,9 @@ $indexColumns = [
   ],
   'attribute_group_id' => [
     'type' => 'fk'
+  ],
+  'ordr' => [
+    'type' => 'echo'
   ]
 ];
 
